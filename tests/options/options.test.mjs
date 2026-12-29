@@ -1,7 +1,7 @@
 import {test, before, after} from 'node:test';
 import assert from 'node:assert/strict';
-import {writeFileSync} from 'node:fs';
-import {launch, until} from '../cdp.mjs';
+import {readFileSync, writeFileSync} from 'node:fs';
+import {launch, sleep, until} from '../cdp.mjs';
 
 let browser;
 before(async () => { browser = await launch('options'); });
@@ -10,8 +10,8 @@ const url = 'chrome-extension://licifohjoibdhepofcjkfeopmfemedmi/options/index.h
 
 test('every section opens its settings', async () => {
   const page = await browser.open(url);
-  const links = await page.eval(`[...document.querySelectorAll('body > a:not([href*="legal/"])')].map(a => a.href)`);
-  assert.equal(links.length, 10);
+  const links = await page.eval(`[...document.querySelectorAll('body > a:not([href*="legal/"], [href^="chrome:"])')].map(a => a.href)`);
+  assert.equal(links.length, 9);
   await Promise.all(links.map(async link => {
     const section = await browser.open(link);
     // Text fields and switches appear only when the settings themselves are shown.
@@ -34,9 +34,15 @@ test('the terms of use can be read', {skip: !process.env.VELA_BROWSER}, async ()
   const terms = await browser.open(await page.eval(`document.querySelector('a[href*="legal/"]').href`));
   assert.match(await terms.eval('document.body.innerText'), /^УСЛОВИЯ ИСПОЛЬЗОВАНИЯ VELUM/);
 });
-test('before the first look for updates there is no date', {skip: !process.env.VELA_BROWSER}, async () => {
-  const page = await browser.open(url.replace('options/index', 'updates/settings'));
-  const {checked} = await page.eval(`chrome.velaPrivate.getUpdateState()`);
-  const text = await until(() => page.eval(`document.getElementById('status').textContent`), 'the state');
-  if (checked <= 0) assert.equal(text, 'Обновления ещё не проверялись.');
+test('the page about the browser names the version of Velum and of Chromium', {skip: !process.env.VELA_BROWSER}, async () => {
+  const release = /kReleaseVersion\[\] = "([^"]+)"/.exec(readFileSync(new URL('../../overlay/vela/updates/release.h', import.meta.url), 'utf8'))[1];
+  const page = await browser.open('chrome://settings/help');
+  const lines = await until(() => page.eval(`(() => {
+    const find = root => { for (const e of root.querySelectorAll('*')) { if (e.localName === 'settings-about-page') return e; const x = e.shadowRoot && find(e.shadowRoot); if (x) return x; } };
+    const text = find(document)?.shadowRoot?.querySelector('.cr-padded-text');
+    return text?.checkVisibility() && text.innerText.trim() ? text.innerText.trim().split('\\n').filter(Boolean) : null;
+  })()`), 'the page');
+  assert.ok(lines.some(line => line.includes(' ' + release + ' ')), lines.join(' | '));
+  assert.match(lines.at(-1), /^Chromium \d+\.0\.\d+\.\d{1,3}$/);
+  if (process.env.VELA_SHOTS) { await sleep(500); writeFileSync(process.env.VELA_SHOTS + '/about.png', Buffer.from((await page.cdp('Page.captureScreenshot')).data, 'base64')); }
 });

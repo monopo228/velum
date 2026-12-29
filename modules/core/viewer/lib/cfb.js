@@ -1,8 +1,9 @@
 // Reader for OLE compound files (MS-CFB), the container of DOC, XLS and PPT.
+import '../../shared/t.js';
 export function readCfb(bytes) {
   const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const ssz = 1 << v.getUint16(30, true), mini = 1 << v.getUint16(32, true);
-  if ((ssz !== 512 && ssz !== 4096) || mini !== 64) throw new Error('Повреждённый контейнер OLE');
+  if ((ssz !== 512 && ssz !== 4096) || mini !== 64) throw new Error($t('Повреждённый контейнер OLE'));
   const max = Math.ceil(bytes.length / ssz);
   const at = s => (s + 1) * ssz;
   const u32 = o => o + 4 <= bytes.length ? v.getUint32(o, true) : 0xfffffffe;
@@ -52,7 +53,7 @@ export function readCfb(bytes) {
 
 export function cfbType(cfb) {
   const has = n => cfb.names.includes(n);
-  if (has('EncryptedPackage')) throw new Error('Документ защищён паролем. Просмотр зашифрованных файлов Office не поддерживается');
+  if (has('EncryptedPackage')) throw new Error($t('Документ защищён паролем. Просмотр зашифрованных файлов Office не поддерживается'));
   if (has('WordDocument')) return 'doc';
   if (has('Workbook') || has('Book')) return 'xls';
   if (has('PowerPoint Document')) return 'ppt';

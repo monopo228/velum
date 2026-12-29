@@ -1,6 +1,7 @@
 // Text decoding with automatic detection of the encodings common for Russian
 // and Serbian text files.
-export const ENCODINGS = [['utf-8', 'UTF-8'], ['windows-1251', 'Windows-1251 (кириллица)'], ['ibm866', 'DOS 866'],
+import '../../shared/t.js';
+export const ENCODINGS = [['utf-8', 'UTF-8'], ['windows-1251', $t('Windows-1251 (кириллица)')], ['ibm866', 'DOS 866'],
   ['koi8-r', 'KOI8-R'], ['iso-8859-5', 'ISO 8859-5'], ['windows-1250', 'Windows-1250 (srpski latinica)'],
   ['windows-1252', 'Windows-1252'], ['utf-16le', 'UTF-16 LE'], ['utf-16be', 'UTF-16 BE']];
 

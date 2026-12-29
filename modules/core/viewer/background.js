@@ -8,6 +8,7 @@
 //  - one-time links: the viewer has to request the address a second time;
 //  - frames, <embed> and <object>: only top-level navigations are redirected.
 // The first and third need a native hook that hands over the response body.
+import '../shared/t.js';
 import {FORMATS, mergeSettings} from './types.js';
 import {load, onChange} from '../shared/settings.js';
 import {handle} from '../shared/messages.js';
@@ -53,9 +54,9 @@ export const viewerUrl = src => `${chrome.runtime.getURL(PAGE)}?src=${encodeURIC
 function menus() {
   const add = item => chrome.contextMenus.create(item, () => void chrome.runtime.lastError);
   const ext = Object.values(FORMATS).flatMap(f => f.ext);
-  add({id: 'viewer.link', title: 'Открыть документ в просмотрщике', contexts: ['link'],
+  add({id: 'viewer.link', title: $t('Открыть документ в просмотрщике'), contexts: ['link'],
     targetUrlPatterns: ext.flatMap(e => [`*://*/*.${e}`, `*://*/*.${e}?*`])});
-  add({id: 'viewer.image', title: 'Распознать текст на изображении', contexts: ['image'], targetUrlPatterns: ['http://*/*', 'https://*/*', 'file:///*']});
+  add({id: 'viewer.image', title: $t('Распознать текст на изображении'), contexts: ['image'], targetUrlPatterns: ['http://*/*', 'https://*/*', 'file:///*']});
 }
 
 export function init() {

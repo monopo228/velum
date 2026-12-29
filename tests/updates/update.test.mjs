@@ -14,7 +14,7 @@ const TMP = 'E:/BrowserSSD/tmp/update-test', MARK = `${TMP}/started.txt`;
 const page = name => `chrome-extension://licifohjoibdhepofcjkfeopmfemedmi/${name}`;
 const pair = () => generateKeyPairSync('ed25519').privateKey.export({format: 'pem', type: 'pkcs8'});
 const [key, stranger] = [pair(), pair()];
-let server, origin, browser, view, answer, files = {}, asked = [];
+let server, origin, browser, view, about, answer, files = {}, asked = [];
 
 function program(name, exit) {
   const source = `${TMP}/${name}.cs`;
@@ -28,6 +28,11 @@ function release(fields = {}, by = key, file = files['/good.exe']) {
   return JSON.stringify({manifest, signature: signature(manifest, by)});
 }
 const state = () => view.eval('chrome.velaPrivate.getUpdateState()');
+// What chrome://settings/help says: it shows the same updates.
+const FIND = `(() => { const find = root => { for (const e of root.querySelectorAll('*')) { if (e.localName === 'settings-about-page') return e; const x = e.shadowRoot && find(e.shadowRoot); if (x) return x; } }; return find(document)?.shadowRoot; })()`;
+const words = () => about.eval(`${FIND}?.querySelector('.cr-padded-text')?.innerText.trim()`);
+const button = id => about.eval(`Boolean(${FIND}.querySelector('#${id}')?.checkVisibility())`);
+const press = id => about.eval(`${FIND}.querySelector('#${id}').click()`);
 async function check(text) {
   answer = text; asked = [];
   rmSync(MARK, {force: true});
@@ -47,8 +52,11 @@ before(async () => {
   await new Promise(resolve => server.once('listening', resolve));
   origin = `http://127.0.0.1:${server.address().port}`;
   browser = await launch('updates', {args: [`--velum-update-feed=${origin}/velum.json`, `--velum-update-key=${publicOf(key)}`]});
-  view = await browser.open(page('updates/settings.html'));
+  view = await browser.open(page('options/index.html'));
   await until(async () => (await state()).installable, 'ready');
+  answer = release({build: '1.0.0.0'});
+  about = await browser.open('chrome://settings/help');
+  await until(async () => (await words())?.includes('Velum обновлен') || (await state()).stage === 'idle' && asked.length, 'the first check');
 });
 after(async () => { await browser?.close(); server?.close(); });
 
@@ -77,19 +85,26 @@ test('a damaged package is not started', async () => {
 test('an installer that fails is told to the user', async () => {
   const {stage, reason} = await check(release({url: `${origin}/bad.exe`}, key, files['/bad.exe']));
   assert.deepEqual([stage, reason, existsSync(MARK)], ['failed', 'install', true]);
-  await until(() => view.eval(`document.getElementById('status').textContent.includes('не установилось')`), 'words');
+  await until(async () => (await words()).includes('не установилось'), 'words');
+});
+test('the button of the page looks for a release', async () => {
+  answer = release({build: '1.0.0.0'}); asked = [];
+  assert.ok(await button('checkForUpdate'));
+  await press('checkForUpdate');
+  await until(async () => asked.length && (await state()).stage === 'idle', 'the check');
+  assert.deepEqual(asked, ['/velum.json']);
 });
 test('automatic updates can be switched off', async () => {
-  await view.eval(`document.getElementById('automatic').click()`);
+  await about.eval(`${FIND}.querySelector('[pref-key="vela.updates.automatic"]').click()`);
   await until(async () => (await state()).automatic === false, 'saved');
 });
 test('a good release is installed and asks for a restart', async () => {
   const {stage, newVersion, notes} = await check(release());
   assert.deepEqual([stage, newVersion, notes], ['ready', '9.9.9', 'Что нового']);
   assert.equal(readFileSync(MARK, 'utf8'), '--do-not-launch-chrome');
-  await until(() => view.eval(`!document.getElementById('restart').hidden && document.getElementById('status').textContent.includes('Velum 9.9.9 установлен')`), 'button');
+  await until(async () => await button('relaunch') && !await button('checkForUpdate'), 'button');
   assert.ok(!existsSync('E:/BrowserSSD/profiles/test-updates/profile/Velum Update'));
-  if (process.env.SHOT) writeFileSync(`${process.env.SHOT}-updates.png`, Buffer.from((await view.cdp('Page.captureScreenshot')).data, 'base64'));
+  if (process.env.SHOT) writeFileSync(`${process.env.SHOT}-updates.png`, Buffer.from((await about.cdp('Page.captureScreenshot')).data, 'base64'));
 });
 test('sites are told the version of Chromium, not ours', async () => {
   const [full, own] = await view.eval(`Promise.all([navigator.userAgentData.getHighEntropyValues(['uaFullVersion']).then(v => v.uaFullVersion), chrome.velaPrivate.getUpdateState().then(s => s.chromium)])`);

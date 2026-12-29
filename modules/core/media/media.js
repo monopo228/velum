@@ -1,5 +1,6 @@
 // The download window under the page menu. It works with the tab in front and
 // closes when another one is chosen; the downloads go on without it.
+import '../shared/t.js';
 import * as settings from '../shared/settings.js';
 import {clock, digest, explain, parseClock, pick, size} from './info.js';
 import {loadPicture, savePicture} from './picture.js';
@@ -19,7 +20,7 @@ const inPage = (func, args = [], frameId = frame) =>
 
 async function look() {
   try {
-    await chrome.scripting.executeScript({target: {tabId: tab.id, allFrames: true}, files: ['media/page.js']});
+    await chrome.scripting.executeScript({target: {tabId: tab.id, allFrames: true}, files: ['shared/t.js', 'media/page.js']});
     const found = await chrome.scripting.executeScript({target: {tabId: tab.id, allFrames: true}, func: () => globalThis.velaMedia?.collect()});
     return found.filter(each => each.result).map(({frameId, result}) => ({frameId, ...result}));
   } catch {
@@ -122,11 +123,11 @@ async function choose(entry) {
 function find(work = search()) {
   $('problem').hidden = true;
   looking = work.then(() => {
-    if (info?.drm) problem('Видео защищено от копирования (DRM), скачать его нельзя.');
-    else if (info?.live) problem('Это прямой эфир. Скачать его можно будет, когда он закончится.');
+    if (info?.drm) problem($t('Видео защищено от копирования (DRM), скачать его нельзя.'));
+    else if (info?.live) problem($t('Это прямой эфир. Скачать его можно будет, когда он закончится.'));
   }, error => {
     console.info('[vela]', error);
-    problem(error.problem?.text ?? 'Не получилось найти видео.');
+    problem(error.problem?.text ?? $t('Не получилось найти видео.'));
   }).finally(() => {
     looking = null;
     if (to === 0 || to > duration()) to = duration();
@@ -190,7 +191,7 @@ function draw() {
   box.hidden = false;
   const share = part === 'section' && duration() ? (to - from) / duration() : 1;
   if (looking) {
-    box.replaceChildren(Object.assign(document.createElement('span'), {className: 'wait', textContent: kind === 'audio' ? 'Ищу звук на странице…' : 'Узнаю, в каком качестве есть видео…'}));
+    box.replaceChildren(Object.assign(document.createElement('span'), {className: 'wait', textContent: kind === 'audio' ? $t('Ищу звук на странице…') : $t('Узнаю, в каком качестве есть видео…')}));
   } else if (usable && kind === 'video' && info.qualities.length) {
     const chosen = pick(info.qualities, options.height);
     const list = info.qualities.slice(0, 7);
@@ -206,8 +207,8 @@ function draw() {
   const start = $('start');
   start.hidden = Boolean(info) && !usable || Boolean(entries && !info && !looking);
   start.disabled = Boolean(looking) || part === 'section' && !(to > from);
-  start.textContent = !info && !looking ? 'Поискать на странице'
-      : `Скачать ${kind === 'audio' ? 'звук в MP3' : 'видео'}${part === 'section' && to > from ? `, ${clock(to - from)}` : ''}`;
+  start.textContent = !info && !looking ? $t('Поискать на странице')
+      : $t`Скачать ${kind === 'audio' ? $t('звук в MP3') : $t('видео')}${part === 'section' && to > from ? `, ${clock(to - from)}` : ''}`;
 }
 
 function drawSection() {
@@ -239,7 +240,7 @@ function drawNow() {
   if (steady) $('now').style.left = `${Math.min(100, state.time / duration() * 100)}%`;
   for (const id of ['from-here', 'to-here', 'try']) $(id).disabled = !steady;
   $('here-note').hidden = steady;
-  $('here-note').textContent = state ? 'Сейчас на странице идёт другое видео, например реклама. Кнопки заработают после неё.' : 'Видео на странице не запущено, поэтому время можно задать полосой или цифрами.';
+  $('here-note').textContent = state ? $t('Сейчас на странице идёт другое видео, например реклама. Кнопки заработают после неё.') : $t('Видео на странице не запущено, поэтому время можно задать полосой или цифрами.');
 }
 
 let seekTimer, seekTo;
@@ -313,14 +314,14 @@ function stopTrial() {
   if (!trial) return;
   trial = false;
   $('try').setAttribute('aria-pressed', 'false');
-  $('try').textContent = 'Посмотреть участок';
+  $('try').textContent = $t('Посмотреть участок');
   inPage(() => globalThis.velaMedia?.play(false));
 }
 $('try').onclick = () => {
   if (trial) { stopTrial(); return; }
   trial = true;
   $('try').setAttribute('aria-pressed', 'true');
-  $('try').textContent = 'Остановить';
+  $('try').textContent = $t('Остановить');
   inPage((start, end) => globalThis.velaMedia?.play(true, start, end), [from, to]);
 };
 setInterval(async () => {
@@ -353,7 +354,7 @@ $('start').onclick = async () => {
     ...(source.referrer && {referrer: source.referrer}), ...(source.item && {item: source.item}),
     ...(chosen && {height: chosen.height}), ...(section && {start: from, end: to}),
   };
-  await run(request, info.title || top.title, [kind === 'audio' ? 'MP3' : chosen ? `${chosen.label}p` : 'видео', section && `${clock(from)} – ${clock(to)}`].filter(Boolean).join(', '));
+  await run(request, info.title || top.title, [kind === 'audio' ? 'MP3' : chosen ? `${chosen.label}p` : $t('видео'), section && `${clock(from)} – ${clock(to)}`].filter(Boolean).join(', '));
 };
 
 // ---------- downloads ----------
@@ -386,26 +387,26 @@ function drawTask(task) {
   else bar.removeAttribute('value');
   const line = row.querySelector('.state');
   line.classList.toggle('bad', task.state === 'error');
-  line.textContent = task.state === 'done' ? `Готово, ${size(task.size)}`
+  line.textContent = task.state === 'done' ? $t`Готово, ${size(task.size)}`
       : task.state === 'error' ? explain(task.error).text
-      : task.state === 'finishing' ? `Собираю файл… ${name.note}`
-      : task.percent > 0 ? [`${Math.floor(task.percent)} %`, name.request?.audio || !(task.part > 0) ? '' : task.part > 1 ? 'звук' : 'видео', task.speed > 0 ? `${size(task.speed)}/с` : '', name.note].filter(Boolean).join(' · ')
-      : `Начинаю… ${name.note}`;
+      : task.state === 'finishing' ? $t`Собираю файл… ${name.note}`
+      : task.percent > 0 ? [`${Math.floor(task.percent)} %`, name.request?.audio || !(task.part > 0) ? '' : task.part > 1 ? $t('звук') : $t('видео'), task.speed > 0 ? $t`${size(task.speed)}/с` : '', name.note].filter(Boolean).join(' · ')
+      : $t`Начинаю… ${name.note}`;
   if (row.dataset.state === String(busy) + task.state) return;
   row.dataset.state = String(busy) + task.state;
   const act = row.querySelector('.act');
   const button = document.createElement('button');
   if (busy) {
     button.className = 'round';
-    button.title = 'Отменить';
-    button.setAttribute('aria-label', 'Отменить');
+    button.title = $t('Отменить');
+    button.setAttribute('aria-label', $t('Отменить'));
     button.innerHTML = '<svg viewBox="0 0 16 16"><path d="m4 4 8 8m0-8-8 8"/></svg>';
     button.onclick = () => api.cancelMedia(task.id);
   } else if (task.state === 'done') {
-    button.textContent = 'Показать в папке';
+    button.textContent = $t('Показать в папке');
     button.onclick = () => chrome.downloads.show(task.downloadId);
   } else if (name.request) {
-    button.textContent = 'Повторить';
+    button.textContent = $t('Повторить');
     button.onclick = async () => {
       row.remove();
       button.disabled = true;
@@ -436,7 +437,7 @@ function drawPhotos() {
     const button = document.createElement('button');
     button.setAttribute('role', 'option');
     button.setAttribute('aria-selected', String(each === picture));
-    button.setAttribute('aria-label', 'Фото');
+    button.setAttribute('aria-label', $t('Фото'));
     const image = new Image();
     image.src = each.small;
     image.alt = '';
@@ -448,7 +449,7 @@ function drawPhotos() {
 }
 function sizeOf(each) {
   // The page may show a reduced copy of what will be saved.
-  $('photo-size').textContent = !each.copy && each.url !== each.small ? 'Скачается в исходном размере' : each.w && each.h ? `${each.w} × ${each.h}` : '';
+  $('photo-size').textContent = !each.copy && each.url !== each.small ? $t('Скачается в исходном размере') : each.w && each.h ? `${each.w} × ${each.h}` : '';
 }
 async function photo(button, work, done) {
   const label = button.dataset.label ??= button.textContent;
@@ -458,14 +459,14 @@ async function photo(button, work, done) {
     button.textContent = done;
   } catch (error) {
     console.info('[vela]', error);
-    button.textContent = 'Не получилось';
+    button.textContent = $t('Не получилось');
   }
   button.disabled = false;
   setTimeout(() => { button.textContent = label; }, 2000);
 }
 $('photo-copy').onclick = event => photo(event.currentTarget, () =>
-    navigator.clipboard.write([new ClipboardItem({'image/png': loadPicture([picture.copy, picture.url, picture.small], {convert: true}).then(({blob}) => blob)})]), 'Скопировано');
-$('photo-save').onclick = event => photo(event.currentTarget, () => savePicture([picture.url, picture.small], top.title), 'Скачивается');
+    navigator.clipboard.write([new ClipboardItem({'image/png': loadPicture([picture.copy, picture.url, picture.small], {convert: true}).then(({blob}) => blob)})]), $t('Скопировано'));
+$('photo-save').onclick = event => photo(event.currentTarget, () => savePicture([picture.url, picture.small], top.title), $t('Скачивается'));
 
 // ---------- start ----------
 

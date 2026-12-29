@@ -1,4 +1,5 @@
 // Helpers shared by the renderers.
+import '../../shared/t.js';
 export function el(tag, props = {}, ...children) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
@@ -48,7 +49,7 @@ export const scripts = new Map();
 export function classicScript(path) {
   if (!scripts.has(path)) {
     scripts.set(path, new Promise((ok, bad) => {
-      document.head.append(el('script', {src: new URL(path, import.meta.url).href, onload: ok, onerror: () => bad(new Error('Не удалось загрузить компонент просмотра'))}));
+      document.head.append(el('script', {src: new URL(path, import.meta.url).href, onload: ok, onerror: () => bad(new Error($t('Не удалось загрузить компонент просмотра')))}));
     }));
   }
   return scripts.get(path);

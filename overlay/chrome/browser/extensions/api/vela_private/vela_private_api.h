@@ -157,6 +157,16 @@ class VelaPrivateRestartBrowserFunction : public ExtensionFunction {
   ResponseAction Run() override;
 };
 
+class VelaPrivateSetSyncStateFunction : public ExtensionFunction {
+ public:
+  DECLARE_EXTENSION_FUNCTION("velaPrivate.setSyncState", UNKNOWN)
+
+ private:
+  ~VelaPrivateSetSyncStateFunction() override = default;
+
+  ResponseAction Run() override;
+};
+
 class VelaPrivateSetPasswordKeyFunction : public ExtensionFunction {
  public:
   DECLARE_EXTENSION_FUNCTION("velaPrivate.setPasswordKey", UNKNOWN)

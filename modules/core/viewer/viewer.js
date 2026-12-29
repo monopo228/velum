@@ -1,5 +1,6 @@
 // Viewer page: gets the bytes (URL, file picker, drag and drop), chooses a
 // renderer and drives the toolbar.
+import '../shared/t.js';
 import {FORMATS, IMAGE_EXT, sniff, typeByMime, typeByName, mergeSettings} from './types.js';
 import {el, releaseUrls} from './render/common.js';
 import {sourceOf, fromDisposition, baseName} from './lib/source.js';
@@ -14,8 +15,8 @@ let doc = null, view = null, zoom = 1, current = 0, generation = 0, worker = nul
 // ---------- Source ----------
 
 async function openUrl(url) {
-  const id = begin('Загрузка…');
-  let name = 'документ';
+  const id = begin($t('Загрузка…'));
+  let name = $t('документ');
   try { name = baseName(decodeURIComponent(url.pathname)) || name; } catch {}
   setName(name);
   fetching = new AbortController();
@@ -23,25 +24,25 @@ async function openUrl(url) {
   try {
     r = await fetch(url.href.replace(/#.*$/s, ''), {credentials: 'include', signal: fetching.signal, cache: 'force-cache'});
   } catch {
-    if (id === generation) problem('Не удалось загрузить документ', url.protocol === 'file:'
-      ? 'Файл не найден или браузеру не разрешён доступ к локальным файлам. Откройте его кнопкой «Открыть».'
-      : 'Сервер недоступен или соединение прервано.', url);
+    if (id === generation) problem($t('Не удалось загрузить документ'), url.protocol === 'file:'
+      ? $t('Файл не найден или браузеру не разрешён доступ к локальным файлам. Откройте его кнопкой «Открыть».')
+      : $t('Сервер недоступен или соединение прервано.'), url);
     return;
   }
   name = baseName(fromDisposition(r.headers.get('content-disposition'))) || name;
   const mime = r.headers.get('content-type') ?? '';
-  if (!r.ok) return problem(`Сервер ответил ошибкой ${r.status}`, 'Ссылка могла быть одноразовой или требовать повторного входа на сайт.', url);
-  if (/^text\/html/i.test(mime) && !typeByName(name)) return problem('Сервер прислал веб-страницу вместо документа', 'Ссылка могла быть одноразовой или требовать входа на сайт.', url);
+  if (!r.ok) return problem($t`Сервер ответил ошибкой ${r.status}`, $t('Ссылка могла быть одноразовой или требовать повторного входа на сайт.'), url);
+  if (/^text\/html/i.test(mime) && !typeByName(name)) return problem($t('Сервер прислал веб-страницу вместо документа'), $t('Ссылка могла быть одноразовой или требовать входа на сайт.'), url);
   const total = +r.headers.get('content-length') || 0, parts = [];
   let size = 0;
   try {
     for await (const chunk of r.body) {
       parts.push(chunk); size += chunk.length;
-      if (size > LIMIT) { fetching.abort(); return problem('Файл слишком большой для просмотра', 'Предел составляет 500 МБ. Скачайте файл и откройте его в приложении.', url); }
-      if (total && id === generation) busy(`Загрузка… ${Math.min(100, Math.round(size / total * 100))}%`);
+      if (size > LIMIT) { fetching.abort(); return problem($t('Файл слишком большой для просмотра'), $t('Предел составляет 500 МБ. Скачайте файл и откройте его в приложении.'), url); }
+      if (total && id === generation) busy($t`Загрузка… ${Math.min(100, Math.round(size / total * 100))}%`);
     }
   } catch {
-    if (id === generation) problem('Загрузка прервана', 'Соединение закрылось раньше, чем файл был получен.', url);
+    if (id === generation) problem($t('Загрузка прервана'), $t('Соединение закрылось раньше, чем файл был получен.'), url);
     return;
   }
   if (id !== generation) return;
@@ -49,11 +50,11 @@ async function openUrl(url) {
 }
 
 async function openFile(file) {
-  const id = begin('Чтение файла…');
-  if (file.size > LIMIT) return problem('Файл слишком большой для просмотра', 'Предел составляет 500 МБ.');
+  const id = begin($t('Чтение файла…'));
+  if (file.size > LIMIT) return problem($t('Файл слишком большой для просмотра'), $t('Предел составляет 500 МБ.'));
   history.replaceState(null, '', location.pathname);
   try { await openBytes({bytes: new Uint8Array(await file.arrayBuffer()), name: file.name, mime: file.type, id}); }
-  catch { problem('Не удалось прочитать файл', ''); }
+  catch { problem($t('Не удалось прочитать файл'), ''); }
 }
 
 // ---------- Opening ----------
@@ -75,8 +76,8 @@ const busy = message => content.replaceChildren(el('p', {class: 'busy', role: 's
 function problem(title, text, url) {
   const actions = el('div', {class: 'actions'});
   if (url && /^https?:/.test(url.protocol)) {
-    actions.append(el('button', {onclick: () => openUrl(url)}, 'Повторить'),
-        el('button', {onclick: () => chrome.downloads.download({url: url.href})}, 'Скачать оригинал'));
+    actions.append(el('button', {onclick: () => openUrl(url)}, $t('Повторить')),
+        el('button', {onclick: () => chrome.downloads.download({url: url.href})}, $t('Скачать оригинал')));
   }
   content.replaceChildren(el('div', {class: 'problem', role: 'alert'}, el('h1', {}, title), el('p', {}, text), actions));
   document.documentElement.dataset.state = 'error';
@@ -87,11 +88,11 @@ function setName(name) { $('name').textContent = name; $('name').title = name; d
 function parse(bytes, hint, encoding) {
   return new Promise((ok, bad) => {
     worker?.terminate();
-    const w = worker = new Worker('worker.js', {type: 'module'});
+    const w = worker = new Worker('worker.js', {type: 'module', name: $t.language});
     const done = f => v => { clearTimeout(timer); w.terminate(); if (worker === w) worker = null; f(v); };
-    const timer = setTimeout(() => done(bad)(new Error('Разбор документа занял слишком много времени и был остановлен')), PARSE_TIMEOUT);
+    const timer = setTimeout(() => done(bad)(new Error($t('Разбор документа занял слишком много времени и был остановлен'))), PARSE_TIMEOUT);
     w.onmessage = ({data}) => data.error ? done(bad)(Object.assign(new Error(data.error), {detail: data.detail})) : done(ok)(data.result);
-    w.onerror = () => done(bad)(new Error('Не удалось разобрать документ'));
+    w.onerror = () => done(bad)(new Error($t('Не удалось разобрать документ')));
     w.postMessage({bytes, hint, encoding});
   });
 }
@@ -101,13 +102,13 @@ async function openBytes({bytes, name, mime, url, id, encoding}) {
   doc = {bytes, name, mime, url};
   setName(name);
   $('save').hidden = false;
-  if (!bytes.length) return problem('Файл пуст', '');
-  busy('Открываю документ…');
+  if (!bytes.length) return problem($t('Файл пуст'), '');
+  busy($t('Открываю документ…'));
   const guess = typeByName(name) ?? typeByMime(mime);
   let type = sniff(bytes), parsed = {};
   try {
     if (type !== 'pdf' && type !== 'image') {
-      if (bytes.length > OFFICE_LIMIT) throw new Error('Документ слишком большой для просмотра');
+      if (bytes.length > OFFICE_LIMIT) throw new Error($t('Документ слишком большой для просмотра'));
       parsed = await parse(bytes, guess, encoding);
       type = parsed.type;
     }
@@ -120,7 +121,7 @@ async function openBytes({bytes, name, mime, url, id, encoding}) {
   } catch (e) {
     if (id !== generation) return;
     console.debug('[viewer]', type ?? 'unknown', e.detail ?? e.stack);
-    problem('Не удалось открыть документ', /[а-я]/i.test(e.message) ? e.message : 'Файл повреждён или содержит неподдерживаемые возможности.');
+    problem($t('Не удалось открыть документ'), /[а-я]/i.test(e.message) ? e.message : $t('Файл повреждён или содержит неподдерживаемые возможности.'));
   }
 }
 
@@ -165,7 +166,7 @@ function ready({encoding}) {
   v.allText?.then(empty => {
     if (view !== v || !empty) return;
     document.documentElement.dataset.text = 'ready';
-    if (empty.length) notice(empty.length === v.pages.length ? 'Это скан без текста. Чтобы выделять, искать и переводить, распознайте текст.' : `Страниц без текста: ${empty.length}. Их можно распознать.`, 'Распознать текст', runOcr);
+    if (empty.length) notice(empty.length === v.pages.length ? $t('Это скан без текста. Чтобы выделять, искать и переводить, распознайте текст.') : $t`Страниц без текста: ${empty.length}. Их можно распознать.`, $t('Распознать текст'), runOcr);
   });
   const page = /[#&]page=(\d+)/.exec(doc.url?.hash ?? '')?.[1];
   if (page) goPage(page - 1);
@@ -230,8 +231,8 @@ async function print() {
   if (!view) return;
   const target = $('print-pages'), v = view, sheet = new CSSStyleSheet();
   if (v.preparePrint) {
-    notice('Подготовка к печати…');
-    await v.preparePrint(target, p => notice(`Подготовка к печати… ${Math.round(p * 100)}%`));
+    notice($t('Подготовка к печати…'));
+    await v.preparePrint(target, p => notice($t`Подготовка к печати… ${Math.round(p * 100)}%`));
     $('notice').hidden = true;
     if (v !== view) return target.replaceChildren();
     document.body.classList.add('printing');
@@ -256,14 +257,14 @@ async function runOcr() {
   const v = view;
   try {
     const {ocrLangs} = mergeSettings(await loadSettings('viewer', {}));
-    notice('Распознавание: загрузка языков…');
+    notice($t('Распознавание: загрузка языков…'));
     const n = await v.ocr(ocrLangs.length ? ocrLangs : ['rus'], (p, i, all) => {
-      if (v === view) notice(`Распознавание… ${Math.round(p * 100)}%${all > 1 ? ` (страница ${i} из ${all})` : ''}`);
+      if (v === view) notice($t`Распознавание… ${Math.round(p * 100)}%${all > 1 ? $t` (страница ${i} из ${all})` : ''}`);
     }, current);
-    if (v === view) { notice(n ? `Готово, распознано строк: ${n}. Текст можно выделять и искать.` : 'Текст не найден'); document.documentElement.dataset.ocr = n; }
+    if (v === view) { notice(n ? $t`Готово, распознано строк: ${n}. Текст можно выделять и искать.` : $t('Текст не найден')); document.documentElement.dataset.ocr = n; }
   } catch (e) {
     console.debug('[viewer] ocr', String(e?.message ?? e));
-    if (v === view) notice('Не удалось распознать текст');
+    if (v === view) notice($t('Не удалось распознать текст'));
   } finally { recognising = false; $('ocr').disabled = false; }
 }
 
@@ -278,8 +279,8 @@ function dialog(title, body, buttons) {
 }
 
 async function askPassword(wrong) {
-  const input = el('input', {type: 'password', autocomplete: 'off', 'aria-label': 'Пароль'});
-  const r = await dialog('Документ защищён паролем', [el('p', {}, wrong ? 'Пароль не подошёл, попробуйте ещё раз.' : 'Введите пароль, чтобы открыть документ.'), input], [['ok', 'Открыть'], ['', 'Отмена']]);
+  const input = el('input', {type: 'password', autocomplete: 'off', 'aria-label': $t('Пароль')});
+  const r = await dialog($t('Документ защищён паролем'), [el('p', {}, wrong ? $t('Пароль не подошёл, попробуйте ещё раз.') : $t('Введите пароль, чтобы открыть документ.')), input], [['ok', $t('Открыть')], ['', $t('Отмена')]]);
   return r === 'ok' ? input.value : null;
 }
 
@@ -289,19 +290,19 @@ async function settings() {
   const box = (label, on) => { const i = el('input', {type: 'checkbox', checked: on}); return [i, el('label', {}, i, label)]; };
   const types = Object.entries(FORMATS).map(([k, f]) => [k, ...box(f.label, s.types[k])]);
   const langs = Object.entries(LANGS).map(([k, t]) => [k, ...box(t, s.ocrLangs.includes(k))]);
-  const r = await dialog('Настройки просмотра', [
-    el('p', {}, 'Открывать по ссылкам во вкладке, а не скачивать:'), el('div', {style: 'text-align:left;margin:0'}, ...types.map(t => t[2])),
-    el('p', {}, 'Файлы, которые сайт явно отдаёт на скачивание, всегда скачиваются.'),
-    el('p', {}, 'Языки распознавания текста:'), el('div', {style: 'text-align:left;margin:0'}, ...langs.map(t => t[2]))],
-  [['ok', 'Сохранить'], ['', 'Отмена']]);
+  const r = await dialog($t('Настройки просмотра'), [
+    el('p', {}, $t('Открывать по ссылкам во вкладке, а не скачивать:')), el('div', {style: 'text-align:left;margin:0'}, ...types.map(t => t[2])),
+    el('p', {}, $t('Файлы, которые сайт явно отдаёт на скачивание, всегда скачиваются.')),
+    el('p', {}, $t('Языки распознавания текста:')), el('div', {style: 'text-align:left;margin:0'}, ...langs.map(t => t[2]))],
+  [['ok', $t('Сохранить')], ['', $t('Отмена')]]);
   if (r === 'ok') await saveSettings('viewer', {types: Object.fromEntries(types.map(([k, i]) => [k, i.checked])), ocrLangs: langs.filter(l => l[1].checked).map(l => l[0])});
 }
 
 const pick = () => { $('file').value = ''; $('file').click(); };
 function welcome() {
-  content.replaceChildren(el('div', {class: 'welcome'}, el('h1', {}, 'Просмотр документов'),
-      el('p', {}, 'Перетащите файл сюда или выберите его на компьютере. Документы обрабатываются только на этом устройстве.'),
-      el('button', {onclick: pick}, 'Выбрать файл'), el('p', {}, `${Object.values(FORMATS).map(f => f.label).join(', ')} и изображения`)));
+  content.replaceChildren(el('div', {class: 'welcome'}, el('h1', {}, $t('Просмотр документов')),
+      el('p', {}, $t('Перетащите файл сюда или выберите его на компьютере. Документы обрабатываются только на этом устройстве.')),
+      el('button', {onclick: pick}, $t('Выбрать файл')), el('p', {}, $t`${Object.values(FORMATS).map(f => f.label).join(', ')} и изображения`)));
   document.documentElement.dataset.state = 'idle';
 }
 
@@ -322,7 +323,7 @@ $('settings').onclick = settings;
 $('native').onclick = () => chrome.runtime.sendMessage({target: 'viewer', type: 'native', url: doc.url.href});
 $('toc-toggle').onclick = e => { $('toc').hidden = !$('toc').hidden; e.target.ariaExpanded = String(!$('toc').hidden); };
 $('encoding').append(...ENCODINGS.map(([v, t]) => el('option', {value: v}, t)));
-$('encoding').onchange = e => { const d = doc, id = begin('Открываю документ…'); openBytes({...d, id, encoding: e.target.value}); };
+$('encoding').onchange = e => { const d = doc, id = begin($t('Открываю документ…')); openBytes({...d, id, encoding: e.target.value}); };
 $('tabs').addEventListener('keydown', e => {
   const step = {ArrowRight: 1, ArrowLeft: -1}[e.key], t = [...$('tabs').children], i = t.indexOf(document.activeElement);
   if (step && t[i + step]) { t[i + step].click(); t[i + step].focus(); }

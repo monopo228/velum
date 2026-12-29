@@ -185,7 +185,7 @@
     const bar = root.appendChild(document.createElement('div'));
     bar.className = standalone ? 'bar window' : 'bar';
     bar.setAttribute('role', 'toolbar');
-    bar.setAttribute('aria-label', 'Чтение вслух');
+    bar.setAttribute('aria-label', $t('Чтение вслух'));
     const button = (name, label, action) => {
       const element = bar.appendChild(document.createElement('button'));
       element.type = 'button';
@@ -197,21 +197,21 @@
       return element;
     };
     const command = (name, value) => send('control', {command: name, value});
-    button('previous', 'Предыдущее предложение', () => command('previous'));
-    const play = button('pause', 'Пауза', () => command('toggle'));
-    button('next', 'Следующее предложение', () => command('next'));
+    button('previous', $t('Предыдущее предложение'), () => command('previous'));
+    const play = button('pause', $t('Пауза'), () => command('toggle'));
+    button('next', $t('Следующее предложение'), () => command('next'));
     const count = bar.appendChild(document.createElement('span'));
     count.className = 'count';
     const rate = bar.appendChild(document.createElement('select'));
-    rate.title = 'Скорость';
-    rate.setAttribute('aria-label', 'Скорость');
+    rate.title = $t('Скорость');
+    rate.setAttribute('aria-label', $t('Скорость'));
     for (const value of [0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3]) {
       rate.add(new Option(`${String(value).replace('.', ',')}×`, value));
     }
     rate.addEventListener('change', () => command('rate', Number(rate.value)));
     const voice = bar.appendChild(document.createElement('select'));
-    voice.title = 'Голос';
-    voice.setAttribute('aria-label', 'Голос');
+    voice.title = $t('Голос');
+    voice.setAttribute('aria-label', $t('Голос'));
     voice.addEventListener('change', () => command('voice',
         {engine: state.choices.engine, lang: state.choices.lang, name: voice.value}));
     const notice = bar.appendChild(document.createElement('span'));
@@ -221,11 +221,11 @@
     offer.type = 'button';
     offer.className = 'offer';
     offer.dataset.name = 'offer';
-    offer.textContent = 'Включить живой голос';
-    offer.title = 'Сейчас читает стандартный голос Windows';
+    offer.textContent = $t('Включить живой голос');
+    offer.title = $t('Сейчас читает стандартный голос Windows');
     offer.addEventListener('click', event => { if (event.isTrusted) send('openSettings'); });
-    button('settings', 'Настройки озвучивания', () => send('openSettings'));
-    button('close', 'Остановить чтение', () => command('stop'));
+    button('settings', $t('Настройки озвучивания'), () => send('openSettings'));
+    button('close', $t('Остановить чтение'), () => command('stop'));
     bar.addEventListener('keydown', event => {
       if (event.key === 'Escape') command('stop');
       event.stopPropagation();
@@ -256,7 +256,7 @@
 
   function render() {
     if (!ui) return;
-    const paused = state.status === 'paused', label = paused ? 'Продолжить' : 'Пауза';
+    const paused = state.status === 'paused', label = paused ? $t('Продолжить') : $t('Пауза');
     ui.play.replaceChildren(svg(paused ? 'play' : 'pause'));
     ui.play.title = label;
     ui.play.setAttribute('aria-label', label);

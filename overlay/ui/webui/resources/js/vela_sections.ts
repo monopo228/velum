@@ -2,20 +2,33 @@
 
 const PRIVACY = '/privacy';
 
-const SECTIONS: Array<[string, string]> = [
-  ['Закладки', 'chrome://bookmarks/'],
-  ['Загрузки', 'chrome://downloads/'],
-  ['История', 'chrome://history/'],
-  ['Расширения', 'chrome://extensions/'],
-  ['Пароли', 'chrome://password-manager/passwords'],
-  ['Безопасность', 'chrome://settings' + PRIVACY],
+// The same words are in modules/core/i18n for the row of options/index.html.
+const NAMES: Record<string, string[]> = {
+  ru: ['Закладки', 'Загрузки', 'История', 'Расширения', 'Пароли',
+       'Безопасность', 'Функции Velum', 'Настройки', 'Разделы браузера'],
+  en: ['Bookmarks', 'Downloads', 'History', 'Extensions', 'Passwords',
+       'Security', 'Velum features', 'Settings', 'Sections of the browser'],
+  de: ['Lesezeichen', 'Downloads', 'Verlauf', 'Erweiterungen', 'Passwörter',
+       'Sicherheit', 'Velum-Funktionen', 'Einstellungen',
+       'Bereiche des Browsers'],
+  es: ['Marcadores', 'Descargas', 'Historial', 'Extensiones', 'Contraseñas',
+       'Seguridad', 'Funciones de Velum', 'Configuración',
+       'Secciones del navegador'],
+};
+// The pages of Chromium name the language of the interface here.
+const names = NAMES[document.documentElement.lang.split('-')[0]!] ?? NAMES['en']!;
+
+const SECTIONS: string[] = [
+  'chrome://bookmarks/',
+  'chrome://downloads/',
+  'chrome://history/',
+  'chrome://extensions/',
+  'chrome://password-manager/passwords',
+  'chrome://settings' + PRIVACY,
   // The settings of the built-in Velum extension; the same row is in its
   // options/index.html.
-  [
-    'Функции Velum',
-    'chrome-extension://licifohjoibdhepofcjkfeopmfemedmi/options/index.html',
-  ],
-  ['Настройки', 'chrome://settings/'],
+  'chrome-extension://licifohjoibdhepofcjkfeopmfemedmi/options/index.html',
+  'chrome://settings/',
 ];
 
 function isCurrent(address: string): boolean {
@@ -29,10 +42,10 @@ function isCurrent(address: string): boolean {
 
 const nav = document.createElement('nav');
 nav.id = 'vela-sections';
-nav.ariaLabel = 'Разделы браузера';
-const links = SECTIONS.map(([name, address]) => {
+nav.ariaLabel = names[SECTIONS.length]!;
+const links = SECTIONS.map((address, i) => {
   const link = document.createElement('a');
-  link.textContent = name;
+  link.textContent = names[i]!;
   link.href = address;
   nav.append(link);
   return link;

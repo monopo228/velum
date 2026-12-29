@@ -1,5 +1,6 @@
 // Designs a tile for any URL: collects candidates, rasterises and analyses
 // them, picks the best one and stores it locally. Runs in the new tab page.
+import '../../shared/t.js';
 import {parseColor} from './color.js';
 import {analyse, alphaBox, findPlate, knockOut, realScale, toMask} from './image.js';
 import {classify, design, paint, score, siteName, logoVotes} from './score.js';
@@ -222,7 +223,7 @@ const isSoft = ({width, height, ratio}) => ratio > 1.75 ? height < 34 : Math.min
 /** Design from one image: used for uploads and for alternatives in the editor. */
 export async function designFromImage(blob, colors = {}) {
   const seen = await inspect(blob);
-  if (!seen) throw new Error('Не удалось прочитать изображение');
+  if (!seen) throw new Error($t('Не удалось прочитать изображение'));
   const look = paint(seen.info, colors);
   const {logo, ratio, px} = await storeLogo(seen, look.mono);
   const hex = rgb => '#' + rgb.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');

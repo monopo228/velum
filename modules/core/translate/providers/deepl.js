@@ -1,8 +1,9 @@
+import '../../shared/t.js';
 import {define, plain, post} from './common.js';
 
 export default define({
   id: 'deepl', name: 'DeepL', needsKey: true, official: true, html: true, maxChars: 30000,
-  note: 'Официальный API. У бесплатного тарифа есть месячная квота, ключ выдаётся после регистрации с картой.',
+  note: $t('Официальный API. У бесплатного тарифа есть месячная квота, ключ выдаётся после регистрации с картой.'),
   async many({texts, from, to, html, signal, key}) {
     // Keys of the free plan end with ":fx" and use their own host.
     const host = key.endsWith(':fx') ? 'api-free.deepl.com' : 'api.deepl.com';

@@ -1,5 +1,6 @@
 // Pure helpers of the download window: what yt-dlp says, times and sizes.
 
+import '../shared/t.js';
 /** 3725.4 -> "1:02:05". Tenths only when asked. */
 export function clock(seconds, tenths = false) {
   const all = Math.max(0, tenths ? Math.round(seconds * 10) / 10 : Math.floor(seconds + 0.001));
@@ -17,10 +18,10 @@ export function parseClock(text) {
 
 export function size(bytes) {
   if (!(bytes > 0)) return '';
-  const units = ['Б', 'КБ', 'МБ', 'ГБ'];
+  const units = [$t('Б'), $t('КБ'), $t('МБ'), $t('ГБ')];
   const step = Math.min(3, Math.floor(Math.log(bytes) / Math.log(1024)));
   const value = bytes / 1024 ** step;
-  return `${value.toLocaleString('ru', {maximumFractionDigits: value < 10 && step > 1 ? 1 : 0})} ${units[step]}`;
+  return `${value.toLocaleString($t.language, {maximumFractionDigits: value < 10 && step > 1 ? 1 : 0})} ${units[step]}`;
 }
 
 const weigh = (format, duration) => format.filesize || format.filesize_approx || (format.tbr || (format.vbr || 0) + (format.abr || 0)) * 125 * (duration || 0) || 0;
@@ -30,7 +31,7 @@ export function digest(json) {
   const info = typeof json === 'string' ? JSON.parse(json) : json;
   if (info._type === 'playlist' || info.entries) {
     const entries = (info.entries ?? []).map((entry, i) => ({entry, item: i + 1})).filter(({entry}) => entry).map(({entry, item}) =>
-        entry.formats || entry.direct ? {...one(entry), item} : {title: entry.title || `Видео ${item}`, url: entry.url, duration: entry.duration || 0, thumbnail: entry.thumbnail || entry.thumbnails?.at(-1)?.url || null});
+        entry.formats || entry.direct ? {...one(entry), item} : {title: entry.title || $t`Видео ${item}`, url: entry.url, duration: entry.duration || 0, thumbnail: entry.thumbnail || entry.thumbnails?.at(-1)?.url || null});
     // The title of a page with one video is better than the "(1)" made from it.
     return entries.length === 1 && entries[0].qualities ? {...entries[0], title: info.title || entries[0].title} : {title: info.title || '', entries};
   }
@@ -73,12 +74,12 @@ export function pick(qualities, wanted) {
 /** An error of yt-dlp in plain words. `retry`: a newer yt-dlp may help. */
 export function explain(error) {
   const has = pattern => pattern.test(error);
-  if (has(/DRM/)) return {text: 'Видео защищено от копирования (DRM), скачать его нельзя.'};
-  if (has(/unsupported url|no video (formats )?found|no media found|there('s| is) no video/i)) return {text: 'На этой странице не нашлось видео или звука для скачивания.', none: true};
-  if (has(/sign in|log ?in|cookies|private|members[- ]only|age[- ]restrict|confirm your age|premium|subscri|account/i)) return {text: 'Сайт отдаёт это только после входа, а входы и cookies загрузчику не передаются.'};
-  if (has(/(your|this) (country|region|location)|geo[- ]?restrict/i)) return {text: 'Сайт не отдаёт это видео в твоей стране.'};
-  if (has(/unavailable|removed|does not exist|HTTP Error 404/i)) return {text: 'Сайт отвечает, что видео недоступно.', retry: true};
-  if (has(/getaddrinfo|timed? ?out|connection|resolve|network|SSL/i)) return {text: 'Нет связи с сайтом.'};
-  if (has(/No space left|not enough space/i)) return {text: 'На диске не хватает места.'};
-  return {text: 'Сайт не отдал видео.', retry: true};
+  if (has(/DRM/)) return {text: $t('Видео защищено от копирования (DRM), скачать его нельзя.')};
+  if (has(/unsupported url|no video (formats )?found|no media found|there('s| is) no video/i)) return {text: $t('На этой странице не нашлось видео или звука для скачивания.'), none: true};
+  if (has(/sign in|log ?in|cookies|private|members[- ]only|age[- ]restrict|confirm your age|premium|subscri|account/i)) return {text: $t('Сайт отдаёт это только после входа, а входы и cookies загрузчику не передаются.')};
+  if (has(/(your|this) (country|region|location)|geo[- ]?restrict/i)) return {text: $t('Сайт не отдаёт это видео в вашей стране.')};
+  if (has(/unavailable|removed|does not exist|HTTP Error 404/i)) return {text: $t('Сайт отвечает, что видео недоступно.'), retry: true};
+  if (has(/getaddrinfo|timed? ?out|connection|resolve|network|SSL/i)) return {text: $t('Нет связи с сайтом.')};
+  if (has(/No space left|not enough space/i)) return {text: $t('На диске не хватает места.')};
+  return {text: $t('Сайт не отдал видео.'), retry: true};
 }

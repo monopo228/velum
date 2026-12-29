@@ -1,4 +1,5 @@
 // Windows voices through chrome.tts. Works at once, downloads nothing.
+import '../../shared/t.js';
 import {toCyrillic} from '../../translate/translit.js';
 
 const base = lang => lang.split('-')[0].toLowerCase();
@@ -89,7 +90,7 @@ export class SystemBackend {
           if (event.type === 'end') finish(resolve);
           // Another program or extension took over the synthesizer.
           if (['interrupted', 'cancelled'].includes(event.type)) finish(reject, new Error('interrupted'));
-          if (event.type === 'error') finish(reject, new Error(event.errorMessage || 'Ошибка голоса Windows'));
+          if (event.type === 'error') finish(reject, new Error(event.errorMessage || $t('Ошибка голоса Windows')));
         },
       }, () => {
         const error = chrome.runtime.lastError;

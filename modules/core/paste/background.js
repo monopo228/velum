@@ -1,5 +1,6 @@
 // Force paste: context menu entry and keyboard command. The work happens in
 // content.js, in the frame that owns the focused field.
+import '../shared/t.js';
 import {handle} from '../shared/messages.js';
 import {openOffscreen} from '../shared/offscreen.js';
 import * as settings from '../shared/settings.js';
@@ -27,7 +28,7 @@ async function createMenu() {
     void chrome.runtime.lastError;  // Absent on first run.
     if (!enabled) return;
     chrome.contextMenus.create({
-      id: MENU_ID, title: 'Вставить принудительно', contexts: ['editable'],
+      id: MENU_ID, title: $t('Вставить принудительно'), contexts: ['editable'],
     });
   });
 }

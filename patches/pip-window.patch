@@ -41,17 +41,18 @@ diff --git a/chrome/browser/ui/views/overlay/playback_image_button.cc b/chrome/b
 diff --git a/chrome/browser/ui/views/overlay/video_overlay_window_views.cc b/chrome/browser/ui/views/overlay/video_overlay_window_views.cc
 --- a/chrome/browser/ui/views/overlay/video_overlay_window_views.cc
 +++ b/chrome/browser/ui/views/overlay/video_overlay_window_views.cc
-@@ -76,6 +76,9 @@
+@@ -76,6 +76,10 @@
  #include "ui/views/controls/image_view.h"
  #include "ui/views/controls/label.h"
  #include "ui/views/widget/widget_delegate.h"
 +#include "chrome/app/vector_icons/vector_icons.h"
 +#include "components/prefs/pref_service.h"
 +#include "vela/browser/pip_placement.h"
++#include "vela/text/text.h"
  #include "ui/views/window/frame_view.h"
  #include "url/origin.h"
  
-@@ -115,6 +118,9 @@
+@@ -115,6 +119,9 @@
  
  // Size for action buttons.
  constexpr gfx::Size kActionButtonSize(28, 28);
@@ -61,7 +62,7 @@ diff --git a/chrome/browser/ui/views/overlay/video_overlay_window_views.cc b/chr
  
  // The amount of time the seek buttons next to the play button seek.
  constexpr base::TimeDelta kSeekTime = base::Seconds(10);
-@@ -230,6 +236,10 @@
+@@ -230,6 +237,10 @@
      if (!bounds().Contains(point)) {
        return HTNOWHERE;
      }
@@ -72,7 +73,7 @@ diff --git a/chrome/browser/ui/views/overlay/video_overlay_window_views.cc b/chr
  
      constexpr int kResizeAreaCornerSize = 16;
      int window_component = GetHTComponentForFrame(
-@@ -260,6 +270,11 @@
+@@ -260,6 +271,11 @@
      }
  
      // Allows for dragging and resizing the window.
@@ -84,7 +85,7 @@ diff --git a/chrome/browser/ui/views/overlay/video_overlay_window_views.cc b/chr
      return (window_component == HTNOWHERE) ? HTCAPTION : window_component;
    }
  #if BUILDFLAG(IS_CHROMEOS)
-@@ -461,75 +476,68 @@
+@@ -461,75 +477,68 @@
  }
  
  gfx::Rect VideoOverlayWindowViews::CalculateAndUpdateWindowBounds() {
@@ -214,11 +215,11 @@ diff --git a/chrome/browser/ui/views/overlay/video_overlay_window_views.cc b/chr
 +    UpdateMaxSize(work_area);
 +  }
 +  vela_fullscreen_button_->SetTooltipText(
-+      vela_fullscreen_ ? u"Выйти из полноэкранного режима" : u"На весь экран");
++      vela_fullscreen_ ? vela::Text(u"Выйти из полноэкранного режима") : vela::Text(u"На весь экран"));
  }
  
  void VideoOverlayWindowViews::OnNativeFocus() {
-@@ -613,6 +621,13 @@
+@@ -613,6 +622,13 @@
    if (event->type() == ui::EventType::kKeyPressed ||
        event->key_code() == ui::VKEY_TAB) {
      UpdateControlsVisibility(true);
@@ -232,7 +233,7 @@ diff --git a/chrome/browser/ui/views/overlay/video_overlay_window_views.cc b/chr
    }
  
  // On Windows, the Alt+F4 keyboard combination closes the window. Only handle
-@@ -640,6 +655,11 @@
+@@ -640,6 +656,11 @@
      } else if (event->key_code() == ui::VKEY_RIGHT &&
                 forward_10_seconds_button_->IsDrawn()) {
        Forward10Seconds();
@@ -244,7 +245,7 @@ diff --git a/chrome/browser/ui/views/overlay/video_overlay_window_views.cc b/chr
        event->SetHandled();
      }
    }
-@@ -696,7 +716,87 @@
+@@ -696,7 +717,87 @@
  
    MaybeUpdateMeetsUserInteraction(*event);
  
@@ -332,7 +333,7 @@ diff --git a/chrome/browser/ui/views/overlay/video_overlay_window_views.cc b/chr
  }
  
  bool VideoOverlayWindowViews::ShowControlsForGestureIfNecessary(
-@@ -802,6 +902,9 @@
+@@ -802,6 +903,9 @@
    // If the overlay view is shown, then the other controls are always hidden.
    const bool wanted_visibility =
        !IsOverlayViewShown() && force_controls_visible_.value_or(is_visible);
@@ -342,7 +343,7 @@ diff --git a/chrome/browser/ui/views/overlay/video_overlay_window_views.cc b/chr
  
    // The title and scrim can be hidden if the overlay window is trusted or meets
    // the user interaction criteria.
-@@ -967,6 +1070,12 @@
+@@ -967,6 +1071,12 @@
  
    auto new_max_size =
        gfx::Size(work_area.width() * 0.8, work_area.height() * 0.8);
@@ -355,7 +356,7 @@ diff --git a/chrome/browser/ui/views/overlay/video_overlay_window_views.cc b/chr
  
    // Ensure |new_max_size| is not smaller than |min_size_|, or else we will
    // crash.
-@@ -1026,6 +1135,8 @@
+@@ -1026,6 +1136,8 @@
        GetToggleCameraButtonBounds().Contains(point) ||
        GetHangUpButtonBounds().Contains(point) ||
        GetToggleMuteButtonBounds().Contains(point) ||
@@ -364,7 +365,7 @@ diff --git a/chrome/browser/ui/views/overlay/video_overlay_window_views.cc b/chr
        GetProgressViewBounds().Contains(point) ||
        GetLiveCaptionButtonBounds().Contains(point) ||
        GetLiveCaptionDialogBounds().Contains(point)) {
-@@ -1081,7 +1192,7 @@
+@@ -1081,7 +1193,7 @@
        std::make_unique<PlaybackImageButton>(base::BindRepeating(
            [](VideoOverlayWindowViews* overlay) { overlay->TogglePlayPause(); },
            base::Unretained(this)));
@@ -373,7 +374,7 @@ diff --git a/chrome/browser/ui/views/overlay/video_overlay_window_views.cc b/chr
  
    auto playback_controls_container_view = std::make_unique<views::View>();
  
-@@ -1142,7 +1253,7 @@
+@@ -1142,7 +1254,7 @@
            features::IsRoundedIconsEnabled() ? vector_icons::kReplay10Icon
                                              : vector_icons::kReplay10OldIcon,
            l10n_util::GetStringUTF16(IDS_PICTURE_IN_PICTURE_REPLAY_10_TEXT));
@@ -382,7 +383,7 @@ diff --git a/chrome/browser/ui/views/overlay/video_overlay_window_views.cc b/chr
  
    auto forward_10_seconds_button =
        std::make_unique<SimpleOverlayWindowImageButton>(
-@@ -1154,7 +1265,7 @@
+@@ -1154,7 +1266,7 @@
            features::IsRoundedIconsEnabled() ? vector_icons::kForward10Icon
                                              : vector_icons::kForward10OldIcon,
            l10n_util::GetStringUTF16(IDS_PICTURE_IN_PICTURE_FORWARD_10_TEXT));
@@ -391,7 +392,7 @@ diff --git a/chrome/browser/ui/views/overlay/video_overlay_window_views.cc b/chr
  
    auto previous_track_controls_view =
        std::make_unique<SimpleOverlayWindowImageButton>(
-@@ -1273,12 +1384,21 @@
+@@ -1273,12 +1385,21 @@
    if (base::FeatureList::IsEnabled(media::kPictureInPictureMuteControl)) {
      toggle_mute_button = std::make_unique<ToggleMuteButton>(base::BindRepeating(
          [](VideoOverlayWindowViews* overlay) {
@@ -410,12 +411,12 @@ diff --git a/chrome/browser/ui/views/overlay/video_overlay_window_views.cc b/chr
 +      std::make_unique<SimpleOverlayWindowImageButton>(
 +          base::BindRepeating(&VideoOverlayWindowViews::ToggleVelaFullscreen,
 +                              base::Unretained(this)),
-+          kFullscreenIcon, u"На весь экран");
++          kFullscreenIcon, vela::Text(u"На весь экран"));
 +  vela_fullscreen_button->SetSize(kActionButtonSize);
  
  #if BUILDFLAG(IS_CHROMEOS)
    auto resize_handle_view =
-@@ -1393,10 +1513,21 @@
+@@ -1393,10 +1514,21 @@
    toggle_microphone_button_ = vc_controls_container_view_->AddChildView(
        std::move(toggle_microphone_button));
  
@@ -437,7 +438,7 @@ diff --git a/chrome/browser/ui/views/overlay/video_overlay_window_views.cc b/chr
  
  #if BUILDFLAG(IS_CHROMEOS)
    resize_handle_view_ =
-@@ -1614,9 +1745,13 @@
+@@ -1614,9 +1746,13 @@
    playback_controls_container_view_->SetVisible(show_playback_controls_);
    vc_controls_container_view_->SetVisible(false);
  
@@ -454,7 +455,7 @@ diff --git a/chrome/browser/ui/views/overlay/video_overlay_window_views.cc b/chr
  
    // The previous and next track buttons are placed on the top left/right
    // edges of the bottom controls area.
-@@ -1657,7 +1792,10 @@
+@@ -1657,7 +1793,10 @@
         kProgressBarHeight});
  
    gfx::Point timestamp_position(
@@ -466,7 +467,7 @@ diff --git a/chrome/browser/ui/views/overlay/video_overlay_window_views.cc b/chr
        bottom_controls_bounds.y() + bottom_controls_bounds.height() -
            kTimestampVerticalMargin - kTimestampHeight);
    const int max_timestamp_width =
-@@ -1683,10 +1821,27 @@
+@@ -1683,10 +1822,27 @@
  
    live_caption_button_->SetPosition(live_caption_button_bounds.origin());
  
@@ -497,7 +498,7 @@ diff --git a/chrome/browser/ui/views/overlay/video_overlay_window_views.cc b/chr
    }
  
    live_caption_dialog_->SetPosition(
-@@ -1801,6 +1956,9 @@
+@@ -1801,6 +1957,9 @@
  }
  
  void VideoOverlayWindowViews::Hide() {
@@ -507,7 +508,7 @@ diff --git a/chrome/browser/ui/views/overlay/video_overlay_window_views.cc b/chr
    // If there is an existing overlay view, remove it now.
    RemoveOverlayViewIfExists();
    views::Widget::Hide();
-@@ -2010,6 +2168,7 @@
+@@ -2010,6 +2169,7 @@
  }
  
  void VideoOverlayWindowViews::OnNativeWidgetDestroying() {

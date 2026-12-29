@@ -195,19 +195,20 @@ diff --git a/chrome/browser/ui/views/download/bubble/download_bubble_row_view.cc
  #include "ui/base/text/bytes_formatting.h"
  #include "ui/base/ui_base_features.h"
  #include "ui/color/color_id.h"
-@@ -57,7 +57,11 @@
+@@ -57,7 +57,12 @@
  #include "ui/views/controls/highlight_path_generator.h"
  #include "ui/views/controls/image_view.h"
  #include "ui/views/controls/label.h"
 +#include "ui/views/controls/link.h"
  #include "ui/views/controls/link_fragment.h"
 +#include "components/download/public/common/download_item_impl.h"
++#include "vela/text/text.h"
 +#include "vela/ui/download_list.h"
 +#include "vela/ui/font_size.h"
  #include "ui/views/controls/progress_bar.h"
  #include "ui/views/controls/styled_label.h"
  #include "ui/views/input_event_activation_protector.h"
-@@ -79,12 +83,16 @@
+@@ -79,12 +84,16 @@
  
  namespace {
  
@@ -225,7 +226,7 @@ diff --git a/chrome/browser/ui/views/download/bubble/download_bubble_row_view.cc
  }
  
  gfx::Image GetDefaultIconImage(const ui::ColorProvider* color_provider) {
-@@ -232,7 +240,7 @@
+@@ -232,7 +241,7 @@
  }
  
  void DownloadBubbleRowView::OnFileIconLoaded(gfx::Image icon) {
@@ -234,7 +235,7 @@ diff --git a/chrome/browser/ui/views/download/bubble/download_bubble_row_view.cc
    file_icon_ = ResizedImage(
        icon.IsEmpty() ? GetDefaultIconImage(GetColorProvider()) : icon,
        {icon_size, icon_size});
-@@ -266,8 +274,7 @@
+@@ -266,8 +275,7 @@
      last_overridden_icon_ = info_->icon_override();
      has_default_icon_ = false;
      SetIconFromImageModel(ui::ImageModel::FromVectorIcon(
@@ -244,7 +245,7 @@ diff --git a/chrome/browser/ui/views/download/bubble/download_bubble_row_view.cc
      return;
    }
  
-@@ -351,7 +358,7 @@
+@@ -351,7 +359,7 @@
        fixed_width_(fixed_width) {
    CHECK(info_->model());
    info_->AddObserver(this);
@@ -253,7 +254,7 @@ diff --git a/chrome/browser/ui/views/download/bubble/download_bubble_row_view.cc
  
    views::InkDrop::Install(this, std::make_unique<views::InkDropHost>(this));
    views::InstallRectHighlightPathGenerator(this);
-@@ -403,12 +410,11 @@
+@@ -403,12 +411,11 @@
  
    icon_ = AddChildView(std::make_unique<views::ImageView>());
    icon_->SetCanProcessEventsWithinSubtree(false);
@@ -267,7 +268,7 @@ diff --git a/chrome/browser/ui/views/download/bubble/download_bubble_row_view.cc
    icon_->SetImageSize({icon_size, icon_size});
  
    primary_label_ = AddChildView(std::make_unique<views::Label>(
-@@ -416,9 +422,12 @@
+@@ -416,9 +423,12 @@
        views::style::CONTEXT_DIALOG_BODY_TEXT, views::style::STYLE_PRIMARY));
    primary_label_->SetHorizontalAlignment(gfx::ALIGN_LEFT);
    primary_label_->SetCanProcessEventsWithinSubtree(false);
@@ -283,7 +284,7 @@ diff --git a/chrome/browser/ui/views/download/bubble/download_bubble_row_view.cc
  
    main_button_holder_ = AddChildView(std::make_unique<views::FlexLayoutView>());
    AddMainPageButton(DownloadCommands::CANCEL,
-@@ -451,6 +460,7 @@
+@@ -451,6 +461,7 @@
    AddQuickAction(DownloadCommands::SHOW_IN_FOLDER);
    AddQuickAction(DownloadCommands::CANCEL);
    AddQuickAction(DownloadCommands::OPEN_WHEN_COMPLETE);
@@ -291,7 +292,7 @@ diff --git a/chrome/browser/ui/views/download/bubble/download_bubble_row_view.cc
    quick_action_holder_->SetVisible(false);
    quick_action_holder_->SetProperty(views::kViewIgnoredByLayoutKey, true);
    quick_action_holder_->SetBackground(
-@@ -482,9 +492,12 @@
+@@ -482,9 +493,12 @@
    secondary_label_->SetProperty(views::kTableColAndRowSpanKey,
                                  gfx::Size(kNumColumns - 2, 1));
    secondary_label_->SetCanProcessEventsWithinSubtree(false);
@@ -304,7 +305,7 @@ diff --git a/chrome/browser/ui/views/download/bubble/download_bubble_row_view.cc
  
    // TODO(crbug.com/40875578): Remove the progress bar holder view here.
    // Currently the animation does not show up on deep scanning without
-@@ -527,6 +540,8 @@
+@@ -527,6 +541,8 @@
    };
    move_child_to_top(transparent_button_);
    move_child_to_top(quick_action_holder_);
@@ -313,7 +314,7 @@ diff --git a/chrome/browser/ui/views/download/bubble/download_bubble_row_view.cc
    move_child_to_top(main_button_holder_);
    return children;
  }
-@@ -622,14 +637,145 @@
+@@ -622,14 +638,145 @@
    }
  }
  
@@ -338,20 +339,20 @@ diff --git a/chrome/browser/ui/views/download/bubble/download_bubble_row_view.cc
 +    link->SetForceUnderline(false);
 +    link->SetCallback(std::move(callback));
 +  };
-+  add_link(vela::kOpenDownload,
++  add_link(vela::Text(vela::kOpenDownload),
 +           base::BindRepeating(
 +               [](DownloadBubbleRowView* row, const ui::Event& event) {
 +                 row->OnMainButtonPressed(event);
 +               },
 +               base::Unretained(this)));
-+  add_link(vela::kShowDownloadInFolder,
++  add_link(vela::Text(vela::kShowDownloadInFolder),
 +           base::BindRepeating(&DownloadBubbleRowView::OnActionButtonPressed,
 +                               base::Unretained(this),
 +                               DownloadCommands::SHOW_IN_FOLDER));
 +  finished_links_->SetVisible(false);
 +
 +  skip_check_ = AddChildView(std::make_unique<views::Link>(
-+      vela::kSkipFileCheck, views::style::CONTEXT_LABEL));
++      vela::Text(vela::kSkipFileCheck), views::style::CONTEXT_LABEL));
 +  skip_check_->SetProperty(views::kViewIgnoredByLayoutKey, true);
 +  skip_check_->SetTextStyle(views::style::STYLE_LINK_5);
 +  vela::SetFontSize(*skip_check_, 13);
@@ -385,14 +386,14 @@ diff --git a/chrome/browser/ui/views/download/bubble/download_bubble_row_view.cc
 +      base::BindRepeating(&DownloadBubbleRowView::OnShowMenuPressed,
 +                          base::Unretained(this)),
 +      views::kMoreHorizIcon,
-+      vela::kMoreDownloadActions);
++      vela::Text(vela::kMoreDownloadActions));
 +  remove_button_ = add_button(
 +      base::BindRepeating(&DownloadBubbleRowView::OnRemovePressed,
 +                          base::Unretained(this)),
 +      features::IsRoundedIconsEnabled()
 +          ? vector_icons::kCloseIcon
 +          : vector_icons::kCloseChromeRefreshOldIcon,
-+      vela::kRemoveDownload);
++      vela::Text(vela::kRemoveDownload));
 +}
 +
 +void DownloadBubbleRowView::UpdateFinishedActions() {
@@ -459,7 +460,7 @@ diff --git a/chrome/browser/ui/views/download/bubble/download_bubble_row_view.cc
    views::InkDrop::Get(this)->GetInkDrop()->SetFocused(visible);
    // Update focus only if focus received from a different row.
    bool should_set_focus = request_focus_on_last_quick_action &&
-@@ -644,12 +790,17 @@
+@@ -644,12 +791,17 @@
    LayoutSuperclass<views::View>(this);
    transparent_button_->SetBoundsRect(GetLocalBounds());
    gfx::Size quick_actions_size = quick_action_holder_->GetPreferredSize();
@@ -479,7 +480,7 @@ diff --git a/chrome/browser/ui/views/download/bubble/download_bubble_row_view.cc
    inkdrop_container_->SetBoundsRect(GetLocalBounds());
  }
  
-@@ -728,6 +879,7 @@
+@@ -728,6 +880,7 @@
    }
  
    subpage_icon_->SetVisible(info_->has_subpage());
@@ -487,7 +488,7 @@ diff --git a/chrome/browser/ui/views/download/bubble/download_bubble_row_view.cc
  }
  
  void DownloadBubbleRowView::UpdateProgressBar() {
-@@ -765,7 +917,7 @@
+@@ -765,7 +918,7 @@
          {primary_label_->GetText(), secondary_label_->GetText()}, u" "));
    }
  
@@ -496,7 +497,7 @@ diff --git a/chrome/browser/ui/views/download/bubble/download_bubble_row_view.cc
  }
  
  void DownloadBubbleRowView::RecordMetricsOnUpdate() {
-@@ -936,6 +1088,11 @@
+@@ -936,6 +1089,11 @@
  }
  
  void DownloadBubbleRowView::UpdateStatusText() {
@@ -568,10 +569,11 @@ diff --git a/chrome/browser/ui/views/download/bubble/download_dialog_view.cc b/c
  #include "components/safe_browsing/core/common/features.h"
  #include "components/vector_icons/vector_icons.h"
  #include "ui/base/l10n/l10n_util.h"
-@@ -50,74 +54,25 @@
+@@ -50,74 +54,26 @@
  #include "ui/views/view_class_properties.h"
  #include "ui/views/widget/widget.h"
  #include "ui/views/window/vector_icons/vector_icons.h"
++#include "vela/text/text.h"
 +#include "vela/ui/download_list.h"
 +#include "vela/ui/font_size.h"
  
@@ -655,7 +657,7 @@ diff --git a/chrome/browser/ui/views/download/bubble/download_dialog_view.cc b/c
  }
  
  void DownloadDialogView::CloseBubble() {
-@@ -133,13 +88,31 @@
+@@ -133,13 +89,31 @@
    }
  }
  
@@ -685,11 +687,11 @@ diff --git a/chrome/browser/ui/views/download/bubble/download_dialog_view.cc b/c
  
    auto* title = header->AddChildView(std::make_unique<views::Label>(
 -      l10n_util::GetStringUTF16(IDS_DOWNLOAD_BUBBLE_HEADER_LABEL),
-+      vela::kDownloadsTitle,
++      vela::Text(vela::kDownloadsTitle),
        views::style::CONTEXT_DIALOG_TITLE, views::style::STYLE_PRIMARY));
    title->SetProperty(
        views::kFlexBehaviorKey,
-@@ -147,30 +120,30 @@
+@@ -147,30 +121,30 @@
                                 views::MaximumFlexSizeRule::kUnbounded,
                                 /*adjust_height_for_width=*/true));
    title->SetHorizontalAlignment(gfx::ALIGN_LEFT);
@@ -713,7 +715,7 @@ diff --git a/chrome/browser/ui/views/download/bubble/download_dialog_view.cc b/c
 -  // the title row to appear larger than the left padding.
 -  close_button_->SetBorder(nullptr);
 +  folder_link_ = header->AddChildView(CreateLink(
-+      vela::kOpenDownloadsFolder,
++      vela::Text(vela::kOpenDownloadsFolder),
 +      base::BindRepeating(&DownloadDialogView::OpenFolder,
 +                          base::Unretained(this))));
 +  folder_link_->SetProperty(views::kCrossAxisAlignmentKey,
@@ -730,11 +732,11 @@ diff --git a/chrome/browser/ui/views/download/bubble/download_dialog_view.cc b/c
 +  footer->SetBorder(views::CreateEmptyBorder(gfx::Insets::TLBR(14, 24, 10, 24)));
 +  footer->SetDefault(views::kMarginsKey, gfx::Insets::TLBR(0, 0, 0, 28));
 +  footer->AddChildView(CreateLink(
-+      vela::kAllDownloads,
++      vela::Text(vela::kAllDownloads),
 +      base::BindRepeating(&DownloadDialogView::ShowAllDownloads,
 +                          base::Unretained(this))));
 +  footer->AddChildView(CreateLink(
-+      vela::kHideFinishedDownloads,
++      vela::Text(vela::kHideFinishedDownloads),
 +      base::BindRepeating(&DownloadDialogView::HideFinished,
 +                          base::Unretained(this))));
  }

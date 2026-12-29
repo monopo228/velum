@@ -1,4 +1,5 @@
 // Tile editor. Works on a draft; the store changes only on "Save".
+import '../shared/t.js';
 import * as store from './store.js';
 import {assetUrl} from './assets.js';
 import {el, paintFace, viewOf} from './tile.js';
@@ -13,11 +14,11 @@ export function open(item, onClose) {
   let lockTouched = false;
   let auto = item.auto;           // replaced by a re-detection in this dialog
   let fresh = false;
-  const ui = openDialog(folder ? 'Папка' : 'Оформление плитки', {className: folder ? 'small' : '', onClose});
+  const ui = openDialog(folder ? $t('Папка') : $t('Оформление плитки'), {className: folder ? 'small' : '', onClose});
   const {body} = ui;
 
   const swatches = (label, colors, current, apply, automatic) => {
-    const pick = el('input', {type: 'color', value: current() ?? '#5b6475', 'aria-label': `${label}: другой цвет`, title: 'Другой цвет',
+    const pick = el('input', {type: 'color', value: current() ?? '#5b6475', 'aria-label': $t`${label}: другой цвет`, title: $t('Другой цвет'),
                               oninput: event => { apply(event.target.value); sync(); }});
     const row = el('div', {class: 'swatches', role: 'group', 'aria-label': label});
     const sync = () => {
@@ -39,15 +40,15 @@ export function open(item, onClose) {
 
   if (folder) {
     const name = el('input', {type: 'text', value: draft.custom.name ?? '', maxlength: '60', oninput: event => { draft.custom.name = event.target.value; }});
-    const color = swatches('Цвет', () => BASIC, () => draft.custom.bg, value => value ? draft.custom.bg = value : delete draft.custom.bg, 'Обычный');
+    const color = swatches($t('Цвет'), () => BASIC, () => draft.custom.bg, value => value ? draft.custom.bg = value : delete draft.custom.bg, $t('Обычный'));
     function repaint() {}
     body.append(el('form', {onsubmit: async event => {
       event.preventDefault();
-      draft.custom.name = draft.custom.name?.trim() || 'Папка';
+      draft.custom.name = draft.custom.name?.trim() || $t('Папка');
       await store.update(item.id, {custom: draft.custom});
       ui.close();
-    }}, field('Название', name), el('div', {class: 'field'}, el('span', {}, 'Цвет'), color.row),
-    el('footer', {}, el('button', {type: 'button', onclick: ui.close}, 'Отмена'), el('button', {type: 'submit', class: 'primary'}, 'Сохранить'))));
+    }}, field($t('Название'), name), el('div', {class: 'field'}, el('span', {}, $t('Цвет')), color.row),
+    el('footer', {}, el('button', {type: 'button', onclick: ui.close}, $t('Отмена')), el('button', {type: 'submit', class: 'primary'}, $t('Сохранить')))));
     name.select();
     return;
   }
@@ -69,15 +70,15 @@ export function open(item, onClose) {
 
   const status = el('p', {class: 'hint', role: 'status'});
   const variants = el('div', {class: 'variants'});
-  const detectButton = el('button', {type: 'button', onclick: redetect}, 'Определить заново');
-  const lock = check('Зафиксировать оформление', draft.locked, value => { lockTouched = true; draft.locked = value; syncLock(); });
-  const syncLock = () => { detectButton.disabled = draft.locked; detectButton.title = draft.locked ? 'Сначала снимите фиксацию' : ''; };
+  const detectButton = el('button', {type: 'button', onclick: redetect}, $t('Определить заново'));
+  const lock = check($t('Зафиксировать оформление'), draft.locked, value => { lockTouched = true; draft.locked = value; syncLock(); });
+  const syncLock = () => { detectButton.disabled = draft.locked; detectButton.title = draft.locked ? $t('Сначала снимите фиксацию') : ''; };
 
   async function redetect() {
     const url = store.normalizeUrl(address.value);
-    if (!url) { error.textContent = 'Проверьте адрес сайта'; return; }
+    if (!url) { error.textContent = $t('Проверьте адрес сайта'); return; }
     detectButton.disabled = true;
-    status.textContent = 'Ищу логотип и цвета…';
+    status.textContent = $t('Ищу логотип и цвета…');
     try {
       const {detect} = await import('./engine/detect.js');
       const result = await detect(url, {variants: 6});
@@ -86,11 +87,11 @@ export function open(item, onClose) {
       fresh = true;
       for (const key of ['logo', 'ratio', 'mono', 'bg', 'bgImage', 'fg', 'scale']) delete draft.custom[key];
       scale.value = 100;
-      status.textContent = auto.error ? 'Сайт не ответил, плитка собрана из того, что удалось найти.' : result.variants.length ? 'Другие варианты с этого сайта:' : 'Готово.';
+      status.textContent = auto.error ? $t('Сайт не ответил, плитка собрана из того, что удалось найти.') : result.variants.length ? $t('Другие варианты с этого сайта:') : $t('Готово.');
       variants.replaceChildren(...result.variants.map(variant => {
         const box = el('span', {class: 'box'});
         paintFace(box, viewOf({}, {...item, custom: {}, auto: {...auto, ...variant}}), assetUrl);
-        return el('button', {type: 'button', class: 'variant', 'aria-label': 'Выбрать этот вариант', onclick: event => {
+        return el('button', {type: 'button', class: 'variant', 'aria-label': $t('Выбрать этот вариант'), onclick: event => {
           auto = {...auto, ...variant};
           for (const key of ['logo', 'ratio', 'mono', 'bg', 'fg', 'showName']) delete draft.custom[key];
           for (const each of variants.children) each.setAttribute('aria-pressed', String(each === event.currentTarget));
@@ -100,7 +101,7 @@ export function open(item, onClose) {
       }));
       refresh();
     } catch (failure) {
-      status.textContent = `Не получилось: ${failure.message}`;
+      status.textContent = $t`Не получилось: ${failure.message}`;
     } finally {
       syncLock();
     }
@@ -111,12 +112,12 @@ export function open(item, onClose) {
   const name = el('input', {type: 'text', maxlength: '60', value: draft.custom.name ?? '', placeholder: auto?.name ?? store.hostName(item.url),
                             oninput: event => set('name', event.target.value.trim() || null)});
   const address = el('input', {type: 'text', value: item.url, spellcheck: 'false', autocomplete: 'off'});
-  const showName = check('Показывать название на плитке', view().showName, value => manual('showName', value));
+  const showName = check($t('Показывать название на плитке'), view().showName, value => manual('showName', value));
   const scale = el('input', {type: 'range', min: '40', max: '180', step: '5', value: Math.round((draft.custom.scale ?? 1) * 100),
                              oninput: event => manual('scale', event.target.value === '100' ? null : event.target.value / 100)});
-  const background = swatches('Фон', () => [...(auto?.bg ? [auto.bg] : []), ...(auto?.palette ?? []), ...BASIC].slice(0, 12),
-                              () => view().bg, value => { delete draft.custom.bgImage; manual('bg', value); ink.sync(); }, 'Авто');
-  const ink = swatches('Цвет знака и надписи', () => ['#ffffff', '#17181c', ...(auto?.palette ?? [])].slice(0, 7), () => view().fg, value => manual('fg', value), 'Авто');
+  const background = swatches($t('Фон'), () => [...(auto?.bg ? [auto.bg] : []), ...(auto?.palette ?? []), ...BASIC].slice(0, 12),
+                              () => view().bg, value => { delete draft.custom.bgImage; manual('bg', value); ink.sync(); }, $t('Авто'));
+  const ink = swatches($t('Цвет знака и надписи'), () => ['#ffffff', '#17181c', ...(auto?.palette ?? [])].slice(0, 7), () => view().fg, value => manual('fg', value), $t('Авто'));
   function refresh() {
     repaint();
     background.sync();
@@ -134,7 +135,7 @@ export function open(item, onClose) {
       touched();
       refresh();
     } catch {
-      error.textContent = 'Не удалось прочитать это изображение';
+      error.textContent = $t('Не удалось прочитать это изображение');
     }
   }
   preview.addEventListener('dragover', event => event.preventDefault());
@@ -147,7 +148,7 @@ export function open(item, onClose) {
   body.append(el('form', {novalidate: true, onsubmit: async event => {
     event.preventDefault();
     const url = store.normalizeUrl(address.value);
-    if (!url) { error.textContent = 'Проверьте адрес сайта'; address.focus(); return; }
+    if (!url) { error.textContent = $t('Проверьте адрес сайта'); address.focus(); return; }
     const patch = {custom: draft.custom, locked: draft.locked, url};
     if (fresh) Object.assign(patch, {auto, autoAt: Date.now()});
     else if (url !== item.url && !draft.locked) Object.assign(patch, {auto: null, autoAt: 0});
@@ -155,24 +156,24 @@ export function open(item, onClose) {
     ui.close();
   }}, el('div', {class: 'editor'},
       el('div', {class: 'preview'}, preview, lock,
-         el('p', {class: 'hint'}, 'Зафиксированная плитка не меняется автоматически.'), detectButton, status, variants),
+         el('p', {class: 'hint'}, $t('Зафиксированная плитка не меняется автоматически.')), detectButton, status, variants),
       el('div', {class: 'stackform'},
-         field('Название', name), showName, field('Адрес', address),
-         el('div', {class: 'field'}, el('span', {}, 'Логотип'), el('div', {class: 'buttons'},
-            el('button', {type: 'button', onclick: async () => useImage(await pickFile('image/*'))}, 'Загрузить…'),
-            el('button', {type: 'button', onclick: () => { draft.custom.logo = null; delete draft.custom.showName; touched(); refresh(); }}, 'Без логотипа'),
-            el('button', {type: 'button', onclick: () => { for (const key of ['logo', 'ratio', 'mono', 'showName']) delete draft.custom[key]; refresh(); }}, 'Авто'))),
-         field('Размер логотипа', scale),
-         el('div', {class: 'field'}, el('span', {}, 'Фон'), background.row, el('div', {class: 'buttons'},
+         field($t('Название'), name), showName, field($t('Адрес'), address),
+         el('div', {class: 'field'}, el('span', {}, $t('Логотип')), el('div', {class: 'buttons'},
+            el('button', {type: 'button', onclick: async () => useImage(await pickFile('image/*'))}, $t('Загрузить…')),
+            el('button', {type: 'button', onclick: () => { draft.custom.logo = null; delete draft.custom.showName; touched(); refresh(); }}, $t('Без логотипа')),
+            el('button', {type: 'button', onclick: () => { for (const key of ['logo', 'ratio', 'mono', 'showName']) delete draft.custom[key]; refresh(); }}, $t('Авто')))),
+         field($t('Размер логотипа'), scale),
+         el('div', {class: 'field'}, el('span', {}, $t('Фон')), background.row, el('div', {class: 'buttons'},
             el('button', {type: 'button', onclick: async () => {
               const file = await pickFile('image/*');
               if (!file) return;
               try {
                 const {storePicture} = await import('./engine/detect.js');
                 manual('bgImage', (await storePicture(file, 800)).asset);
-              } catch { error.textContent = 'Не удалось прочитать это изображение'; }
-            }}, 'Картинка на фон…'))),
-         el('div', {class: 'field'}, el('span', {}, 'Цвет знака и надписи'), ink.row),
+              } catch { error.textContent = $t('Не удалось прочитать это изображение'); }
+            }}, $t('Картинка на фон…')))),
+         el('div', {class: 'field'}, el('span', {}, $t('Цвет знака и надписи')), ink.row),
          error)),
   el('footer', {},
      el('button', {type: 'button', onclick: () => {
@@ -183,8 +184,8 @@ export function open(item, onClose) {
        scale.value = 100;
        syncLock();
        refresh();
-     }}, 'Сбросить ручные изменения'),
-     el('button', {type: 'button', onclick: ui.close}, 'Отмена'), el('button', {type: 'submit', class: 'primary'}, 'Сохранить'))));
+     }}, $t('Сбросить ручные изменения')),
+     el('button', {type: 'button', onclick: ui.close}, $t('Отмена')), el('button', {type: 'submit', class: 'primary'}, $t('Сохранить')))));
   syncLock();
   repaint();
   name.focus();

@@ -1,6 +1,7 @@
 // PDF through pdf.js. The text layer of every page is built up front so that
 // Ctrl+F, selection and extensions see the whole document; only the bitmaps
 // are created and dropped as pages scroll by.
+import '../../shared/t.js';
 import * as pdfjs from '../vendor/pdfjs/pdf.min.mjs';
 import {el, linkTo, breathe, blobUrl, loaded} from './common.js';
 import {recognise, overlay} from '../ocr.js';
@@ -15,13 +16,13 @@ export async function render(bytes, host, {askPassword}) {
   task.onPassword = (set, reason) => askPassword(reason === pdfjs.PasswordResponses.INCORRECT_PASSWORD).then(p => p === null ? task.destroy() : set(p));
   let pdf;
   try { pdf = await task.promise; } catch (e) {
-    throw new Error(/password|destroyed/i.test(`${e.name} ${e.message}`) ? 'Документ защищён паролем' : 'PDF повреждён или не является документом PDF');
+    throw new Error(/password|destroyed/i.test(`${e.name} ${e.message}`) ? $t('Документ защищён паролем') : $t('PDF повреждён или не является документом PDF'));
   }
   const root = el('div', {class: 'stack pdf'}), first = await pdf.getPage(1), base = first.getViewport({scale: 1});
   const pages = [], views = [];
   let scale = CSS_UNITS, alive = true;
   for (let i = 0; i < pdf.numPages; i++) {
-    const p = el('article', {class: 'pdf-page', 'aria-label': `Страница ${i + 1}`});
+    const p = el('article', {class: 'pdf-page', 'aria-label': $t`Страница ${i + 1}`});
     p.style.setProperty('--w', base.width); p.style.setProperty('--h', base.height);
     pages.push(p); views.push({n: i, el: p, visible: false});
     root.append(p);
@@ -49,7 +50,7 @@ export async function render(bytes, host, {askPassword}) {
     for (const a of await page.getAnnotations().catch(() => [])) {
       if (a.subtype !== 'Link' || !(a.url || a.dest)) continue;
       const [x1, y1, x2, y2] = pdfjs.Util.normalizeRect(v.vp.convertToViewportRectangle(a.rect));
-      const link = el('a', {class: 'link', 'aria-label': 'Ссылка'}), s = link.style;
+      const link = el('a', {class: 'link', 'aria-label': $t('Ссылка')}), s = link.style;
       s.left = `${x1 / v.vp.width * 100}%`; s.top = `${y1 / v.vp.height * 100}%`;
       s.width = `${(x2 - x1) / v.vp.width * 100}%`; s.height = `${(y2 - y1) / v.vp.height * 100}%`;
       if (a.url) { linkTo(link, a.url); if (!link.href) continue; }

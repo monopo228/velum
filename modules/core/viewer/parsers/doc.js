@@ -1,4 +1,5 @@
 // Word 97-2003 binary (MS-DOC) -> flow model (see render/flow.js).
+import '../../shared/t.js';
 import {blipImage} from '../lib/cfb.js';
 import {fixTable, same} from './rtf.js';
 
@@ -90,10 +91,10 @@ export function number(n, fmt) {
 export function parseDoc(cfb) {
   const w = cfb.get('WordDocument'), v = view(w);
   const nFib = v.getUint16(2, true), flags = v.getUint16(10, true);
-  if (v.getUint16(0, true) !== 0xa5ec || nFib < 0xc1) throw new Error('Формат Word 6/95 и старше не поддерживается');
-  if (flags & 0x100) throw new Error('Документ защищён паролем. Просмотр зашифрованных файлов Word не поддерживается');
+  if (v.getUint16(0, true) !== 0xa5ec || nFib < 0xc1) throw new Error($t('Формат Word 6/95 и старше не поддерживается'));
+  if (flags & 0x100) throw new Error($t('Документ защищён паролем. Просмотр зашифрованных файлов Word не поддерживается'));
   const t = cfb.get(flags & 0x200 ? '1Table' : '0Table');
-  if (!t) throw new Error('Документ повреждён: нет таблицы свойств');
+  if (!t) throw new Error($t('Документ повреждён: нет таблицы свойств'));
   const tv = view(t), data = cfb.get('Data');
   const part = i => {
     const o = 0x9a + i * 8, fc = v.getUint32(o, true), lcb = v.getUint32(o + 4, true);
@@ -102,7 +103,7 @@ export function parseDoc(cfb) {
 
   // Piece table: character position -> file offset.
   const clx = part(33)?.b;
-  if (!clx) throw new Error('Документ повреждён: нет таблицы фрагментов');
+  if (!clx) throw new Error($t('Документ повреждён: нет таблицы фрагментов'));
   const cv = view(clx);
   let o = 0;
   while (clx[o] === 1) o += 3 + cv.getUint16(o + 1, true);
@@ -313,7 +314,7 @@ export function parseDoc(cfb) {
           else if (ch === '\x1f') put('\u00ad', c);
           else if (ch === '\x01' && c.spec && c.pic !== undefined && !c.hidden) {
             const f = fields.at(-1);
-            if (!f || f.result) para.r.push(picture(c.pic) ?? {t: '[изображение не поддерживается]', c: '#888', sz: 9});
+            if (!f || f.result) para.r.push(picture(c.pic) ?? {t: $t('[изображение не поддерживается]'), c: '#888', sz: 9});
           }
         }
         put(buf, c);
@@ -333,7 +334,7 @@ export function parseDoc(cfb) {
     const more = build(from(i), from(i) + ccp[i]).filter(b => b.rows || b.r?.some(r => r.t?.trim()));
     if (more.length) blocks.push({r: [{t: title, b: 1, sz: 10, c: '#666'}], style: {mt: 18}}, ...more);
   };
-  extra(1, 'Сноски'); extra(5, 'Концевые сноски'); extra(6, 'Текст из надписей');
+  extra(1, $t('Сноски')); extra(5, $t('Концевые сноски')); extra(6, $t('Текст из надписей'));
   return {page, blocks, images};
 }
 

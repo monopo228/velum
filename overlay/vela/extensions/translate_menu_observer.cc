@@ -17,6 +17,7 @@
 #include "ui/base/clipboard/scoped_clipboard_writer.h"
 #include "vela/extensions/core_events.h"
 #include "vela/extensions/core_extension.h"
+#include "vela/text/text.h"
 
 namespace vela {
 namespace {
@@ -96,24 +97,25 @@ void TranslateMenuObserver::InitMenu(const content::ContextMenuParams& params) {
   }
   source_ = base::UTF16ToUTF8(text);
   request_id_ = ++g_last_request_id;
-  translation_ = {u"Перевод", u"Перевожу…", false};
+  translation_ = {Text(u"Перевод"), Text(u"Перевожу…"), false};
   g_current = this;
 
   languages_ = std::make_unique<ui::SimpleMenuModel>(this);
   for (int i = 0; i < static_cast<int>(std::size(kLanguages)); ++i) {
-    languages_->AddItem(kFirstLanguage + i, kLanguages[i].name);
+    languages_->AddItem(kFirstLanguage + i, Text(kLanguages[i].name));
   }
 
   proxy_->AddSeparator();
   proxy_->AddMenuItem(kTranslationItem, std::u16string());
-  proxy_->AddMenuItem(kCopyTranslationItem, u"Копировать перевод");
-  proxy_->AddSubMenu(kLanguagesItem, u"Перевести на другой язык",
+  proxy_->AddMenuItem(kCopyTranslationItem, Text(u"Копировать перевод"));
+  proxy_->AddSubMenu(kLanguagesItem, Text(u"Перевести на другой язык"),
                      languages_.get());
 
   timeout_.Start(FROM_HERE, kTimeout,
                  base::BindOnce(&TranslateMenuObserver::Show,
                                 base::Unretained(this),
-                                u"Перевод не получен", false, u"Перевод"));
+                                Text(u"Перевод не получен"), false,
+                                Text(u"Перевод")));
   DispatchToCore(context, kTranslationRequested,
                  base::ListValue().Append(request_id_).Append(source_));
 }
@@ -122,7 +124,7 @@ void TranslateMenuObserver::Show(const std::u16string& text,
                                  bool success,
                                  const std::u16string& caption) {
   timeout_.Stop();
-  translation_ = {caption.empty() ? u"Перевод" : caption, text, success};
+  translation_ = {caption.empty() ? Text(u"Перевод") : caption, text, success};
   if (renderer_) {
     renderer_.Run(translation_);
   }

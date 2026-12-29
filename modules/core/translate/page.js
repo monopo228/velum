@@ -84,7 +84,7 @@
     try {
       const reply = await chrome.runtime.sendMessage(
           {target: 'translate', type: 'blocks', blocks: before, to: wanted});
-      if (!reply?.ok) throw new Error(reply?.error ?? 'Нет ответа');
+      if (!reply?.ok) throw new Error(reply?.error ?? $t('Нет ответа'));
       if (!active || lang !== wanted) return;
       reply.result.forEach((parts, i) => parts?.forEach((text, j) => {
         const node = groups[i][j];
@@ -190,14 +190,14 @@
       root.adoptedStyleSheets = [sheet];
       const box = root.appendChild(document.createElement('div'));
       box.setAttribute('role', 'region');
-      box.setAttribute('aria-label', 'Перевод страницы');
+      box.setAttribute('aria-label', $t('Перевод страницы'));
       const text = box.appendChild(document.createElement('span'));
       text.setAttribute('role', 'status');
       const toggle = box.appendChild(document.createElement('button'));
       const close = box.appendChild(document.createElement('button'));
       close.textContent = '✕';
-      close.title = 'Скрыть';
-      close.setAttribute('aria-label', 'Скрыть');
+      close.title = $t('Скрыть');
+      close.setAttribute('aria-label', $t('Скрыть'));
       // Other frames of the page follow through the service worker.
       toggle.addEventListener('click', event => {
         if (event.isTrusted) chrome.runtime.sendMessage({target: 'translate', type: 'page', to: lang});
@@ -217,9 +217,9 @@
       bar = {text, toggle, always};
     }
     bar.always.hidden = !source || Boolean(error) || !(active || source.always);
-    bar.always.textContent = source ? (source.always ? `✓ Всегда: ${source.name}` : `Всегда переводить: ${source.name}`) : '';
-    bar.text.textContent = error ?? (active ? 'Страница переведена' : 'Показан оригинал');
-    bar.toggle.textContent = error ? 'Повторить' : active ? 'Показать оригинал' : 'Показать перевод';
+    bar.always.textContent = source ? (source.always ? $t`✓ Всегда: ${source.name}` : $t`Всегда переводить: ${source.name}`) : '';
+    bar.text.textContent = error ?? (active ? $t('Страница переведена') : $t('Показан оригинал'));
+    bar.toggle.textContent = error ? $t('Повторить') : active ? $t('Показать оригинал') : $t('Показать перевод');
   }
 
   globalThis.velaPage = {

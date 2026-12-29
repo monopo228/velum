@@ -1,3 +1,4 @@
+import '../shared/t.js';
 import * as settings from '../shared/settings.js';
 import {call} from '../shared/messages.js';
 import {DEFAULTS, RATES, neuralVoice} from './defaults.js';
@@ -6,8 +7,8 @@ import * as store from './neural/store.js';
 
 const $ = id => document.getElementById(id);
 const save = patch => settings.save('speech', patch);
-const megabytes = bytes => `${Math.round(bytes / 1e6)} МБ`;
-const NAMES = {ru: 'Русский', en: 'Английский', sr: 'Сербский'};
+const megabytes = bytes => $t`${Math.round(bytes / 1e6)} МБ`;
+const NAMES = {ru: $t('Русский'), en: $t('Английский'), sr: $t('Сербский')};
 
 let options = await settings.load('speech', DEFAULTS);
 $('size').textContent = megabytes(TOTAL_BYTES);
@@ -32,8 +33,8 @@ for (const [code, name] of Object.entries(NAMES)) {
   });
 }
 $('missing').textContent = missing.length ?
-  `В Windows нет голоса: ${missing.join(', ')}. Такой текст прочитает другой голос, с акцентом. ` +
-  'Голоса добавляются в параметрах Windows: «Время и язык» → «Речь».' : '';
+  $t`В Windows нет голоса: ${missing.join(', ')}. Такой текст прочитает другой голос, с акцентом. ` +
+  $t('Голоса добавляются в параметрах Windows: «Время и язык» → «Речь».') : '';
 
 $('rate').append(...RATES.map(rate => new Option(`${String(rate).replace('.', ',')}×`, rate)));
 $('rate').value = options.rate;
@@ -48,7 +49,7 @@ for (const [code, name] of Object.entries(NAMES)) {
   label.append(name);
   const select = label.appendChild(document.createElement('select'));
   select.append(...VOICES.map(voice =>
-    new Option(`${voice[0] === 'F' ? 'Женский' : 'Мужской'} ${voice[1]}`, voice)));
+    new Option(`${voice[0] === 'F' ? $t('Женский') : $t('Мужской')} ${voice[1]}`, voice)));
   select.value = neuralVoice(options, code);
   select.addEventListener('change', () => {
     options.neuralVoices = {...options.neuralVoices, [code]: select.value};
@@ -78,17 +79,17 @@ async function refresh() {
   const {installed, bytes} = await store.status();
   const usable = installed && options.neuralAccepted;
   $('install').disabled = installed || !options.neuralAccepted;
-  $('install').textContent = download ? 'Остановить' : bytes && !installed ? 'Продолжить загрузку' : 'Загрузить';
+  $('install').textContent = download ? $t('Остановить') : bytes && !installed ? $t('Продолжить загрузку') : $t('Загрузить');
   $('remove').disabled = !bytes || Boolean(download);
   $('neural').disabled = !usable;
   $('neural').checked = usable && options.engine === 'neural';
-  if (installed) $('status').textContent = `Модель загружена, занимает ${megabytes(bytes)}.`;
+  if (installed) $('status').textContent = $t`Модель загружена, занимает ${megabytes(bytes)}.`;
 }
 $('install').addEventListener('click', async () => {
   if (download) return download.abort();
   download = new AbortController();
   $('progress').hidden = false;
-  $('status').textContent = 'Загрузка. Не закрывайте эту вкладку.';
+  $('status').textContent = $t('Загрузка. Не закрывайте эту вкладку.');
   refresh();
   try {
     await store.install({signal: download.signal, onProgress: (done, total) => {
@@ -97,7 +98,7 @@ $('install').addEventListener('click', async () => {
     }});
     await useNeural();
   } catch (error) {
-    $('status').textContent = error.name === 'AbortError' ? 'Загрузка остановлена.' : `Не удалось загрузить: ${error.message}`;
+    $('status').textContent = error.name === 'AbortError' ? $t('Загрузка остановлена.') : $t`Не удалось загрузить: ${error.message}`;
   }
   download = undefined;
   $('progress').hidden = true;
@@ -107,7 +108,7 @@ $('remove').addEventListener('click', async () => {
   options.engine = 'system';
   await save({engine: 'system'});
   await store.remove();
-  $('status').textContent = 'Модель удалена.';
+  $('status').textContent = $t('Модель удалена.');
   refresh();
 });
 refresh();

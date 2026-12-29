@@ -1,5 +1,6 @@
 // Part of Vela.
 
+#include "vela/text/text.h"
 #include "vela/ui/pip_player_controls.h"
 
 #include <algorithm>
@@ -87,14 +88,14 @@ PipPlayerControls::PipPlayerControls(
       on_muted_(std::move(on_muted)),
       on_menu_(std::move(on_menu)) {
   slider_ = parent->AddChildView(std::make_unique<VolumeSlider>(this));
-  slider_->GetViewAccessibility().SetName(u"Громкость");
+  slider_->GetViewAccessibility().SetName(Text(u"Громкость"));
   slider_->SetVisible(false);
 
   speed_ = parent->AddChildView(std::make_unique<views::LabelButton>(
       base::BindRepeating(&PipPlayerControls::OpenMenu,
                           base::Unretained(this)),
       RateText(1)));
-  speed_->SetTooltipText(u"Скорость");
+  speed_->SetTooltipText(Text(u"Скорость"));
   speed_->SetHorizontalAlignment(gfx::ALIGN_CENTER);
   // The controls lie on a transparent layer.
   speed_->SetTextSubpixelRenderingEnabled(false);
@@ -256,7 +257,7 @@ void PipPlayerControls::OpenMenu() {
   menu_model_ = std::make_unique<ui::SimpleMenuModel>(this);
   for (size_t i = 0; i < kRates.size(); ++i) {
     menu_model_->AddRadioItem(static_cast<int>(i),
-                              kRates[i] == 1 ? u"Обычная" : RateText(kRates[i]),
+                              kRates[i] == 1 ? Text(u"Обычная") : RateText(kRates[i]),
                               /*group_id=*/0);
   }
   on_menu_.Run(true);

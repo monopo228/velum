@@ -20,6 +20,7 @@
 #include "url/gurl.h"
 #include "vela/browser/page_translation.h"
 #include "vela/extensions/core_events.h"
+#include "vela/text/text.h"
 
 namespace {
 
@@ -94,12 +95,12 @@ void VelaTranslateButton::Refresh() {
               page != Language(
                           g_browser_process->GetApplicationLocale());
   }
-  const std::u16string label = translated ? u"Оригинал" : u"Перевести";
+  const std::u16string label = translated ? vela::Text(u"Оригинал") : vela::Text(u"Перевести");
   if (GetText() != label) {
     SetHighlight(label, std::nullopt);
   }
   const std::u16string hint =
-      translated ? u"Показать страницу без перевода" : u"Перевести страницу";
+      translated ? vela::Text(u"Показать страницу без перевода") : vela::Text(u"Перевести страницу");
   SetTooltipText(hint);
   GetViewAccessibility().SetName(hint);
   SetVisible(translated || foreign);

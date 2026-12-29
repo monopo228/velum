@@ -39,6 +39,7 @@
 #include "ui/views/vector_icons.h"
 #include "ui/views/view_class_properties.h"
 #include "vela/extensions/core_extension.h"
+#include "vela/text/text.h"
 
 namespace {
 
@@ -108,26 +109,26 @@ class PageMenuModel : public AppMenuModel {
                                                      kMenuIconSize));
     };
     add(IDC_SHOW_TRANSLATE,
-        VelaTranslateButton::IsTranslated(page()) ? u"Показать оригинал"
-                                                  : u"Перевести страницу",
+        VelaTranslateButton::IsTranslated(page()) ? vela::Text(u"Показать оригинал")
+                                                  : vela::Text(u"Перевести страницу"),
         kTranslateOldIcon);
     AddSeparator(ui::NORMAL_SEPARATOR);
     CreateZoomMenu();
     AddSeparator(ui::NORMAL_SEPARATOR);
-    add(IDC_FIND, u"Найти на странице", kSearchMenuOldIcon);
+    add(IDC_FIND, vela::Text(u"Найти на странице"), kSearchMenuOldIcon);
     const auto* const bookmarks =
         BookmarkModelFactory::GetForBrowserContext(browser()->GetProfile());
     const bool saved =
         bookmarks && bookmarks->IsBookmarked(page()->GetLastCommittedURL());
     add(IDC_BOOKMARK_THIS_TAB,
-        saved ? u"Изменить закладку" : u"Добавить в закладки",
+        saved ? vela::Text(u"Изменить закладку") : vela::Text(u"Добавить в закладки"),
         saved ? omnibox::kStarActiveChromeRefreshOldIcon
               : omnibox::kStarChromeRefreshOldIcon);
-    add(IDC_COPY_URL, u"Скопировать адрес", kCopyMenuOldIcon);
-    add(kDownloadMedia, u"Скачать видео, фото или звук",
+    add(IDC_COPY_URL, vela::Text(u"Скопировать адрес"), kCopyMenuOldIcon);
+    add(kDownloadMedia, vela::Text(u"Скачать видео, фото или звук"),
         kDownloadMenuOldIcon);
-    add(IDC_SAVE_PAGE, u"Сохранить страницу", kSavePageOldIcon);
-    add(IDC_PRINT, u"Печать", kPrintMenuOldIcon);
+    add(IDC_SAVE_PAGE, vela::Text(u"Сохранить страницу"), kSavePageOldIcon);
+    add(IDC_PRINT, vela::Text(u"Печать"), kPrintMenuOldIcon);
   }
 
  private:
@@ -151,7 +152,7 @@ VelaPageMenuButton::VelaPageMenuButton(BrowserWindowInterface& browser)
   ClearProperty(views::kElementIdentifierKey);
   SetVectorIcon(views::kMoreHorizIcon);
   SetLayoutInsets(gfx::Insets(5));
-  const std::u16string name = u"Действия со страницей";
+  const std::u16string name = vela::Text(u"Действия со страницей");
   SetTooltipText(name);
   GetViewAccessibility().SetName(name);
 }
@@ -192,7 +193,7 @@ VelaCopyAddressButton::VelaCopyAddressButton(BrowserWindowInterface& browser)
                 }
               },
               base::Unretained(this)),
-          u"Копировать"),
+          vela::Text(u"Копировать")),
       browser_(browser) {
   // The address keeps the focus and stays selected.
   SetFocusBehavior(FocusBehavior::NEVER);
@@ -201,7 +202,7 @@ VelaCopyAddressButton::VelaCopyAddressButton(BrowserWindowInterface& browser)
   SetEnabledTextColors(ui::kColorSysOnSurface);
   SetBorder(views::CreateEmptyBorder(gfx::Insets::VH(0, 12)));
   StateChanged(STATE_NORMAL);
-  SetTooltipText(u"Копировать адрес страницы");
+  SetTooltipText(vela::Text(u"Копировать адрес страницы"));
 }
 
 VelaCopyAddressButton::~VelaCopyAddressButton() = default;

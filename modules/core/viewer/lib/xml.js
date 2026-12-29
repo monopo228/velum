@@ -1,6 +1,7 @@
 // Small XML reader for Workers, where DOMParser does not exist. DTDs are
 // skipped and only the five standard entities are decoded, so entity expansion
 // attacks have nothing to expand.
+import '../../shared/t.js';
 const ENT = {lt: '<', gt: '>', amp: '&', quot: '"', apos: "'"};
 const decode = s => s.includes('&') ? s.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e) => {
   if (e[0] !== '#') return ENT[e] ?? m;
@@ -42,10 +43,10 @@ export function parseXml(input) {
       const n = /^[^\s/>]+/.exec(tag)?.[0] ?? '';
       const node = {n, a: Object.create(null), c: []};
       if (n.length < tag.length) for (const m of tag.slice(n.length).matchAll(attr)) node.a[m[1]] = decode(m[2] ?? m[3]);
-      if (++nodes > MAX_NODES) throw new Error('Документ слишком сложный');
+      if (++nodes > MAX_NODES) throw new Error($t('Документ слишком сложный'));
       top.c.push(node);
       if (!self) {
-        if (stack.length >= MAX_DEPTH) throw new Error('Слишком большая вложенность документа');
+        if (stack.length >= MAX_DEPTH) throw new Error($t('Слишком большая вложенность документа'));
         stack.push(node); top = node;
       }
       i = e + 1;

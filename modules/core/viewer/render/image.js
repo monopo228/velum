@@ -1,11 +1,12 @@
 // Pictures, mainly as a source for text recognition.
+import '../../shared/t.js';
 import {el, blobUrl, loaded} from './common.js';
 import {recognise, overlay} from '../ocr.js';
 
 export async function render(bytes, mime, host) {
   const img = el('img', {alt: ''}), box = el('div', {class: 'image'}, img), stack = el('div', {class: 'stack'}, box);
   img.src = blobUrl(bytes, mime);
-  try { await loaded(img); } catch { throw new Error('Изображение повреждено или имеет неподдерживаемый формат'); }
+  try { await loaded(img); } catch { throw new Error($t('Изображение повреждено или имеет неподдерживаемый формат')); }
   const w = img.naturalWidth, h = img.naturalHeight;
   host.append(stack);
   return {

@@ -1,4 +1,5 @@
 // Settings of the new tab page, stored under "settings.ntp".
+import '../shared/t.js';
 export const DEFAULTS = {
   // Tiles keep their row and column in a window of any size; only their size
   // follows the window.
@@ -25,24 +26,24 @@ export const DEFAULTS = {
   learn: true,           // refine the look from pages the user opens
 };
 
-export const PALETTES = [['sea', 'Море'], ['night', 'Ночь'], ['aurora', 'Сияние'], ['lagoon', 'Лагуна'],
-  ['dusk', 'Закат'], ['sakura', 'Сакура'], ['rose', 'Роза'], ['flamingo', 'Фламинго'], ['dunes', 'Дюны'], ['storm', 'Шторм']];
-export const TONES = [['auto', 'Как в системе'], ['light', 'Светлая'], ['soft', 'Мягкая'], ['dim', 'Сумерки'], ['dark', 'Тёмная']];
-export const SCENES = [['wave', 'Волна'], ['current', 'Течение'], ['sail', 'Парус'], ['horizon', 'Горизонт'], ['depth', 'Глубина'], ['plain', 'Гладкий']];
+export const PALETTES = [['sea', $t('Море')], ['night', $t('Ночь')], ['aurora', $t('Сияние')], ['lagoon', $t('Лагуна')],
+  ['dusk', $t('Закат')], ['sakura', $t('Сакура')], ['rose', $t('Роза')], ['flamingo', $t('Фламинго')], ['dunes', $t('Дюны')], ['storm', $t('Шторм')]];
+export const TONES = [['auto', $t('Как в системе')], ['light', $t('Светлая')], ['soft', $t('Мягкая')], ['dim', $t('Сумерки')], ['dark', $t('Тёмная')]];
+export const SCENES = [['wave', $t('Волна')], ['current', $t('Течение')], ['sail', $t('Парус')], ['horizon', $t('Горизонт')], ['depth', $t('Глубина')], ['plain', $t('Гладкий')]];
 
 export const PRESETS = [
-  ['Крупно', {columns: 3, rows: 2, scale: 0.85, fill: false}],
-  ['Обычно', {columns: 6, rows: 4, scale: 0.85, fill: false}],
-  ['Много', {columns: 9, rows: 6, scale: 0.95, fill: false}],
-  ['Весь экран', {columns: 6, rows: 4, scale: 1, fill: true}],
+  [$t('Крупно'), {columns: 3, rows: 2, scale: 0.85, fill: false}],
+  [$t('Обычно'), {columns: 6, rows: 4, scale: 0.85, fill: false}],
+  [$t('Много'), {columns: 9, rows: 6, scale: 0.95, fill: false}],
+  [$t('Весь экран'), {columns: 6, rows: 4, scale: 1, fill: true}],
 ];
 
 export const ENGINES = {
   google: ['Google', 'https://www.google.com/search?q=%s'],
-  yandex: ['Яндекс', 'https://yandex.ru/search/?text=%s'],
+  yandex: [$t('Яндекс'), 'https://yandex.ru/search/?text=%s'],
   duckduckgo: ['DuckDuckGo', 'https://duckduckgo.com/?q=%s'],
   bing: ['Bing', 'https://www.bing.com/search?q=%s'],
-  custom: ['Другая', ''],
+  custom: [$t('Другая'), ''],
 };
 
 export function searchUrl(settings, query) {

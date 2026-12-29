@@ -1,5 +1,6 @@
 // Parses untrusted office files away from the page. One Worker per document;
 // the page terminates it on timeout.
+import '../shared/t.js';
 import {sniff} from './types.js';
 import {unzip, repack, zipType} from './lib/unzip.js';
 import {readCfb, cfbType} from './lib/cfb.js';
@@ -10,18 +11,18 @@ async function parse(bytes, hint, encoding) {
   if (type === 'zip') {
     files = unzip(bytes);
     type = zipType(files);
-    if (!type) throw new Error('Это архив, а не документ известного формата');
+    if (!type) throw new Error($t('Это архив, а не документ известного формата'));
   } else if (type === 'ole') {
     cfb = readCfb(bytes);
     type = cfbType(cfb);
-    if (!type) throw new Error('Неизвестный тип документа Office');
+    if (!type) throw new Error($t('Неизвестный тип документа Office'));
   }
   if (type === 'pdf' || type === 'image') return {type};
   if (!type) {
     // Files called .xls or .doc are often HTML or plain text: show their text.
     type = ['csv', 'md'].includes(hint) ? hint : 'txt';
     if (type === 'txt' && bytes.subarray(0, 4096).includes(0) && !/^utf-16/.test(decodeText(bytes).encoding)) {
-      throw new Error('Содержимое файла не похоже на документ');
+      throw new Error($t('Содержимое файла не похоже на документ'));
     }
   }
   switch (type) {
@@ -47,6 +48,6 @@ onmessage = async ({data: {bytes, hint, encoding}}) => {
     postMessage({result}, move);
   } catch (e) {
     // Parser internals mean nothing to the user; own messages are in Russian.
-    postMessage({error: /[а-я]/i.test(e.message) ? e.message : 'Документ повреждён или имеет неподдерживаемую структуру', detail: String(e.stack ?? e)});
+    postMessage({error: /[а-я]/i.test(e.message) ? e.message : $t('Документ повреждён или имеет неподдерживаемую структуру'), detail: String(e.stack ?? e)});
   }
 };

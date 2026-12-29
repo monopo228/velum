@@ -1,3 +1,4 @@
+import '../shared/t.js';
 import * as settings from '../shared/settings.js';
 import {call} from '../shared/messages.js';
 import {DEFAULTS, SECRETS} from './defaults.js';
@@ -17,7 +18,7 @@ for (const id of ['target', 'secondary']) {
   $(id).append(...Object.entries(LANGUAGES).map(([code, name]) => new Option(name, code)));
 }
 $('provider').append(...PROVIDERS.map(({id, name}) => new Option(name, id)));
-$('fallback').append(new Option('Нет', ''), ...PROVIDERS.map(({id, name}) => new Option(name, id)));
+$('fallback').append(new Option($t('Нет'), ''), ...PROVIDERS.map(({id, name}) => new Option(name, id)));
 for (const id of ['target', 'secondary', 'provider', 'fallback', 'server']) {
   $(id).value = options[id];
   $(id).addEventListener('change', () => save({[id]: $(id).value.trim()}).then(render));
@@ -33,11 +34,11 @@ function showAlways() {
   $('always').replaceChildren(...options.always.map(code => {
     const button = document.createElement('button');
     button.textContent = `${languageName(code)} ✕`;
-    button.title = 'Убрать';
+    button.title = $t('Убрать');
     button.addEventListener('click', () => save({always: options.always.filter(each => each !== code)}).then(showAlways));
     return button;
   }));
-  if (!options.always.length) $('always').textContent = 'нет';
+  if (!options.always.length) $('always').textContent = $t('нет');
 }
 showAlways();
 $('key').addEventListener('change', async () => {
@@ -51,7 +52,7 @@ async function render() {
   $('note').textContent = provider.note;
   $('serverRow').hidden = !provider.needsServer;
   $('keyRow').hidden = !provider.needsKey && !provider.optionalKey;
-  $('keyLabel').textContent = provider.optionalKey ?? 'Ключ API';
+  $('keyLabel').textContent = provider.optionalKey ?? $t('Ключ API');
   $('key').value = keys[provider.id] ?? '';
   $('status').textContent = '';
   $('load').hidden = provider.id !== 'builtin' ||
@@ -59,7 +60,7 @@ async function render() {
 }
 
 $('check').addEventListener('click', async () => {
-  $('status').textContent = 'Проверка…';
+  $('status').textContent = $t('Проверка…');
   const text = options.target === 'en' ? 'Доброе утро' : 'Good morning';
   try {
     const answer = await call('translate', 'translate', {text, to: options.target});
@@ -70,15 +71,15 @@ $('check').addEventListener('click', async () => {
 });
 // Creating a translator needs a click, which the service worker never has.
 $('load').addEventListener('click', async () => {
-  $('status').textContent = 'Загрузка…';
+  $('status').textContent = $t('Загрузка…');
   try {
     const {sourceLanguage: a, targetLanguage: b} = pair();
     await Translator.create({sourceLanguage: a, targetLanguage: b});
     await Translator.create({sourceLanguage: b, targetLanguage: a});
-    $('status').textContent = 'Готово';
+    $('status').textContent = $t('Готово');
     $('load').hidden = true;
   } catch (error) {
-    $('status').textContent = `Не удалось загрузить: ${error.message}`;
+    $('status').textContent = $t`Не удалось загрузить: ${error.message}`;
   }
 });
 render();

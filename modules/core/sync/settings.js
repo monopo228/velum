@@ -1,32 +1,33 @@
+import '../shared/t.js';
 import {MIN_PASSWORD} from './crypto.js';
 import {CLIENT, signIn} from './google.js';
 import {choose, inspect, join, leave, settings as current, status, STATUS, sync} from './sync.js';
 
 const $ = id => document.getElementById(id);
-const TYPES = {folder: 'Папка на компьютере', webdav: 'WebDAV', google: 'Google Диск'};
-const NAMES = {tablo: ['Табло', 'Сайты, папки, порядок и логотипы'], bookmarks: ['Закладки', ''],
-  passwords: ['Пароли', 'Шифруются отдельным ключом внутри браузера. Из браузера в открытом виде не выходят']};
+const TYPES = {folder: $t('Папка на компьютере'), webdav: 'WebDAV', google: $t('Google Диск')};
+const NAMES = {tablo: [$t('Табло'), $t('Сайты, папки, порядок и логотипы')], bookmarks: [$t('Закладки'), ''],
+  passwords: [$t('Пароли'), $t('Шифруются отдельным ключом внутри браузера. Из браузера в открытом виде не выходят')]};
 const ERRORS = {
-  network: 'Нет связи с хранилищем. Velum попробует ещё раз сам.',
-  login: 'Хранилище не пустило: проверьте логин и пароль приложения.',
-  access: 'Нет доступа к папке. Отключите синхронизацию и выберите папку снова.',
-  missing: 'Папка не найдена. Проверьте, подключён ли диск.',
-  empty: 'В хранилище нет данных Velum. Возможно, выбрана другая папка или диск ещё не загрузился. На этом компьютере ничего не изменилось.',
-  other: 'В этом хранилище данные другой синхронизации. На этом компьютере ничего не изменилось.',
-  full: 'В хранилище закончилось место.',
-  server: 'Хранилище ответило ошибкой. Velum попробует ещё раз сам.',
-  insecure: 'Нужен адрес, который начинается с https://, иначе пароль уйдёт открыто.',
-  damaged: 'Файл в хранилище повреждён. Velum его не использовал.',
-  newer: 'Данные записаны более новой версией Velum. Обновите браузер.',
-  password: 'Пароль не подошёл.',
-  recovery: 'Ключ не подошёл. Проверьте, нет ли опечатки.',
-  weak: `Нужно не меньше ${MIN_PASSWORD} символов.`,
-  cancelled: 'Вход отменён.',
-  unknown: 'Не получилось. Velum попробует ещё раз сам.',
+  network: $t('Нет связи с хранилищем. Velum попробует ещё раз сам.'),
+  login: $t('Хранилище не пустило: проверьте логин и пароль приложения.'),
+  access: $t('Нет доступа к папке. Отключите синхронизацию и выберите папку снова.'),
+  missing: $t('Папка не найдена. Проверьте, подключён ли диск.'),
+  empty: $t('В хранилище нет данных Velum. Возможно, выбрана другая папка или диск ещё не загрузился. На этом компьютере ничего не изменилось.'),
+  other: $t('В этом хранилище данные другой синхронизации. На этом компьютере ничего не изменилось.'),
+  full: $t('В хранилище закончилось место.'),
+  server: $t('Хранилище ответило ошибкой. Velum попробует ещё раз сам.'),
+  insecure: $t('Нужен адрес, который начинается с https://, иначе пароль уйдёт открыто.'),
+  damaged: $t('Файл в хранилище повреждён. Velum его не использовал.'),
+  newer: $t('Данные записаны более новой версией Velum. Обновите браузер.'),
+  password: $t('Пароль не подошёл.'),
+  recovery: $t('Ключ не подошёл. Проверьте, нет ли опечатки.'),
+  weak: $t`Нужно не меньше ${MIN_PASSWORD} символов.`,
+  cancelled: $t('Вход отменён.'),
+  unknown: $t('Не получилось. Velum попробует ещё раз сам.'),
 };
 const say = error => {
   if (error) console.error(error);
-  $('message').textContent = error ? ERRORS[error.code] ?? `Не получилось: ${error.message}` : '';
+  $('message').textContent = error ? ERRORS[error.code] ?? $t`Не получилось: ${error.message}` : '';
 };
 let storage, exists, folder;
 
@@ -60,7 +61,7 @@ $('types').addEventListener('change', () => {
 });
 if (!CLIENT.id) {
   $('googleOption').querySelector('input').disabled = true;
-  $('googleText').textContent = 'Вход прямо в Velum появится позже. Сейчас можно поставить программу Google Диск и выбрать её папку выше.';
+  $('googleText').textContent = $t('Вход прямо в Velum появится позже. Сейчас можно поставить программу Google Диск и выбрать её папку выше.');
 }
 $('pick').addEventListener('click', () => during($('pick'), async () => {
   folder = await showDirectoryPicker({id: 'velum-sync', mode: 'readwrite'});
@@ -69,14 +70,14 @@ $('pick').addEventListener('click', () => during($('pick'), async () => {
 $('setup').addEventListener('submit', event => {
   event.preventDefault();
   during($('next'), async () => {
-    if (type() === 'folder' && !folder) throw new Error('выберите папку');
+    if (type() === 'folder' && !folder) throw new Error($t('выберите папку'));
     storage = type() === 'folder' ? {type: 'folder', handle: folder}
         : type() === 'webdav' ? {type: 'webdav', url: $('url').value.trim(), user: $('user').value.trim(), password: $('appPassword').value}
         : await signIn();
     exists = await inspect(storage);
-    $('secretTitle').textContent = exists ? 'Пароль синхронизации' : 'Придумайте пароль синхронизации';
-    $('secretText').textContent = exists ? 'В хранилище уже есть данные Velum. Введите пароль, который придумали на первом компьютере.'
-        : `Им шифруются данные, и он понадобится на каждом новом компьютере. Не меньше ${MIN_PASSWORD} символов, лучше несколько случайных слов. Не берите пароль от почты или диска.`;
+    $('secretTitle').textContent = exists ? $t('Пароль синхронизации') : $t('Придумайте пароль синхронизации');
+    $('secretText').textContent = exists ? $t('В хранилище уже есть данные Velum. Введите пароль, который придумали на первом компьютере.')
+        : $t`Им шифруются данные, и он понадобится на каждом новом компьютере. Не меньше ${MIN_PASSWORD} символов, лучше несколько случайных слов. Не берите пароль от почты или диска.`;
     $('repeatRow').hidden = exists;
     $('recoveryLink').hidden = !exists;
     $('recoveryRow').hidden = true;
@@ -87,15 +88,15 @@ $('setup').addEventListener('submit', event => {
 
 // ---------- 2. password ----------
 
-$('device').value = `Компьютер (${navigator.userAgentData?.platform ?? 'Windows'})`;
+$('device').value = $t`Компьютер (${navigator.userAgentData?.platform ?? 'Windows'})`;
 $('useRecovery').addEventListener('click', () => { $('recoveryRow').hidden = false; $('recoveryLink').hidden = true; $('recovery').focus(); });
 $('back').addEventListener('click', () => { say(); only('setup'); });
 $('secret').addEventListener('submit', event => {
   event.preventDefault();
   during($('connect'), async () => {
-    if (!exists && $('password').value !== $('repeat').value) throw new Error('пароли не совпадают');
+    if (!exists && $('password').value !== $('repeat').value) throw new Error($t('пароли не совпадают'));
     const key = await join(storage, {password: $('password').value, recovery: exists ? $('recovery').value.trim() : '',
-      categories: chosen($('secret')), device: $('device').value.trim() || 'Компьютер'});
+      categories: chosen($('secret')), device: $('device').value.trim() || $t('Компьютер')});
     for (const id of ['password', 'repeat', 'recovery', 'appPassword']) $(id).value = '';
     sync();
     if (!key) { await show(); return; }
@@ -105,8 +106,8 @@ $('secret').addEventListener('submit', event => {
 });
 $('save').addEventListener('click', () => {
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([`Резервный ключ синхронизации Velum\r\n\r\n${$('key').textContent}\r\n\r\nКто знает этот ключ и попадёт в ваше хранилище, прочитает закладки и пароли.\r\n`], {type: 'text/plain'}));
-  link.download = 'Velum, резервный ключ.txt';
+  link.href = URL.createObjectURL(new Blob([$t`Резервный ключ синхронизации Velum\r\n\r\n${$('key').textContent}\r\n\r\nКто знает этот ключ и попадёт в ваше хранилище, прочитает закладки и пароли.\r\n`], {type: 'text/plain'}));
+  link.download = $t('Velum, резервный ключ.txt');
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
 });
@@ -114,18 +115,18 @@ $('saved').addEventListener('click', () => { $('key').textContent = ''; show(); 
 
 // ---------- 3. working ----------
 
-const when = time => new Date(time).toLocaleString('ru', {day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'});
+const when = time => new Date(time).toLocaleString($t.language, {day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'});
 function showStatus({state, at, code, problems = [], text}) {
   const problem = problems[0];
   const mass = problems.find(each => each.code === 'mass-delete');
-  $('status').textContent = state === 'running' || state === 'waiting' ? 'Синхронизирую…'
-      : state === 'ok' ? `Всё синхронизировано ${when(at)}.`
-      : mass ? `${NAMES[mass.category][0]}: с прошлого раза пропало ${mass.count}. Если вы их не удаляли, ничего не нажимайте.`
+  $('status').textContent = state === 'running' || state === 'waiting' ? $t('Синхронизирую…')
+      : state === 'ok' ? $t`Всё синхронизировано ${when(at)}.`
+      : mass ? $t`${NAMES[mass.category][0]}: с прошлого раза пропало ${mass.count}. Если вы их не удаляли, ничего не нажимайте.`
       : `${problem ? `${NAMES[problem.category][0]}: ` : ''}${ERRORS[code] ?? ERRORS.unknown}`;
   $('status').title = text ?? problem?.text ?? '';
   $('status').classList.toggle('error', state === 'error');
   $('allow').hidden = !mass;
-  if (mass) $('allow').textContent = 'Я удалил их сам, удалить везде';
+  if (mass) $('allow').textContent = $t('Я удалил их сам, удалить везде');
 }
 async function show() {
   const config = await current();
@@ -135,12 +136,12 @@ async function show() {
   $('where').textContent = `${TYPES[config.type]}, «${config.device.name}»`;
   for (const input of $('connected').querySelectorAll('.categories input')) input.checked = config.categories.includes(input.value);
   const others = Object.values(config.devices);
-  $('devices').textContent = others.length ? others.map(({name, at}) => `${name}, последние изменения ${when(at)}`).join('; ') : 'Других устройств пока нет.';
+  $('devices').textContent = others.length ? others.map(({name, at}) => $t`${name}, последние изменения ${when(at)}`).join('; ') : $t('Других устройств пока нет.');
 }
 $('now').addEventListener('click', () => during($('now'), () => sync()));
 $('allow').addEventListener('click', () => during($('allow'), () => sync({allowMassDelete: true})));
 $('leave').addEventListener('click', () => during($('leave'), async () => {
-  if (!confirm('Отключить синхронизацию? Табло, закладки и пароли останутся и здесь, и в хранилище.')) return;
+  if (!confirm($t('Отключить синхронизацию? Табло, закладки и пароли останутся и здесь, и в хранилище.'))) return;
   await leave();
   await show();
 }));

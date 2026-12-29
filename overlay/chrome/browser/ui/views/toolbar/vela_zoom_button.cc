@@ -20,6 +20,7 @@
 #include "content/public/browser/web_contents_user_data.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
 #include "ui/views/accessibility/view_accessibility.h"
+#include "vela/text/text.h"
 
 namespace {
 
@@ -92,7 +93,7 @@ void VelaZoomButton::Refresh(bool bubble_visible) {
   const std::u16string percent = base::FormatPercent(zoom->GetZoomPercent());
   if (GetText() != percent) {
     SetHighlight(percent, std::nullopt);
-    const std::u16string hint = u"Масштаб страницы: " + percent;
+    const std::u16string hint = vela::Text(u"Масштаб страницы: ") + percent;
     SetTooltipText(hint);
     GetViewAccessibility().SetName(hint);
   }

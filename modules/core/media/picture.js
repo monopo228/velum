@@ -1,10 +1,11 @@
 // Pictures as files. Used by the window and by the service worker.
+import '../shared/t.js';
 const EXTENSIONS = {'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif', 'image/svg+xml': 'svg', 'image/bmp': 'bmp'};
 
 /** A name Windows accepts, made from a page title. */
 export function fileName(title, type) {
   const name = (title ?? '').replace(/[\\/:*?"<>|~\u0000-\u001f\u200b-\u200f\u202a-\u202e]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100).replace(/[. ]+$/, '').replace(/^\.+/, '');
-  const safe = !name || /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(name) ? 'Картинка' : name;
+  const safe = !name || /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(name) ? $t('Картинка') : name;
   return `${safe}.${EXTENSIONS[type] ?? 'jpg'}`;
 }
 

@@ -1,5 +1,6 @@
 // Everything between the user interface and a provider: language choice, cache,
 // time limit, splitting of long texts, back-off and the optional fallback.
+import '../shared/t.js';
 import {detect} from '../speech/langdetect.js';
 import {pack, unpack} from './markup.js';
 import {toScript} from './translit.js';
@@ -30,7 +31,7 @@ export class Service {
   // -> {text, from, to, provider}
   async translate({text, from = 'auto', to, signal}) {
     const source = String(text ?? '').trim();
-    if (!source) throw new Error('Нет текста для перевода');
+    if (!source) throw new Error($t('Нет текста для перевода'));
     const target = to ?? await this.targetFor(source);
     const key = JSON.stringify([(await this.config()).provider, from, target, source]);
     const cached = this.#cache.get(key);
@@ -90,12 +91,12 @@ export class Service {
   async #each(run) {
     const {provider, fallback} = await this.config();
     const ids = [...new Set([provider, fallback].filter(Boolean))];
-    let failure = new Error('Не выбран сервис перевода');
+    let failure = new Error($t('Не выбран сервис перевода'));
     for (const id of ids) {
       const candidate = this.byId(id);
       if (!candidate) continue;
       if (this.now() < (this.#blockedUntil.get(id) ?? 0)) {
-        failure = new Error(`${candidate.name}: сервис временно ограничил запросы`);
+        failure = new Error($t`${candidate.name}: сервис временно ограничил запросы`);
         continue;
       }
       try {
@@ -126,16 +127,16 @@ export class Service {
   async #call(provider, request) {
     const {keys, server} = await this.config();
     const key = keys?.[provider.id];
-    if (provider.needsKey && !key) throw new Error('не указан ключ API');
+    if (provider.needsKey && !key) throw new Error($t('не указан ключ API'));
     const limit = AbortSignal.timeout(this.timeout);
     const signal = request.signal ? AbortSignal.any([request.signal, limit]) : limit;
     try {
       const answers = await provider.many({...request, signal, key, server});
       if (answers?.length !== request.texts.length ||
-          answers.some(answer => typeof answer.text !== 'string')) throw new Error('неполный ответ');
+          answers.some(answer => typeof answer.text !== 'string')) throw new Error($t('неполный ответ'));
       return answers;
     } catch (error) {
-      if (limit.aborted && !request.signal?.aborted) throw new Error('сервис не ответил вовремя');
+      if (limit.aborted && !request.signal?.aborted) throw new Error($t('сервис не ответил вовремя'));
       throw error;
     }
   }

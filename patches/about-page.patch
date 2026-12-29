@@ -1,0 +1,171 @@
+diff --git a/chrome/browser/resources/settings/about_page/about_page.html.ts b/chrome/browser/resources/settings/about_page/about_page.html.ts
+--- a/chrome/browser/resources/settings/about_page/about_page.html.ts
++++ b/chrome/browser/resources/settings/about_page/about_page.html.ts
+@@ -51,7 +51,8 @@
+         </a>
+       </span>
+ </if>
+-      <div class="secondary">$i18n{aboutBrowserVersion}</div>
++      <div>$i18n{aboutBrowserVersion}</div>
++      <div class="secondary">$i18n{aboutChromiumVersion}</div>
+     </div>
+ <if expr="not is_chromeos">
+     <div class="separator" ?hidden="${!this.showButtonContainer_}"></div>
+@@ -61,8 +62,16 @@
+         $i18n{aboutRelaunch}
+       </cr-button>
+     </span>
++    <cr-button id="checkForUpdate" ?hidden="${!this.canCheckForUpdate_()}"
++        @click="${this.onCheckForUpdateClick_}">
++      ${this.getCheckForUpdateLabel_()}
++    </cr-button>
+ </if>
+   </div>
++  <settings-toggle-button class="hr" pref-key="vela.updates.automatic"
++      label="$i18n{velaAutomaticUpdates}"
++      sub-label="$i18n{velaAutomaticUpdatesHint}">
++  </settings-toggle-button>
+ <if expr="_google_chrome and is_macosx">
+   ${!this.promoteUpdaterStatus_.hidden ? html`
+     <div id="promoteUpdater" class="cr-row ${this.getPromoteUpdaterClass_()}"
+diff --git a/chrome/browser/resources/settings/about_page/about_page.ts b/chrome/browser/resources/settings/about_page/about_page.ts
+--- a/chrome/browser/resources/settings/about_page/about_page.ts
++++ b/chrome/browser/resources/settings/about_page/about_page.ts
+@@ -8,6 +8,7 @@
+  */
+ 
+ // <if expr="not is_chromeos">
++import '../controls/settings_toggle_button.js';
+ import '../relaunch_confirmation_dialog.js';
+ // </if>
+ import '../settings_page/settings_section.js';
+@@ -226,6 +227,23 @@
+ 
+   protected onHelpClick_() {
+     this.aboutBrowserProxy_.openHelpPage();
++  }
++
++  // Vela: looking for an update, or installing one that waits for the user.
++  protected canCheckForUpdate_(): boolean {
++    return ![UpdateStatus.CHECKING, UpdateStatus.UPDATING,
++             UpdateStatus.NEARLY_UPDATED]
++        .includes(this.currentUpdateStatusEvent_!.status);
++  }
++
++  protected getCheckForUpdateLabel_(): string {
++    return this.checkStatus_(UpdateStatus.DEFERRED) ?
++        this.i18n('velaInstallUpdate') :
++        this.i18n('velaCheckForUpdates');
++  }
++
++  protected onCheckForUpdateClick_() {
++    this.aboutBrowserProxy_.refreshUpdateStatus();
+   }
+ 
+   protected onRelaunchClick_() {
+diff --git a/chrome/browser/resources/settings/about_page/about_page_browser_proxy.ts b/chrome/browser/resources/settings/about_page/about_page_browser_proxy.ts
+--- a/chrome/browser/resources/settings/about_page/about_page_browser_proxy.ts
++++ b/chrome/browser/resources/settings/about_page/about_page_browser_proxy.ts
+@@ -23,6 +23,7 @@
+   DISABLED = 'disabled',
+   DISABLED_BY_ADMIN = 'disabled_by_admin',
+   NEED_PERMISSION_TO_UPDATE = 'need_permission_to_update',
++  DEFERRED = 'deferred',
+ }
+ 
+ // <if expr="_google_chrome and is_macosx">
+diff --git a/chrome/browser/ui/webui/help/BUILD.gn b/chrome/browser/ui/webui/help/BUILD.gn
+--- a/chrome/browser/ui/webui/help/BUILD.gn
++++ b/chrome/browser/ui/webui/help/BUILD.gn
+@@ -66,7 +66,11 @@
+         "//ui/gfx",
+       ]
+     } else {
+-      sources = [ "version_updater_basic.cc" ]
++      sources = [ "version_updater_vela.cc" ]
++      deps += [
++        "//vela:text",
++        "//vela:updates",
++      ]
+     }
+   }
+ 
+diff --git a/chrome/browser/ui/webui/settings/BUILD.gn b/chrome/browser/ui/webui/settings/BUILD.gn
+--- a/chrome/browser/ui/webui/settings/BUILD.gn
++++ b/chrome/browser/ui/webui/settings/BUILD.gn
+@@ -369,6 +369,7 @@
+     "//ui/base",
+     "//ui/webui/tracked_element",
+     "//v8:v8_version",
++    "//vela:updates",
+   ]
+ 
+   if (is_win || is_mac || is_linux) {
+diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+--- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
++++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+@@ -144,6 +144,8 @@
+ #include "ui/base/webui/web_ui_util.h"
+ #include "ui/strings/grit/ui_strings.h"
+ #include "ui/webui/webui_util.h"
++#include "vela/text/text.h"
++#include "vela/updates/chromium_version.h"
+ 
+ #if BUILDFLAG(IS_CHROMEOS)
+ #include "ash/constants/ash_features.h"
+@@ -366,6 +368,24 @@
+   std::u16string browser_version = VersionUI::GetAnnotatedVersionStringForUi();
+ 
+   html_source->AddString("aboutBrowserVersion", browser_version);
++  html_source->AddString("aboutChromiumVersion", vela::ChromiumVersion());
++  html_source->AddString("velaCheckForUpdates",
++                         vela::Text(u"Проверить обновления"));
++  html_source->AddString("velaInstallUpdate", vela::Text(u"Установить"));
++  html_source->AddString("velaAutomaticUpdates",
++                         vela::Text(u"Обновлять автоматически"));
++  html_source->AddString(
++      "velaAutomaticUpdatesHint",
++      vela::Text(u"Velum сам находит новые версии на GitHub и проверяет их "
++                 u"подпись. Новая версия включается после перезапуска, вкладки "
++                 u"восстановятся."));
++  html_source->AddString(
++      "velaCheckDownloads",
++      vela::Text(u"Проверять скачанные файлы антивирусом"));
++  html_source->AddString(
++      "velaCheckDownloadsHint",
++      vela::Text(u"Без проверки файл открывается сразу. Защита Windows "
++                 u"продолжит работать сама."));
+   html_source->AddString(
+       "aboutProductCopyright",
+       base::i18n::MessageFormatter::FormatWithNumberedArgs(
+diff --git a/chrome/browser/ui/webui/version/BUILD.gn b/chrome/browser/ui/webui/version/BUILD.gn
+--- a/chrome/browser/ui/webui/version/BUILD.gn
++++ b/chrome/browser/ui/webui/version/BUILD.gn
+@@ -32,6 +32,7 @@
+     "//content/public/common",
+     "//ui/base",
+     "//v8:v8_version",
++    "//vela:updates",
+   ]
+ 
+   if (is_mac) {
+diff --git a/chrome/browser/ui/webui/version/version_ui.cc b/chrome/browser/ui/webui/version/version_ui.cc
+--- a/chrome/browser/ui/webui/version/version_ui.cc
++++ b/chrome/browser/ui/webui/version/version_ui.cc
+@@ -45,6 +45,7 @@
+ #include "ui/base/webui/web_ui_util.h"
+ #include "ui/webui/webui_util.h"
+ #include "v8/include/v8-version-string.h"
++#include "vela/updates/release.h"
+ 
+ #if BUILDFLAG(IS_ANDROID)
+ #include "base/android/android_info.h"
+@@ -340,7 +341,7 @@
+ std::u16string VersionUI::GetAnnotatedVersionStringForUi() {
+   return l10n_util::GetStringFUTF16(
+       IDS_SETTINGS_ABOUT_PAGE_BROWSER_VERSION,
+-      base::UTF8ToUTF16(version_info::GetVersionNumber()),
++      base::UTF8ToUTF16(std::string_view(vela::kReleaseVersion)),
+       base::UTF8ToUTF16(GetVersionInformationalSuffix()),
+       l10n_util::GetStringUTF16(version_info::IsOfficialBuild()
+                                     ? IDS_VERSION_UI_OFFICIAL

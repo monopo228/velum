@@ -1,0 +1,53 @@
+VELUM TERMS OF USE
+Version of 30 December 2026. This is a translation; the Russian text is the original.
+
+1. What it is
+Velum is a free, open-source browser based on Chromium. Its own code is distributed under the BSD license (3-clause): you may use it, change it and pass it on. Source code: github.com/monopo228/velum
+Velum is not affiliated with Google or Yandex and is not endorsed by them.
+
+2. Other people's programs inside
+Each has its own authors and its own license. These terms do not limit the rights that such licenses give you.
+• Chromium — BSD and others, the full list is on the page chrome://credits
+• uBlock Origin Lite, an ad blocker — GPL 3, github.com/uBlockOrigin/uBOL-home
+• FFmpeg, processing of video and audio — GPL 3, github.com/FFmpeg/FFmpeg
+• yt-dlp, downloading of videos — Unlicense, github.com/yt-dlp/yt-dlp
+• Deno, needed by yt-dlp — MIT, github.com/denoland/deno
+The texts of the other licenses are in the folder of the program.
+
+3. Live voice
+To read aloud, Velum will download the voice model Supertonic 3, about 400 MB, from huggingface.co by itself after the first start. Text is turned into speech on your computer and is not sent anywhere. The model belongs to Supertone and is distributed under the OpenRAIL-M license. By accepting these terms you accept that license too. Full text:
+huggingface.co/Supertone/supertonic-3/blob/3cadd1ee6394adea1bd021217a0e650ede09a323/LICENSE
+The voice must not be used:
+• in violation of the law;
+• to harm children or to exploit people's vulnerability due to age, health or situation;
+• for knowingly false information that harms others, for defamation, insults and harassment;
+• to spread personal data to a person's detriment;
+• to pretend to be another person without their consent;
+• to publish recordings without a clear note that the voice was made by a computer;
+• to discriminate against people or groups, including by their behavior or personal characteristics;
+• for fully automated decisions that restrict a person's rights or create obligations for them;
+• for medical advice and the interpretation of medical results;
+• for justice, law enforcement, and decisions on immigration and asylum, including the prediction of crimes.
+The model can be deleted in the settings for reading aloud.
+
+4. Downloading video, audio and photos
+Download only what you have a right to: your own, free, or allowed by the author or by law. The rules of some sites, including YouTube, forbid downloading without their permission. You are responsible for what you download.
+
+5. Your data
+Velum has no servers of its own, and its authors do not collect any data about you. But some features use other services:
+• when you translate, the text goes to the translation service you chose, Google by default;
+• what you type in the address bar goes to the search engine, and with suggestions turned on, already while you type;
+• logos for the start page are taken from the sites themselves;
+• Velum and the download program check for updates on github.com;
+• if you turn sync on, encrypted data go to the storage you chose;
+• Chromium itself contacts Google servers, for example for lists of revoked certificates.
+These services have their own rules.
+
+6. Updates
+Velum checks for new versions on GitHub by itself, downloads them, verifies their digital signature and installs them. The new version starts working after the browser is restarted. You can turn the checks off in the settings, but using an old version is dangerous: new ones close vulnerabilities.
+
+7. No warranty
+Velum is provided "as is", without warranties of any kind. As far as the law allows, the authors are not liable for damages or loss of data related to its use. Rights that the law does not allow to be limited remain yours.
+
+8. Withdrawal
+To withdraw from these terms, uninstall Velum: Windows Settings → Apps.

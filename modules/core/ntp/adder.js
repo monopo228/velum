@@ -1,6 +1,7 @@
 // Adding a site: an address, and under it the sites the user opens anyway.
 // Everything offered comes from the history and known-sites.js; nothing is
 // requested from the network.
+import '../shared/t.js';
 import * as store from './store.js';
 import {el, paintFace, viewOf} from './tile.js';
 import {openDialog} from './ui.js';
@@ -50,18 +51,18 @@ const faceOf = site => viewOf({}, {type: 'site', url: site.url, custom: {}, pinn
 }});
 
 export async function open(parent, items, announce) {
-  const {dialog, body, heading, close} = openDialog('Новый сайт', {className: 'adder'});
+  const {dialog, body, heading, close} = openDialog($t('Новый сайт'), {className: 'adder'});
   heading.parentElement.classList.add('sr');
 
-  const url = el('input', {type: 'text', name: 'url', placeholder: 'Введите адрес сайта', 'aria-label': 'Адрес сайта', autocomplete: 'off', spellcheck: 'false', inputmode: 'url'});
-  const name = el('input', {type: 'text', name: 'name', placeholder: 'Подпись: определится сама', 'aria-label': 'Подпись', autocomplete: 'off', maxlength: '60', hidden: true});
-  const caption = el('button', {type: 'button', class: 'plain', onclick: () => { caption.hidden = true; name.hidden = false; name.focus(); }}, 'Добавить подпись');
+  const url = el('input', {type: 'text', name: 'url', placeholder: $t('Введите адрес сайта'), 'aria-label': $t('Адрес сайта'), autocomplete: 'off', spellcheck: 'false', inputmode: 'url'});
+  const name = el('input', {type: 'text', name: 'name', placeholder: $t('Подпись: определится сама'), 'aria-label': $t('Подпись'), autocomplete: 'off', maxlength: '60', hidden: true});
+  const caption = el('button', {type: 'button', class: 'plain', onclick: () => { caption.hidden = true; name.hidden = false; name.focus(); }}, $t('Добавить подпись'));
   const error = el('p', {class: 'error', role: 'alert'});
   const row = el('div', {class: 'offers', role: 'group'});
   const arrow = (label, side) => el('button', {type: 'button', class: `round arrow ${side}`, 'aria-label': label, title: label,
     onclick: () => row.scrollBy({left: (side === 'next' ? 0.8 : -0.8) * row.clientWidth, behavior: 'smooth'})}, side === 'next' ? '›' : '‹');
-  const back = arrow('Предыдущие сайты', 'back');
-  const next = arrow('Следующие сайты', 'next');
+  const back = arrow($t('Предыдущие сайты'), 'back');
+  const next = arrow($t('Следующие сайты'), 'next');
   const syncArrows = () => {
     back.hidden = row.scrollLeft < 2;
     next.hidden = row.scrollLeft + row.clientWidth > row.scrollWidth - 2;
@@ -73,7 +74,7 @@ export async function open(parent, items, announce) {
     row.scrollLeft += event.deltaY;
   }, {passive: false});
 
-  const tabs = [['popular', 'Популярные'], ['recent', 'Недавно посещённые']].map(([id, label]) =>
+  const tabs = [['popular', $t('Популярные')], ['recent', $t('Недавно посещённые')]].map(([id, label]) =>
     el('button', {type: 'button', class: 'plain tab', role: 'tab', 'data-tab': id, onclick: () => show(id)}, label));
 
   body.append(el('form', {novalidate: true, onsubmit: async event => {
@@ -81,16 +82,16 @@ export async function open(parent, items, announce) {
     if (!url.value.trim()) return close();
     const address = store.normalizeUrl(url.value);
     if (!address) {
-      error.textContent = 'Проверьте адрес: например, example.com';
+      error.textContent = $t('Проверьте адрес: например, example.com');
       url.focus();
       return;
     }
     close();
     await store.add({url: address, name: name.value.trim(), parent});
-    announce('Сайт добавлен');
-  }}, el('div', {class: 'address'}, url, caption, name, el('button', {type: 'button', class: 'round', 'aria-label': 'Закрыть', title: 'Закрыть', onclick: close}, '✕')),
+    announce($t('Сайт добавлен'));
+  }}, el('div', {class: 'address'}, url, caption, name, el('button', {type: 'button', class: 'round', 'aria-label': $t('Закрыть'), title: $t('Закрыть'), onclick: close}, '✕')),
   error, el('div', {class: 'tabs', role: 'tablist'}, ...tabs), el('div', {class: 'strip'}, back, row, next),
-  el('footer', {}, el('button', {type: 'submit', class: 'primary'}, 'Готово'))));
+  el('footer', {}, el('button', {type: 'submit', class: 'primary'}, $t('Готово')))));
   url.focus();
 
   const pages = await chrome.history.search({text: '', startTime: Date.now() - 90 * DAY, maxResults: 5000});
@@ -107,7 +108,7 @@ export async function open(parent, items, announce) {
         added.delete(site.url);
       } else {
         added.set(site.url, (await store.add({url: site.url, parent})).id);
-        announce(`Сайт ${site.name} добавлен`);
+        announce($t`Сайт ${site.name} добавлен`);
       }
       button.disabled = false;
       button.setAttribute('aria-pressed', String(added.has(site.url)));
@@ -118,7 +119,7 @@ export async function open(parent, items, announce) {
   function show(id) {
     for (const tab of tabs) tab.setAttribute('aria-selected', String(tab.dataset.tab === id));
     row.replaceChildren(...lists[id].map(offer));
-    if (!lists[id].length) row.append(el('p', {class: 'hint'}, 'Здесь появятся сайты, которые вы откроете.'));
+    if (!lists[id].length) row.append(el('p', {class: 'hint'}, $t('Здесь появятся сайты, которые вы откроете.')));
     row.scrollLeft = 0;
     syncArrows();
   }

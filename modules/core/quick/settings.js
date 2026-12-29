@@ -1,3 +1,4 @@
+import '../shared/t.js';
 import {fromFile, fromSite} from './icon.js';
 import {PRESETS} from './presets.js';
 
@@ -6,7 +7,7 @@ const api = chrome.velaPrivate;
 let state;
 
 for (const [id, {title}] of Object.entries(PRESETS)) $('site').append(new Option(title, id));
-$('site').append(new Option('Другой сайт', 'custom'));
+$('site').append(new Option($t('Другой сайт'), 'custom'));
 
 async function show() {
   state = await api.getQuickButton();
@@ -43,7 +44,7 @@ async function open(site) {
 $('visible').addEventListener('change', () => api.setQuickButton({visible: $('visible').checked}));
 $('site').addEventListener('change', () => {
   const preset = PRESETS[$('site').value];
-  if (preset) return run('Загрузка значка…', () => open(preset));
+  if (preset) return run($t('Загрузка значка…'), () => open(preset));
   $('custom').hidden = false;
   $('url').value = $('title').value = '';
   $('url').focus();
@@ -51,11 +52,11 @@ $('site').addEventListener('change', () => {
 $('custom').addEventListener('submit', event => {
   event.preventDefault();
   const url = new URL($('url').value);
-  run('Загрузка значка…', () => open({url: url.href, title: $('title').value.trim() || url.hostname.replace(/^www\./, '')}));
+  run($t('Загрузка значка…'), () => open({url: url.href, title: $('title').value.trim() || url.hostname.replace(/^www\./, '')}));
 });
 const setIcon = async png => api.setQuickButton({url: state.url,
   title: (state.iconUrl === state.url && state.title) || new URL(state.url).hostname, png});
-$('auto').addEventListener('click', () => run('Загрузка значка…', async () =>
+$('auto').addEventListener('click', () => run($t('Загрузка значка…'), async () =>
   setIcon(await iconOf(Object.values(PRESETS).find(p => p.url === state.url) ?? {url: state.url}))));
 $('replace').addEventListener('click', () => $('file').click());
 $('file').addEventListener('change', () => {

@@ -35,7 +35,7 @@ test('every tip is complete and leads to a page that exists', () => {
   assert.equal(new Set(TIPS.map(tip => tip.id)).size, TIPS.length);
   for (const {id, since, title, text, link} of TIPS) {
     assert.ok(/^\d+\.\d+\.\d+$/.test(since) && title.length < 40 && text.length < 170, id);
-    if (link) assert.ok(existsSync(`${REPO}/modules/core/${link[1].split('#')[0]}`), link[1]);
+    if (link && !link[1].startsWith('chrome:')) assert.ok(existsSync(`${REPO}/modules/core/${link[1].split('#')[0]}`), link[1]);
   }
 });
 

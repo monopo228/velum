@@ -235,7 +235,7 @@
       button{all:unset;box-sizing:border-box;display:block;width:100%;padding:9px 12px;border-radius:8px;cursor:default}
       button:is(:hover,:focus-visible){background:light-dark(#eef4fa,#2a3856)}
       p{margin:0;padding:9px 12px}
-      </style><div role="menu" aria-label="Картинка"></div>`;
+      </style><div role="menu" aria-label="${$t('Картинка')}"></div>`;
     const box = shadow.querySelector('div');
     const say = (text, last = true) => {
       const line = document.createElement('p');
@@ -251,22 +251,22 @@
       button.addEventListener('click', event => { if (event.isTrusted) action(); });
       box.append(button);
     };
-    add('Копировать картинку', async () => {
-      say('Копирую…', false);
+    add($t('Копировать картинку'), async () => {
+      say($t('Копирую…'), false);
       try {
         // The promise keeps the permission that came with the click.
         await navigator.clipboard.write([new ClipboardItem({'image/png': png(picture)})]);
-        say('Картинка скопирована');
+        say($t('Картинка скопирована'));
       } catch (error) {
         console.warn('[vela] copy', error);
-        say('Не получилось скопировать');
+        say($t('Не получилось скопировать'));
       }
     });
-    add('Скачать картинку', async () => {
+    add($t('Скачать картинку'), async () => {
       const reply = await chrome.runtime.sendMessage({target: 'media', type: 'save', picture: {url: picture.url, small: picture.small}, title: document.title}).catch(() => null);
-      say(reply?.ok ? 'Скачивается' : 'Не получилось скачать');
+      say(reply?.ok ? $t('Скачивается') : $t('Не получилось скачать'));
     });
-    if (/^https?:/.test(picture.url)) add('Открыть в новой вкладке', () => { close(); chrome.runtime.sendMessage({target: 'media', type: 'open', url: picture.url}); });
+    if (/^https?:/.test(picture.url)) add($t('Открыть в новой вкладке'), () => { close(); chrome.runtime.sendMessage({target: 'media', type: 'open', url: picture.url}); });
     document.documentElement.append(host);
     const size = box.getBoundingClientRect();
     host.style.left = `${Math.max(4, Math.min(x, innerWidth - size.width - 4))}px`;

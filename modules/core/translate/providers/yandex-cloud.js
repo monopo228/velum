@@ -1,8 +1,9 @@
+import '../../shared/t.js';
 import {define, plain, post} from './common.js';
 
 export default define({
   id: 'yandex-cloud', name: 'Yandex Cloud Translate', needsKey: true, official: true, html: true, maxChars: 9000,
-  note: 'Официальный API, нужен API-ключ сервисного аккаунта Yandex Cloud с включённой оплатой.',
+  note: $t('Официальный API, нужен API-ключ сервисного аккаунта Yandex Cloud с включённой оплатой.'),
   async many({texts, from, to, html, signal, key}) {
     const body = {texts, targetLanguageCode: plain(to), format: html ? 'HTML' : 'PLAIN_TEXT'};
     if (from !== 'auto') body.sourceLanguageCode = plain(from);

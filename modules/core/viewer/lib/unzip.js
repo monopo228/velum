@@ -1,5 +1,6 @@
 // ZIP access with hard limits. Declared sizes are checked before inflating and
 // fflate never writes past the declared size, so a lying header cannot expand.
+import '../../shared/t.js';
 import {unzipSync, zipSync} from '../vendor/fflate/fflate.js';
 
 export const LIMITS = {entries: 10000, entry: 256e6, total: 600e6, ratio: 1000};
@@ -7,12 +8,12 @@ export const LIMITS = {entries: 10000, entry: 256e6, total: 600e6, ratio: 1000};
 export function unzip(bytes, limits = LIMITS) {
   let entries = 0, total = 0;
   const raw = unzipSync(bytes, {filter(f) {
-    if (++entries > limits.entries) throw new Error('В архиве документа слишком много файлов');
+    if (++entries > limits.entries) throw new Error($t('В архиве документа слишком много файлов'));
     if (f.name.endsWith('/') || f.name === '__proto__') return false;
     total += f.originalSize;
     if (f.originalSize > limits.entry || total > limits.total ||
         (f.originalSize > 20e6 && f.originalSize > f.size * limits.ratio)) {
-      throw new Error('Документ распаковывается в слишком большой объём, открытие остановлено');
+      throw new Error($t('Документ распаковывается в слишком большой объём, открытие остановлено'));
     }
     return true;
   }});

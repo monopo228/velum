@@ -1,5 +1,6 @@
 // PowerPoint 97-2003 binary (MS-PPT) -> slide model (see render/slides.js).
 // All coordinates are converted from master units (1/576") to points.
+import '../../shared/t.js';
 import {blipImage} from '../lib/cfb.js';
 
 const utf16 = new TextDecoder('utf-16le'), cp1252 = new TextDecoder('windows-1252');
@@ -25,8 +26,8 @@ const child = (r, type, inst) => r?.kids.find(k => k.type === type && (inst === 
 
 export function parsePpt(cfb) {
   const doc = cfb.get('PowerPoint Document'), dv = view(doc), user = cfb.get('Current User');
-  if (!user || !doc) throw new Error('Презентация повреждена');
-  if (view(user).getUint32(12, true) === 0xf3d1c4df) throw new Error('Презентация защищена паролем. Просмотр таких файлов не поддерживается');
+  if (!user || !doc) throw new Error($t('Презентация повреждена'));
+  if (view(user).getUint32(12, true) === 0xf3d1c4df) throw new Error($t('Презентация защищена паролем. Просмотр таких файлов не поддерживается'));
   const persist = new Map();
   let edit = view(user).getUint32(16, true), docId;
   for (let n = 0; edit && n < 1000 && edit + 28 <= doc.length; n++) {
@@ -45,7 +46,7 @@ export function parsePpt(cfb) {
       : record(doc, o, dv.getUint16(o, true), dv.getUint16(o + 2, true), dv.getUint32(o + 4, true), 0);
   };
   const root = load(docId);
-  if (root?.type !== 0x3e8) throw new Error('Презентация повреждена');
+  if (root?.type !== 0x3e8) throw new Error($t('Презентация повреждена'));
   const atom = child(root, 0x3e9), w = atom.v.getInt32(0, true) / 8, h = atom.v.getInt32(4, true) / 8;
   const fonts = (child(child(root, 0x3f2), 0x7d5)?.kids ?? []).filter(k => k.type === 0xfb7).map(k => utf16.decode(k.body.subarray(0, 64)).split('\0')[0]);
 

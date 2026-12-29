@@ -1,5 +1,6 @@
 // Draws spreadsheets as real tables. Long sheets are cut into chunks with
 // content-visibility, which skips layout yet stays searchable with Ctrl+F.
+import '../../shared/t.js';
 import {el, linkTo, cssZoom, breathe} from './common.js';
 
 const CHUNK = 100, ROW = 22, HEAD = 52;
@@ -23,11 +24,11 @@ export function render(model, host, {onTab}) {
   (async () => { for (let i = 1; i < panels.length; i++) { await breathe(); await draw(i); } })();
   const cut = model.sheets.filter(s => s.truncated).map(s => s.name);
   return {pages: [], tabs: model.sheets.map(s => s.name), show, setZoom: z => panels.forEach(p => cssZoom(p)(z)), print: true,
-    notice: cut.length ? `Показана только начальная часть больших листов: ${cut.join(', ')}` : ''};
+    notice: cut.length ? $t`Показана только начальная часть больших листов: ${cut.join(', ')}` : ''};
 }
 
 async function drawSheet(s, panel) {
-  if (!s.rows.length) { panel.append(el('p', {class: 'busy'}, 'Лист пуст')); return; }
+  if (!s.rows.length) { panel.append(el('p', {class: 'busy'}, $t('Лист пуст'))); return; }
   const cols = el('div', {class: 'cols', 'aria-hidden': 'true'}), corner = el('span');
   corner.style.width = `${HEAD}px`; cols.append(corner);
   s.cols.forEach((w, c) => { if (w) { const x = el('span', {'data-n': letter(c)}); x.style.width = `${w}px`; cols.append(x); } });

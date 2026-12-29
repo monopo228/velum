@@ -1,12 +1,13 @@
 // Supertonic 3 in the offscreen document. This side only sends commands, so the
 // service worker holds neither audio nor the model.
+import '../../shared/t.js';
 import {openOffscreen} from '../../shared/offscreen.js';
 import {neuralVoice} from '../defaults.js';
 import {modelLang} from '../neural/normalize.js';
 
 async function send(type, payload = {}) {
   const response = await chrome.runtime.sendMessage({target: 'speech-offscreen', type, ...payload});
-  if (!response?.ok) throw new Error(response?.error ?? 'Нейросетевой голос недоступен');
+  if (!response?.ok) throw new Error(response?.error ?? $t('Нейросетевой голос недоступен'));
   return response.result;
 }
 

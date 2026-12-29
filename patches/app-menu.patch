@@ -1,33 +1,98 @@
 diff --git a/chrome/browser/ui/toolbar/app_menu_model.cc b/chrome/browser/ui/toolbar/app_menu_model.cc
 --- a/chrome/browser/ui/toolbar/app_menu_model.cc
 +++ b/chrome/browser/ui/toolbar/app_menu_model.cc
-@@ -176,6 +176,7 @@
+@@ -18,6 +18,7 @@
+ #include "base/memory/raw_ptr.h"
+ #include "base/metrics/histogram_functions.h"
+ #include "base/metrics/user_metrics.h"
++#include "base/strings/strcat.h"
+ #include "base/strings/string_util.h"
+ #include "base/strings/utf_string_conversions.h"
+ #include "build/branding_buildflags.h"
+@@ -81,6 +82,7 @@
+ #include "chrome/browser/ui/send_tab_to_self/send_tab_to_self_sub_menu_model.h"
+ #include "chrome/browser/ui/side_panel/side_panel_action_callback.h"
+ #include "chrome/browser/ui/side_panel/side_panel_enums.h"
++#include "chrome/browser/ui/singleton_tabs.h"
+ #include "chrome/browser/ui/startup/default_browser_prompt/default_browser_prompt_manager.h"
+ #include "chrome/browser/ui/tabs/features.h"
+ #include "chrome/browser/ui/tabs/other_device_tabs_sub_menu_model.h"
+@@ -176,6 +178,11 @@
  #include "ui/gfx/paint_vector_icon.h"
  #include "ui/gfx/text_elider.h"
  #include "ui/menus/simple_menu_model.h"
 +#include "ui/views/vector_icons.h"
++#include "url/gurl.h"
++#include "vela/extensions/core_extension.h"
++#include "vela/sync/password_vault.h"
++#include "vela/text/text.h"
  
  #if BUILDFLAG(GOOGLE_CHROME_BRANDING) || BUILDFLAG(IS_CHROMEOS)
  #include "base/feature_list.h"
-@@ -2159,6 +2160,11 @@
+@@ -1300,6 +1307,12 @@
+   LogMenuMetrics(command_id);
+ 
+   switch (command_id) {
++    case kVelaSyncMenuItem:
++      ShowSingletonTab(browser_,
++                       GURL(base::StrCat({"chrome-extension://",
++                                          vela::kCoreExtensionId,
++                                          "/sync/settings.html"})));
++      break;
+     case IDC_SHOW_BOOKMARK_SIDE_PANEL:
+     case IDC_SHOW_HISTORY_CLUSTERS_SIDE_PANEL:
+     case IDC_SHOW_READING_MODE:
+@@ -2075,6 +2088,8 @@
+       return IncognitoModePrefs::IsIncognitoTypeAllowed(
+           browser_->GetProfile(),
+           IncognitoModePrefs::IncognitoModeType::kStandard);
++    case kVelaSyncMenuItem:
++      return true;
+     case kOtherDeviceTabsMenuPlaceholder:
+       return base::FeatureList::IsEnabled(syncer::kCrossDeviceTabsInAppMenu);
+     default:
+@@ -2158,6 +2173,11 @@
+   if (AddSafetyHubMenuItem() || AddGlobalErrorMenuItems() ||
        AddDefaultBrowserMenuItems() || has_scheduled_restart_item) {
      AddSeparator(ui::NORMAL_SEPARATOR);
-   }
++  }
 +  if (!browser_->GetProfile()->IsGuestSession()) {
 +    BuildCompactMenu();
 +    uma_action_recorded_ = false;
 +    return;
-+  }
+   }
    int new_tab_string_id = IDS_NEW_TAB;
    if (browser_->GetProfile()->IsEnterpriseIsolatedModeProfile() &&
-       !browser_->GetProfile()->IsGuestSession()) {
-@@ -2540,6 +2546,115 @@
+@@ -2540,6 +2560,138 @@
    uma_action_recorded_ = false;
  }
  
 +void AppMenuModel::BuildCompactMenu() {
 +  Profile* const profile = browser_->GetProfile();
 +  const bool rounded = features::IsRoundedIconsEnabled();
++
++  if (profile->IsRegularProfile()) {
++    // Written by modules/core/sync, see velaPrivate.setSyncState.
++    const std::string& state =
++        profile->GetPrefs()->GetString(vela::kSyncStatePref);
++    const bool off = state.empty(), failed = state == "error";
++    AddItemWithIcon(
++        kVelaSyncMenuItem,
++        vela::Text(off      ? u"Настроить синхронизацию"
++                   : failed ? u"Синхронизация остановилась"
++                            : u"Синхронизация включена"),
++        ui::ImageModel::FromVectorIcon(
++            failed ? vector_icons::kSyncDisabledIcon : vector_icons::kSyncIcon,
++            failed ? ui::kColorAlertHighSeverity : ui::kColorSysPrimary,
++            kDefaultIconSize));
++    SetSecondaryLabel(
++        GetItemCount() - 1,
++        vela::Text(off      ? u"Закладки, пароли и Табло"
++                   : failed ? u"Нажмите, чтобы узнать почему"
++                   : state == "running" ? u"Обновляю данные…"
++                                        : u"Все данные сохранены"));
++    AddSeparator(ui::SPACING_SEPARATOR);
++  }
 +
 +  sub_menus_.push_back(std::make_unique<ProfileSubMenuModel>(
 +      this, profile, BrowserWindow::FromBrowser(browser_)->GetColorProvider()));
@@ -42,9 +107,9 @@ diff --git a/chrome/browser/ui/toolbar/app_menu_model.cc b/chrome/browser/ui/too
 +  SetAccessibleNameAt(GetItemCount() - 1, profile_menu->accessible_name());
 +
 +  AddSeparator(ui::NORMAL_SEPARATOR);
-+  AddItemWithStringIdAndVectorIcon(
-+      this, IDC_NEW_INCOGNITO_WINDOW, IDS_NEW_INCOGNITO_WINDOW,
-+      rounded ? kIncognitoIcon : kIncognitoRefreshMenuOldIcon);
++  AddItem(IDC_NEW_INCOGNITO_WINDOW, vela::Text(u"Режим инкогнито"));
++  SetCommandIcon(this, IDC_NEW_INCOGNITO_WINDOW,
++                 rounded ? kIncognitoIcon : kIncognitoRefreshMenuOldIcon);
 +  SetElementIdentifierAt(GetItemCount() - 1, kIncognitoMenuItem);
 +
 +  AddSeparator(ui::NORMAL_SEPARATOR);
@@ -60,10 +125,10 @@ diff --git a/chrome/browser/ui/toolbar/app_menu_model.cc b/chrome/browser/ui/too
 +  }
 +  bookmark_sub_menu_model_ =
 +      std::make_unique<BookmarkSubMenuModel>(this, browser_);
-+  AddSubMenuWithStringIdAndVectorIcon(
-+      this, kBookmarksMenuPlaceholder, IDS_BOOKMARKS_AND_LISTS_MENU,
-+      bookmark_sub_menu_model_.get(),
-+      rounded ? kStarIcon : kBookmarksListsMenuOldIcon);
++  AddSubMenu(kBookmarksMenuPlaceholder, vela::Text(u"Закладки"),
++             bookmark_sub_menu_model_.get());
++  SetCommandIcon(this, kBookmarksMenuPlaceholder,
++                 rounded ? kStarIcon : kBookmarksListsMenuOldIcon);
 +  SetElementIdentifierAt(GetItemCount() - 1, kBookmarksMenuItem);
 +  sub_menus_.push_back(
 +      std::make_unique<PasswordsAndAutofillSubMenuModel>(this));
@@ -120,7 +185,7 @@ diff --git a/chrome/browser/ui/toolbar/app_menu_model.cc b/chrome/browser/ui/too
 +  AddItemWithStringIdAndVectorIcon(more, IDC_ABOUT, IDS_ABOUT,
 +                                   rounded ? vector_icons::kInfoIcon
 +                                           : vector_icons::kInfoRefreshOldIcon);
-+  AddSubMenu(kHelpMenuPlaceholder, u"Дополнительно", more);
++  AddSubMenu(kHelpMenuPlaceholder, vela::Text(u"Дополнительно"), more);
 +  SetCommandIcon(this, kHelpMenuPlaceholder, views::kMoreHorizIcon);
 +
 +  // The zoom and the printing are in the menu of the page, see
@@ -130,8 +195,8 @@ diff --git a/chrome/browser/ui/toolbar/app_menu_model.cc b/chrome/browser/ui/too
 +                                   rounded ? kSettingsIcon
 +                                           : kSettingsMenuOldIcon);
 +  AddSeparator(ui::NORMAL_SEPARATOR);
-+  AddItemWithStringIdAndVectorIcon(this, IDC_EXIT, IDS_EXIT,
-+                                   rounded ? kExitToAppIcon : kExitMenuOldIcon);
++  AddItem(IDC_EXIT, vela::Text(u"Закрыть Velum"));
++  SetCommandIcon(this, IDC_EXIT, rounded ? kExitToAppIcon : kExitMenuOldIcon);
 +}
 +
  void AppMenuModel::CreateCutCopyPasteMenu() {
@@ -140,7 +205,16 @@ diff --git a/chrome/browser/ui/toolbar/app_menu_model.cc b/chrome/browser/ui/too
 diff --git a/chrome/browser/ui/toolbar/app_menu_model.h b/chrome/browser/ui/toolbar/app_menu_model.h
 --- a/chrome/browser/ui/toolbar/app_menu_model.h
 +++ b/chrome/browser/ui/toolbar/app_menu_model.h
-@@ -388,6 +388,10 @@
+@@ -286,6 +286,8 @@
+       IDC_SAVED_TAB_GROUPS_MENU;
+   static constexpr int kMoreToolsMenuPlaceholder = IDC_MORE_TOOLS_MENU;
+   static constexpr int kHelpMenuPlaceholder = IDC_HELP_MENU;
++  // Vela: the row about the sync. No command of the browser has this number.
++  static constexpr int kVelaSyncMenuItem = 40399;
+ 
+   // Number of menus within the app menu with an arbitrarily high (variable)
+   // number of menu items. For example, the number of bookmarks menu items
+@@ -388,6 +390,10 @@
    // scheduled restart. Returns whether the menu item was added.
    bool AddScheduledRestartMenuItem();
  
@@ -177,15 +251,94 @@ diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/v
 diff --git a/chrome/browser/ui/views/toolbar/app_menu.cc b/chrome/browser/ui/views/toolbar/app_menu.cc
 --- a/chrome/browser/ui/views/toolbar/app_menu.cc
 +++ b/chrome/browser/ui/views/toolbar/app_menu.cc
-@@ -1791,6 +1791,11 @@
+@@ -1097,7 +1097,8 @@
+     : browser_(browser),
+       model_(model),
+       run_types_(run_types),
+-      on_menu_closed_callback_(std::move(on_menu_closed_callback)) {
++      on_menu_closed_callback_(std::move(on_menu_closed_callback)),
++      vela_font_list_(MenuConfig::instance().font_list.DeriveWithSizeDelta(2)) {
+   global_error_observation_.Observe(
+       GlobalErrorServiceFactory::GetForProfile(browser->GetProfile()));
+ 
+@@ -1105,6 +1106,8 @@
+   auto root = std::make_unique<MenuItemView>(/*delegate=*/this);
+   root_ = root.get();
+   PopulateMenu(root_, model);
++  constexpr int kVelaMinimumWidth = 300;
++  root_->GetSubmenu()->set_minimum_preferred_width(kVelaMinimumWidth);
+ 
+   int32_t types = views::MenuRunner::HAS_MNEMONICS;
+   if (for_drop()) {
+@@ -1176,7 +1179,8 @@
+     return &views::TypographyProvider::Get().GetFont(
+         views::style::CONTEXT_LABEL, views::style::STYLE_HEADLINE_5);
+   }
+-  return model->GetLabelFontListAt(index);
++  const gfx::FontList* const own = model->GetLabelFontListAt(index);
++  return own ? own : &vela_font_list_;
+ }
+ 
+ std::optional<SkColor> AppMenu::GetLabelColor(int command_id) const {
+@@ -1187,7 +1191,7 @@
+   // a member of a Widget hierarchy and thus does not have the necessary context
+   // to correctly determine the label color as this requires querying the View's
+   // hosting widget (crbug.com/40780847).
+-  return GetLabelFontList(command_id)
++  return GetLabelFontList(command_id) != &vela_font_list_
+              ? std::make_optional(
+                    root_->GetSubmenu()->GetColorProvider()->GetColor(
+                        views::TypographyProvider::Get().GetColorId(
+@@ -1632,10 +1636,10 @@
+     };
+ 
+     switch (model->GetCommandIdAt(i)) {
++      case AppMenuModel::kVelaSyncMenuItem:
++        add_menu_row_background(12, ui::kColorAppMenuProfileRowBackground);
++        break;
+       case AppMenuModel::kProfileMenuPlaceholder: {
+-        add_menu_row_background(ChromeLayoutProvider::Get()->GetDistanceMetric(
+-                                    DISTANCE_CONTENT_LIST_VERTICAL_MULTI),
+-                                ui::kColorAppMenuProfileRowBackground);
+         ProfileAttributesEntry* profile_attributes =
+             GetProfileAttributesFromProfile(browser_->GetProfile());
+         if (profile_attributes &&
+@@ -1791,9 +1795,22 @@
  
    if (menu_item) {
      menu_item->SetVisible(model->IsVisibleAt(model_index));
+-
+-    if (menu_type == MenuModel::TYPE_COMMAND) {
+-      menu_item->SetIcon(model->GetIconAt(model_index));
 +    if (!parent->GetParentMenuItem() && menu_type != MenuModel::TYPE_SEPARATOR) {
 +      // Vela: roomy rows in the menu itself, compact ones in its submenus.
-+      constexpr int kRowMargin = 9;
++      constexpr int kRowMargin = 8;
 +      menu_item->set_vertical_margin(kRowMargin);
 +    }
++
++    // Vela: icons to match the larger text.
++    ui::ImageModel icon = model->GetIconAt(model_index);
++    if (icon.IsVectorIcon()) {
++      const bool wide = command_id == AppMenuModel::kVelaSyncMenuItem;
++      const ui::VectorIconModel vector = icon.GetVectorIcon();
++      icon = ui::ImageModel::FromVectorIcon(*vector.vector_icon(),
++                                            vector.color(), wide ? 24 : 20);
++    }
++    if (menu_type == MenuModel::TYPE_COMMAND || icon.IsVectorIcon()) {
++      menu_item->SetIcon(icon);
+     }
+   }
  
-     if (menu_type == MenuModel::TYPE_COMMAND) {
-       menu_item->SetIcon(model->GetIconAt(model_index));
+diff --git a/chrome/browser/ui/views/toolbar/app_menu.h b/chrome/browser/ui/views/toolbar/app_menu.h
+--- a/chrome/browser/ui/views/toolbar/app_menu.h
++++ b/chrome/browser/ui/views/toolbar/app_menu.h
+@@ -183,6 +183,9 @@
+ 
+   std::unique_ptr<views::MenuRunner> menu_runner_;
+ 
++  // Vela: the text of the menu, larger than in the menus of pages.
++  const gfx::FontList vela_font_list_;
++
+   // The views menu. Owned by `menu_runner_`.
+   raw_ptr<views::MenuItemView> root_ = nullptr;
+ 

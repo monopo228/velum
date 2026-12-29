@@ -1,5 +1,6 @@
 // Turns data into tile elements. All text goes through textContent and all
 // images through <img> or CSS masks; site markup never reaches this document.
+import '../shared/t.js';
 import {children, lookOf} from './store.js';
 import {WHITE, luminance, parseColor, readableOn, toHex} from './engine/color.js';
 
@@ -19,7 +20,7 @@ export const el = (tag, attributes = {}, ...content) => {
 export function viewOf(items, item, pending = false) {
   if (item.type === 'folder') {
     const inside = children(items, item.id);
-    return {id: item.id, folder: true, name: item.custom.name || 'Папка', bg: item.custom.bg ?? null,
+    return {id: item.id, folder: true, name: item.custom.name || $t('Папка'), bg: item.custom.bg ?? null,
             pinned: item.pinned, count: inside.length, minis: inside.slice(0, 4).map(each => viewOf(items, each))};
   }
   const look = lookOf(item);
@@ -73,7 +74,7 @@ export function paintFace(box, view, source) {
 export function createTile(view, source, {captions = false, pinMarks = true} = {}) {
   const box = el('span', {class: 'box'});
   const tile = view.folder
-      ? el('button', {type: 'button', class: 'tile folder', 'aria-haspopup': 'dialog', 'aria-label': `Папка «${view.name}», сайтов: ${view.count}`})
+      ? el('button', {type: 'button', class: 'tile folder', 'aria-haspopup': 'dialog', 'aria-label': $t`Папка «${view.name}», сайтов: ${view.count}`})
       : el('a', {class: 'tile', href: view.url, draggable: 'false', 'aria-label': view.name, title: view.name});
   tile.dataset.id = view.id;
   tile.append(box);

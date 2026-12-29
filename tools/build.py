@@ -12,6 +12,7 @@ release: official build with PGO and ThinLTO, for daily use and benchmarks.
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -69,6 +70,47 @@ def environment():
     return env
 
 
+def text_key(text):
+    """cyrb53, the same as in modules/core/shared/t.js."""
+    units = text.encode('utf-16-le')
+    a, b = 0xdeadbeef, 0x41c6ce57
+    for i in range(0, len(units), 2):
+        c = units[i] | units[i + 1] << 8
+        a = (a ^ c) * 2654435761 & 0xffffffff
+        b = (b ^ c) * 1597334677 & 0xffffffff
+    a = (a ^ a >> 16) * 2246822507 & 0xffffffff ^ (b ^ b >> 13) * 3266489909 & 0xffffffff
+    b = (b ^ b >> 16) * 2246822507 & 0xffffffff ^ (a ^ a >> 13) * 3266489909 & 0xffffffff
+    n, digits = (b & 2097151) << 32 | a, ''
+    while n:
+        n, d = divmod(n, 36)
+        digits = '0123456789abcdefghijklmnopqrstuvwxyz'[d] + digits
+    return 't' + digits
+
+
+def stage_texts(target, manifest):
+    """Turns modules/core/i18n into _locales. Returns the manifest without Russian."""
+    shutil.rmtree(target / 'i18n')
+    russian = {}
+    def names(value):
+        if isinstance(value, dict):
+            return {k: names(v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [names(v) for v in value]
+        if isinstance(value, str) and re.search('[А-Яа-яЁё]', value):
+            russian[value] = value
+            return f'__MSG_{text_key(value)}__'
+        return value
+    manifest = {'default_locale': 'en', **names(manifest)}
+    languages = {f.stem: json.loads(f.read_text('utf-8')) for f in (REPO / 'modules/core/i18n').iterdir()}
+    for language, words in {**languages, 'ru': russian}.items():
+        messages = {text_key(k): {'message': v.replace('$', '$$')} for k, v in words.items()}
+        assert len(messages) == len(words), 'two texts with one key'
+        folder = target / '_locales' / language
+        folder.mkdir(parents=True)
+        (folder / 'messages.json').write_text(json.dumps(messages, ensure_ascii=False), 'utf-8')
+    return manifest
+
+
 def stage_core(out):
     """Put the built-in extension next to the binaries, replacing the old copy."""
     target = out / 'vela_core'
@@ -85,6 +127,7 @@ def stage_core(out):
     t = time.localtime(newest)
     manifest = json.loads((target / 'manifest.json').read_text('utf-8'))
     manifest['version'] = f'{t.tm_year}.{t.tm_mon * 100 + t.tm_mday}.{t.tm_hour * 100 + t.tm_min}.{t.tm_sec}'
+    manifest = stage_texts(target, manifest)
     (target / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2), 'utf-8')
     # Ordinary extensions installed with the browser, see bundle_ublock.py.
     if (WORK / 'addons').exists():

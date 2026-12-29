@@ -40,7 +40,7 @@
       root.adoptedStyleSheets = [sheet];
       box = root.appendChild(document.createElement('div'));
       box.setAttribute('role', 'status');
-      box.lang = 'ru';
+      box.lang = document.documentElement.lang;
       box.popover = 'manual';
       document.documentElement.append(host);
       box.showPopover();

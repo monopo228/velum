@@ -24,20 +24,23 @@ diff --git a/chrome/browser/download/chrome_download_manager_delegate.cc b/chrom
 diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
 --- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
 +++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
-@@ -3,6 +3,8 @@
+@@ -3,6 +3,9 @@
  // found in the LICENSE file.
  
  #include "chrome/browser/extensions/api/settings_private/prefs_util.h"
 +
 +#include "vela/ui/download_list.h"
++#include "vela/updates/release.h"
  
  #include <memory>
  
-@@ -365,6 +367,8 @@
+@@ -365,6 +368,10 @@
    // Downloads settings.
    (*s_allowlist)[::prefs::kDownloadDefaultDirectory] =
        settings_api::PrefType::kString;
 +  (*s_allowlist)[vela::kCheckDownloadsPref] =
++      settings_api::PrefType::kBoolean;
++  (*s_allowlist)[vela::kAutomaticUpdatesPref] =
 +      settings_api::PrefType::kBoolean;
    (*s_allowlist)[::prefs::kPromptForDownload] =
        settings_api::PrefType::kBoolean;
@@ -50,8 +53,8 @@ diff --git a/chrome/browser/resources/settings/downloads_page/downloads_page.htm
        label="$i18n{promptForDownload}">
    </settings-toggle-button>
 +  <settings-toggle-button class="hr" pref-key="vela.downloads.antivirus_check"
-+      label="Проверять скачанные файлы антивирусом"
-+      sub-label="Без проверки файл открывается сразу. Защита Windows продолжит работать сама.">
++      label="$i18n{velaCheckDownloads}"
++      sub-label="$i18n{velaCheckDownloadsHint}">
 +  </settings-toggle-button>
    ${this.autoOpenDownloads_ ? html`
      <div class="cr-row">

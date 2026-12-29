@@ -340,7 +340,15 @@ diff --git a/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.cc b
  
  #include "base/feature_list.h"
  #include "base/functional/bind.h"
-@@ -238,6 +240,43 @@
+@@ -69,6 +71,7 @@
+ #include "ui/views/view.h"
+ #include "ui/views/view_class_properties.h"
+ #include "ui/views/view_utils.h"
++#include "vela/text/text.h"
+ 
+ #if BUILDFLAG(IS_MAC)
+ inline constexpr int kTabStripRegionInternalPaddingMac = 12;
+@@ -238,6 +241,43 @@
      new_tab_button_->GetViewAccessibility().SetName(
          l10n_util::GetStringUTF16(IDS_ACCNAME_NEWTAB));
  
@@ -369,7 +377,7 @@ diff --git a/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.cc b
 +          control->SetBackgroundFrameInactiveColorId(
 +              start_page_in_front ? kColorTabBackgroundActiveFrameInactive
 +                                  : kColorNewTabButtonBackgroundFrameInactive);
-+          const std::u16string close = u"Закрыть новую вкладку";
++          const std::u16string close = vela::Text(u"Закрыть новую вкладку");
 +          button->SetTooltipText(
 +              start_page_in_front
 +                  ? close
@@ -384,7 +392,7 @@ diff --git a/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.cc b
  #if BUILDFLAG(IS_LINUX)
      // On Linux, middle-clicking the New Tab Button triggers
      // paste and navigate, either to URLs or to search queries.
-@@ -336,6 +375,13 @@
+@@ -336,6 +376,13 @@
  
    if (reserved_grab_handle_space_) {
      children.emplace_back(reserved_grab_handle_space_.get());

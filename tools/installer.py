@@ -34,7 +34,7 @@ if not args.no_build:
 
 listed = subprocess.run([SRC / 'third_party/lzma_sdk/bin/win64/7za.exe', 'l', '-ba', '-slt', out / 'chrome.7z'],
                         capture_output=True, text=True, encoding='utf-8', errors='replace', check=True).stdout.replace('\\', '/')
-for name in ('vela_core/manifest.json', 'vela_core/legal/terms.txt', 'media_tools/yt-dlp.exe', 'media_tools/ffmpeg.exe',
+for name in ('vela_core/manifest.json', 'vela_core/legal/terms.txt', 'vela_core/legal/terms.en.txt', 'vela_core/_locales/en/messages.json', 'media_tools/yt-dlp.exe', 'media_tools/ffmpeg.exe',
              'Extensions/ublock.crx', 'Extensions/external_extensions.json', 'Locales/ru.pak', 'chrome.dll'):
     if name.lower() not in listed.lower():
         sys.exit(f'{name} is not in the installer')
@@ -42,17 +42,19 @@ for name in ('vela_core/manifest.json', 'vela_core/legal/terms.txt', 'media_tool
 terms = REPO / 'legal/terms.txt'
 day, month, year = re.search(r'от (\d+) (\S+) (\d{4})', terms.read_text('utf-8')).groups()
 months = 'января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split()
+if f'{int(day)} {"January February March April May June July August September October November December".split()[months.index(month)]} {year}' not in (REPO / 'legal/terms.en.txt').read_text('utf-8'):
+    sys.exit('The translation of the terms has another date')
 tmp = WORK / 'tmp/setup'
 tmp.mkdir(parents=True, exist_ok=True)
 (tmp / 'terms.version').write_text(f'{year}-{months.index(month) + 1:02}-{int(day):02}', 'utf-8')
 four = '.'.join((args.version.split('.') + ['0'] * 4)[:4])
 (tmp / 'version.cs').write_text(
-    'using System.Reflection;\n[assembly: AssemblyTitle("Установка Velum")]\n[assembly: AssemblyProduct("Velum")]\n'
+    'using System.Reflection;\n[assembly: AssemblyTitle("Velum Setup")]\n[assembly: AssemblyProduct("Velum")]\n'
     f'[assembly: AssemblyVersion("{four}")]\n[assembly: AssemblyInformationalVersion("{args.version}")]\n', 'utf-8-sig')
 theme = REPO / 'overlay/chrome/app/theme/chromium'
 target = WORK / 'installer' / f'Velum-{args.version}-Setup.exe'
 target.parent.mkdir(exist_ok=True)
-resources = {'mini_installer.exe': out / 'mini_installer.exe', 'terms.txt': terms, 'terms.version': tmp / 'terms.version',
+resources = {'mini_installer.exe': out / 'mini_installer.exe', 'terms.txt': terms, 'terms.en.txt': REPO / 'legal/terms.en.txt', 'terms.version': tmp / 'terms.version',
              'velum.ico': theme / 'win/chromium.ico', 'velum.png': theme / 'product_logo_256.png'}
 subprocess.run([Path(os.environ['SYSTEMROOT']) / 'Microsoft.NET/Framework64/v4.0.30319/csc.exe', '/nologo', '/codepage:65001',
                 '/target:winexe', '/platform:x64', '/optimize+', f'/out:{target}', f'/win32icon:{theme / "win/chromium.ico"}',

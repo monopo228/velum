@@ -1,5 +1,6 @@
 // QR codes: decodes what the page watcher finds. The watcher (watch.js) runs on
 // every page and is tiny; the interface (ui.js) is injected after a find.
+import '../shared/t.js';
 import {handle} from '../shared/messages.js';
 import * as settings from '../shared/settings.js';
 import {decodeBlob} from './decode.js';
@@ -8,7 +9,7 @@ import {safeLink} from './link.js';
 
 const SCRIPT = {id: 'vela-qr', js: ['qr/watch.js'], matches: ['<all_urls>'], allFrames: true,
   matchOriginAsFallback: true, runAt: 'document_start', persistAcrossSessions: true};
-const MENU = {id: 'vela-qr-visible', title: 'Найти QR-код на экране', contexts: ['page', 'image', 'video', 'link']};
+const MENU = {id: 'vela-qr-visible', title: $t('Найти QR-код на экране'), contexts: ['page', 'image', 'video', 'link']};
 const MAX_FILE = 20 * 1024 * 1024;
 
 export function init() {
@@ -50,7 +51,7 @@ async function scan({pixels, url, area, playing}, sender) {
   if (!codes && area && sender.frameId === 0) codes = await decodeBlob(await capture(sender.tab), {crop: area});
   if (codes?.length) {
     await chrome.scripting.executeScript({
-      target: {tabId: sender.tab.id, documentIds: [sender.documentId]}, files: ['qr/ui.js']});
+      target: {tabId: sender.tab.id, documentIds: [sender.documentId]}, files: ['shared/t.js', 'qr/ui.js']});
   }
   return {codes: withLinks(codes ?? [])};
 }
@@ -77,14 +78,14 @@ function capture(tab) {
 
 async function captureNow(tab) {
   const {active} = await chrome.tabs.get(tab.id);
-  if (!active) throw new Error('Вкладка не видна');
+  if (!active) throw new Error($t('Вкладка не видна'));
   const data = await chrome.tabs.captureVisibleTab(tab.windowId, {format: 'png'});
   return (await fetch(data)).blob();
 }
 
 async function scanVisible(tabId) {
   const codes = withLinks(await decodeBlob(await capture(await chrome.tabs.get(tabId)), {sides: [1400, 4000]}));
-  await chrome.scripting.executeScript({target: {tabId}, files: ['qr/ui.js']});
+  await chrome.scripting.executeScript({target: {tabId}, files: ['shared/t.js', 'qr/ui.js']});
   await chrome.scripting.executeScript({target: {tabId},
     func: found => globalThis.velaQrUi.showScreen(found), args: [codes]});
   return {codes};
@@ -92,7 +93,7 @@ async function scanVisible(tabId) {
 
 async function openLink(url, tab) {
   const link = safeLink(url);
-  if (!link) throw new Error('Открывать можно только адреса http и https');
+  if (!link) throw new Error($t('Открывать можно только адреса http и https'));
   await chrome.tabs.create({url: link, ...tab && {openerTabId: tab.id, index: tab.index + 1, windowId: tab.windowId}});
   return null;
 }

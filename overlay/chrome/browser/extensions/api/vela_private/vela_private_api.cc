@@ -253,6 +253,13 @@ ExtensionFunction::ResponseAction VelaPrivateRestartBrowserFunction::Run() {
   return RespondNow(NoArguments());
 }
 
+ExtensionFunction::ResponseAction VelaPrivateSetSyncStateFunction::Run() {
+  EXTENSION_FUNCTION_VALIDATE(args().size() >= 1 && args()[0].is_string());
+  user_prefs::UserPrefs::Get(browser_context())
+      ->SetString(vela::kSyncStatePref, args()[0].GetString());
+  return RespondNow(NoArguments());
+}
+
 ExtensionFunction::ResponseAction VelaPrivateSetPasswordKeyFunction::Run() {
   EXTENSION_FUNCTION_VALIDATE(args().size() >= 1 && args()[0].is_string());
   if (args()[0].GetString().empty()) {

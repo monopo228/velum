@@ -43,7 +43,6 @@ namespace vela {
 
 namespace {
 
-constexpr char kAutomaticPref[] = "vela.updates.automatic";
 constexpr char kCheckedPref[] = "vela.updates.checked";
 // The build whose installation did not work. It is not downloaded again and
 // again: only when the user asks.
@@ -201,7 +200,7 @@ UpdateService& UpdateService::Get() {
 
 // static
 void UpdateService::RegisterPrefs(PrefRegistrySimple* registry) {
-  registry->RegisterBooleanPref(kAutomaticPref, true);
+  registry->RegisterBooleanPref(kAutomaticUpdatesPref, true);
   registry->RegisterTimePref(kCheckedPref, base::Time());
   registry->RegisterStringPref(kBrokenPref, std::string());
 }
@@ -267,14 +266,14 @@ void UpdateService::OnTimer() {
   }
   const base::TimeDelta passed =
       base::Time::Now() - prefs_->GetTime(kCheckedPref);
-  if (prefs_->GetBoolean(kAutomaticPref) &&
+  if (prefs_->GetBoolean(kAutomaticUpdatesPref) &&
       (passed.is_negative() || passed >= kCheckEvery)) {
     Check(/*by_user=*/false);
   }
 }
 
 void UpdateService::SetAutomatic(bool automatic) {
-  prefs_->SetBoolean(kAutomaticPref, automatic);
+  prefs_->SetBoolean(kAutomaticUpdatesPref, automatic);
 }
 
 void UpdateService::Check(bool by_user) {
@@ -399,7 +398,7 @@ base::DictValue UpdateService::GetState() const {
   state.Set("stage",
             feed_.is_valid() ? kNames[static_cast<size_t>(stage_)] : "off");
   state.Set("installable", installable_);
-  state.Set("automatic", prefs_ && prefs_->GetBoolean(kAutomaticPref));
+  state.Set("automatic", prefs_ && prefs_->GetBoolean(kAutomaticUpdatesPref));
   state.Set("checked", prefs_ ? prefs_->GetTime(kCheckedPref)
                                     .InMillisecondsFSinceUnixEpochIgnoringNull()
                               : 0.0);

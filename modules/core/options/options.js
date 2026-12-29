@@ -1,3 +1,5 @@
+import '../shared/t.js';
+import '../shared/links.js';
 import * as settings from '../shared/settings.js';
 
 for (const [feature, key] of [['paste', 'enabled'], ['media', 'menu']]) {
@@ -6,10 +8,5 @@ for (const [feature, key] of [['paste', 'enabled'], ['media', 'menu']]) {
   box.addEventListener('change', () => settings.save(feature, {[key]: box.checked}));
 }
 
-// A page may not follow links to chrome:, but tabs.update may.
-document.querySelector('nav').addEventListener('click', event => {
-  const link = event.target.closest('a[href^="chrome:"]');
-  if (!link || event.ctrlKey || event.shiftKey) return;
-  event.preventDefault();
-  chrome.tabs.update({url: link.href});
-});
+if (!/^ru\b/.test($t.language)) document.querySelector('a[href$="terms.txt"]').href = '../legal/terms.en.txt';
+

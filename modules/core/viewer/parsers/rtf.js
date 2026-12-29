@@ -1,4 +1,5 @@
 // RTF -> flow model (see render/flow.js).
+import '../../shared/t.js';
 const CHARSET = {0: 1252, 77: 10000, 128: 932, 129: 949, 134: 936, 136: 950, 161: 1253, 162: 1254, 163: 1258,
   177: 1255, 178: 1256, 186: 1257, 204: 1251, 222: 874, 238: 1250, 255: 437};
 const LABEL = {932: 'shift_jis', 936: 'gbk', 949: 'euc-kr', 950: 'big5', 866: 'ibm866', 874: 'windows-874', 10000: 'macintosh',
@@ -109,7 +110,7 @@ export function parseRtf(b) {
       const p = done.pict, data = p.bin ?? hex(p.hex.join(''));
       if (p.mime && data.length) {
         para.r.push({img: doc.images.push({mime: p.mime, bytes: data}) - 1, w: p.w * (p.sx ?? 1), h: p.h * (p.sy ?? 1)});
-      } else para.r.push({t: '[изображение WMF/EMF не поддерживается]', c: '#888', sz: 9});
+      } else para.r.push({t: $t('[изображение WMF/EMF не поддерживается]'), c: '#888', sz: 9});
     }
   };
   let i = b[0] === 0xef ? 3 : 0, star = false;
@@ -118,7 +119,7 @@ export function parseRtf(b) {
     const c = b[i];
     if (c === 0x7b) {
       flush();
-      if (stack.length > 1000) throw new Error('Слишком большая вложенность документа');
+      if (stack.length > 1000) throw new Error($t('Слишком большая вложенность документа'));
       stack.push(st); st = {...st, ch: {...st.ch}, p: {...st.p}}; skipChars = 0; i++;
     } else if (c === 0x7d) { flush(); endGroup(); skipChars = 0; star = false; i++; }
     else if (c === 0x5c) {

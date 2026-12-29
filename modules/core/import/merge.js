@@ -1,5 +1,6 @@
 // What comes from another browser, without touching this one: pure functions.
 
+import '../shared/t.js';
 const FOLDERS = {bookmark_bar: 'bookmarks-bar', other: 'other', synced: 'other', mobile: 'other'};
 const web = url => typeof url === 'string' && /^(https?|ftp|file):/i.test(url);
 
@@ -12,7 +13,7 @@ export function readBookmarks(texts, browser) {
   const clean = node => {
     if (node?.type === 'url') return web(node.url) ? {title: String(node.name ?? ''), url: node.url} : null;
     if (!Array.isArray(node?.children)) return null;
-    return {title: String(node.name || 'Папка'), children: node.children.map(clean).filter(Boolean)};
+    return {title: String(node.name || $t('Папка')), children: node.children.map(clean).filter(Boolean)};
   };
   for (const text of texts) {
     let roots;
@@ -22,7 +23,7 @@ export function readBookmarks(texts, browser) {
       if (!folder?.children.length) continue;
       if (FOLDERS[name]) result[FOLDERS[name]].push(...folder.children);
       // Collections of Yandex Browser and whatever else others have invented.
-      else result.other.push({title: name === 'collections' ? 'Коллекции' : folder.title, children: folder.children});
+      else result.other.push({title: name === 'collections' ? $t('Коллекции') : folder.title, children: folder.children});
     }
   }
   if (!Object.values(result).flat().length && texts.length) console.info(`[import] no bookmarks in ${browser}`);

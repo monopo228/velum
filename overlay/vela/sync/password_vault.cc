@@ -167,6 +167,7 @@ class Reader : public PasswordStoreConsumer {
 // static
 void PasswordVault::RegisterProfilePrefs(PrefRegistrySimple* registry) {
   registry->RegisterStringPref(kPasswordKeyPref, std::string());
+  registry->RegisterStringPref(kSyncStatePref, std::string());
 }
 
 PasswordVault::PasswordVault(base::span<const uint8_t, kKeySize> key)

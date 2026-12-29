@@ -1,4 +1,5 @@
 // Small interface parts: context menu, dialogs, undo toast, form fields.
+import '../shared/t.js';
 import {el} from './tile.js';
 
 /** entries: [{label, key, action, danger} | null (separator)] */
@@ -39,7 +40,7 @@ export function openDialog(title, {className = '', onClose} = {}) {
   const body = el('div', {class: 'body'});
   const heading = el('h2', {}, title);
   const dialog = el('dialog', {class: className, 'aria-label': title}, el('header', {}, heading,
-      el('button', {type: 'button', class: 'round close', 'aria-label': 'Закрыть', onclick: () => dialog.close()}, '✕')), body);
+      el('button', {type: 'button', class: 'round close', 'aria-label': $t('Закрыть'), onclick: () => dialog.close()}, '✕')), body);
   document.body.append(dialog);
   let pressedBackdrop = false;
   dialog.addEventListener('pointerdown', event => { pressedBackdrop = event.target === dialog; });

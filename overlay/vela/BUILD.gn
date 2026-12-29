@@ -1,5 +1,15 @@
 # Part of Vela. Browser-side features that do not depend on //chrome.
 
+# Words of the interface in the language of the browser.
+source_set("text") {
+  sources = [
+    "text/text.cc",
+    "text/text.h",
+  ]
+  public_deps = [ "//base" ]
+  deps = [ "//base:i18n" ]
+}
+
 source_set("browser") {
   sources = [
     "browser/feature_defaults.cc",
@@ -26,6 +36,7 @@ source_set("browser") {
     "browser/tab_click_scroller.h",
   ]
   public_deps = [
+    ":text",
     "//base",
     "//content/public/browser",
     "//ui/gfx",
@@ -54,6 +65,7 @@ source_set("extensions") {
     "extensions/translate_menu_observer.h",
   ]
   deps = [
+    ":text",
     "//base",
     "//content/public/browser",
     "//ui/base/clipboard",
@@ -94,11 +106,14 @@ source_set("media") {
 # Looking for new releases of the browser and installing them.
 source_set("updates") {
   sources = [
+    "updates/chromium_version.cc",
+    "updates/chromium_version.h",
     "updates/release.h",
     "updates/update_service.cc",
     "updates/update_service.h",
   ]
   public_deps = [
+    ":text",
     "//base",
     "//url",
   ]

@@ -11,7 +11,7 @@
 
   const ask = async (type, payload) => {
     const reply = await chrome.runtime.sendMessage({target: 'translate', type, ...payload});
-    if (!reply?.ok) throw new Error(reply?.error ?? 'Нет ответа');
+    if (!reply?.ok) throw new Error(reply?.error ?? $t('Нет ответа'));
     return reply.result;
   };
   function translate(texts) {

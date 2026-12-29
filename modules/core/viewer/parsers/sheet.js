@@ -1,5 +1,6 @@
 // XLS, XLSX, ODS and CSV -> sheet model. SheetJS reads the cells; it does not
 // expose cell styles, so those come from sheet-styles.js.
+import '../../shared/t.js';
 import * as XLSX from '../vendor/sheetjs/xlsx.mjs';
 import {readCfb} from '../lib/cfb.js';
 import * as cptable from '../vendor/sheetjs/cpexcel.full.mjs';
@@ -37,8 +38,8 @@ export function parseSheet(bytes, files, type) {
     wb = XLSX.read(bytes, {type: 'array', cellDates: false, cellNF: true, cellStyles: true, cellHTML: false, cellFormula: false,
       bookVBA: false, sheetRows: MAX_ROWS + 1, dense: true});
   } catch (e) {
-    if (/password|encrypt/i.test(e.message)) throw new Error('Таблица защищена паролем. Просмотр таких файлов не поддерживается');
-    throw new Error('Не удалось прочитать таблицу: файл повреждён или имеет неизвестный формат');
+    if (/password|encrypt/i.test(e.message)) throw new Error($t('Таблица защищена паролем. Просмотр таких файлов не поддерживается'));
+    throw new Error($t('Не удалось прочитать таблицу: файл повреждён или имеет неизвестный формат'));
   }
   let styles = null;
   try { styles = type === 'xlsx' ? xlsxStyles(files) : type === 'ods' ? odsStyles(files) : xlsStyles(readCfb(bytes)); } catch {}  // Plain cells are still useful.
@@ -66,7 +67,7 @@ function toModel(name, ws, map, styles, show) {
     for (let c = 0; c < nc; c++) {
       const cell = data[r]?.[c], s = map?.get(r * 16384 + c);
       if (!cell && !s) continue;
-      const out = {c, t: cell?.t === 'e' ? cell.w ?? '#ОШИБКА' : cell?.v === undefined ? cell?.w ?? '' : show(cell) ?? String(cell.v)};
+      const out = {c, t: cell?.t === 'e' ? cell.w ?? $t('#ОШИБКА') : cell?.v === undefined ? cell?.w ?? '' : show(cell) ?? String(cell.v)};
       if (cell?.t === 'n') out.n = 1;
       const href = cell?.l?.Target; if (href) out.href = href;
       if (s) out.s = s;

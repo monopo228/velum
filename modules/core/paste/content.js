@@ -96,9 +96,9 @@
         background:light-dark(#2457d6,#8fb0ff);color:light-dark(#fff,#10214d)}
       button.x{background:none;color:inherit;padding:5px 7px}
       button:focus-visible{outline:2px solid currentColor;outline-offset:1px}
-      </style><div role="status"><span>Сайт заблокировал вставку</span>
-      <button class="go">Вставить принудительно</button>
-      <button class="x" aria-label="Закрыть">✕</button></div>`;
+      </style><div role="status"><span>${$t('Сайт заблокировал вставку')}</span>
+      <button class="go">${$t('Вставить принудительно')}</button>
+      <button class="x" aria-label="${$t('Закрыть')}">✕</button></div>`;
     const rect = field.getBoundingClientRect();
     const below = rect.bottom + 56 < innerHeight;
     host.style.top = `${Math.max(8, below ? rect.bottom + 6 : rect.top - 50)}px`;

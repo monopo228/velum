@@ -1,5 +1,6 @@
 // Reading aloud: owns the queue, the voices and the menu entries. The page part
 // (content.js) only collects text, highlights it and shows the player.
+import '../shared/t.js';
 import {handle} from '../shared/messages.js';
 import * as settings from '../shared/settings.js';
 import {NeuralBackend} from './backends/neural.js';
@@ -12,8 +13,8 @@ import * as setup from './setup.js';
 
 const STATE_KEY = 'speech.queue';
 const MENU = [
-  {id: 'vela-speech-selection', title: 'Озвучить выделенное', contexts: ['selection']},
-  {id: 'vela-speech-article', title: 'Озвучить статью', contexts: ['page']},
+  {id: 'vela-speech-selection', title: $t('Озвучить выделенное'), contexts: ['selection']},
+  {id: 'vela-speech-article', title: $t('Озвучить статью'), contexts: ['page']},
 ];
 
 let options = DEFAULTS;
@@ -99,12 +100,12 @@ async function readTab(tabId, mode, frameId = 0, fallbackText = '') {
   await ready;
   let collected;
   try {
-    if (tabId === undefined || tabId < 0) throw new Error('Нет вкладки');
+    if (tabId === undefined || tabId < 0) throw new Error($t('Нет вкладки'));
     const target = {tabId, frameIds: [frameId]};
     if (mode === 'article') {
       await chrome.scripting.executeScript({target, files: ['speech/vendor/readability/Readability.js']});
     }
-    await chrome.scripting.executeScript({target, files: ['speech/content.js']});
+    await chrome.scripting.executeScript({target, files: ['shared/t.js', 'speech/content.js']});
     const [{result}] = await chrome.scripting.executeScript(
         {target, func: how => globalThis.velaSpeech.collect(how), args: [mode]});
     collected = result;
@@ -112,14 +113,14 @@ async function readTab(tabId, mode, frameId = 0, fallbackText = '') {
     // Built-in pages and the PDF viewer do not accept scripts.
   }
   const blocks = collected?.blocks?.length ? collected.blocks : fallbackText.split(/\n+/).filter(Boolean);
-  if (!blocks.length) throw new Error(mode === 'article' ? 'На странице не найден текст статьи' : 'Нет выделенного текста');
+  if (!blocks.length) throw new Error(mode === 'article' ? $t('На странице не найден текст статьи') : $t('Нет выделенного текста'));
   await begin(blocks, collected?.lang, {tabId, frameId: collected?.blocks?.length ? frameId : -1});
   return snapshot();
 }
 
 async function begin(blocks, lang, from) {
   const items = plan(blocks, lang || undefined);
-  if (!items.length) throw new Error('Нет текста для чтения');
+  if (!items.length) throw new Error($t('Нет текста для чтения'));
   notice = '';
   source = from;
   selectBackend();
@@ -139,7 +140,7 @@ async function begin(blocks, lang, from) {
 }
 
 const showPlayer = async (tabId, frameId) => {
-  await chrome.scripting.executeScript({target: {tabId, frameIds: [frameId]}, files: ['speech/content.js']});
+  await chrome.scripting.executeScript({target: {tabId, frameIds: [frameId]}, files: ['shared/t.js', 'speech/content.js']});
   await chrome.tabs.sendMessage(tabId, {target: 'speech-ui', type: 'player'}, {frameId});
 };
 
@@ -192,7 +193,7 @@ async function notify() {
 async function voiceChoices({engine, lang}) {
   if (engine === 'neural') {
     return {selected: neuralVoice(options, lang), engine, lang: (lang || 'en').split('-')[0], list: NEURAL_VOICES.map(name => ({name,
-      label: `${name[0] === 'F' ? 'Женский' : 'Мужской'} ${name[1]}`}))};
+      label: `${name[0] === 'F' ? $t('Женский') : $t('Мужской')} ${name[1]}`}))};
   }
   const voices = await listVoices();
   const {voice} = chooseVoice(voices, lang, options.voices);
@@ -226,7 +227,7 @@ function failed(error) {
     notice = error.message === 'interrupted' ? '' : error.message;
     return false;
   }
-  notice = 'Живой голос недоступен, читает голос Windows';
+  notice = $t('Живой голос недоступен, читает голос Windows');
   reader.backend = system;
   notify();
   return true;

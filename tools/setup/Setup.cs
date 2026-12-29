@@ -33,6 +33,79 @@ static class Program {
   }
 }
 
+// The words of the window in the language of Windows. Others than these get English.
+static class Words {
+  static readonly string[,] All = {
+    { "Установка Velum",
+      "Velum Setup",
+      "Velum-Installation",
+      "Instalación de Velum" },
+    { "Прочитайте условия использования, чтобы продолжить",
+      "Read the terms of use to continue",
+      "Lesen Sie die Nutzungsbedingungen, um fortzufahren",
+      "Lee las condiciones de uso para continuar" },
+    { "Условия использования",
+      "Terms of use",
+      "Nutzungsbedingungen",
+      "Condiciones de uso" },
+    { "Я принимаю условия использования и лицензию голоса",
+      "I accept the terms of use and the license of the voice",
+      "Ich akzeptiere die Nutzungsbedingungen und die Lizenz der Stimme",
+      "Acepto las condiciones de uso y la licencia de la voz" },
+    { "После первого запуска Velum загрузит голос для чтения вслух, около 400 МБ. Права администратора не нужны.",
+      "After the first start Velum will download a voice for reading aloud, about 400 MB. No administrator rights are needed.",
+      "Nach dem ersten Start lädt Velum eine Stimme zum Vorlesen, etwa 400 MB. Administratorrechte sind nicht nötig.",
+      "Tras el primer inicio Velum descargará una voz para leer en voz alta, unos 400 MB. No se necesitan permisos de administrador." },
+    { "Согласиться и установить",
+      "Accept and install",
+      "Akzeptieren und installieren",
+      "Aceptar e instalar" },
+    { "Для Velum нужна 64-разрядная Windows 10 или 11.",
+      "Velum needs 64-bit Windows 10 or 11.",
+      "Velum benötigt Windows 10 oder 11 (64 Bit).",
+      "Velum necesita Windows 10 u 11 de 64 bits." },
+    { "Velum сейчас открыт. Закройте его и нажмите кнопку ещё раз.",
+      "Velum is open now. Close it and press the button again.",
+      "Velum ist gerade geöffnet. Schließen Sie es und klicken Sie erneut auf die Schaltfläche.",
+      "Velum está abierto. Ciérralo y pulsa el botón otra vez." },
+    { "Подготовка файлов…",
+      "Preparing the files…",
+      "Dateien werden vorbereitet…",
+      "Preparando los archivos…" },
+    { "Установка. Обычно это занимает около минуты…",
+      "Installing. It usually takes about a minute…",
+      "Wird installiert. Das dauert meist etwa eine Minute…",
+      "Instalando. Suele tardar alrededor de un minuto…" },
+    { "Не удалось установить Velum. Код ошибки: ",
+      "Velum could not be installed. Error code: ",
+      "Velum konnte nicht installiert werden. Fehlercode: ",
+      "No se pudo instalar Velum. Código de error: " },
+    { "Velum не найден после установки.",
+      "Velum was not found after the installation.",
+      "Velum wurde nach der Installation nicht gefunden.",
+      "No se encontró Velum tras la instalación." },
+    { "Velum установлен, но не открылся сам. Откройте его ярлыком на рабочем столе.",
+      "Velum is installed but did not open. Open it with the shortcut on the desktop.",
+      "Velum ist installiert, wurde aber nicht geöffnet. Öffnen Sie es über die Verknüpfung auf dem Desktop.",
+      "Velum está instalado, pero no se abrió. Ábrelo con el acceso directo del escritorio." },
+    { "Не удалось установить Velum: ",
+      "Velum could not be installed: ",
+      "Velum konnte nicht installiert werden: ",
+      "No se pudo instalar Velum: " },
+  };
+  static readonly int Language = Math.Max(0, Array.IndexOf(new[] { "ru", "en", "de", "es" }, Name()));
+  public static bool Russian { get { return Language == 0; } }
+
+  static string Name() {
+    string name = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+    return name == "ru" || name == "de" || name == "es" ? name : "en";
+  }
+  public static string In(string russian) {
+    for (int i = 0; i < All.GetLength(0); ++i) if (All[i, 0] == russian) return All[i, Language];
+    return russian;
+  }
+}
+
 // Windows draws the text of a disabled button black, unreadable on this page.
 sealed class RoundButton : Button {
   protected override void OnPaint(PaintEventArgs e) {
@@ -91,7 +164,7 @@ sealed class SetupWindow : Form {
     AutoScaleDimensions = new SizeF(96, 96);
     AutoScaleMode = AutoScaleMode.Dpi;
     Font = new Font("Segoe UI", 10);
-    Text = "Установка Velum";
+    Text = Words.In("Установка Velum");
     using (var icon = Program.Resource("velum.ico")) Icon = new Icon(icon);
     BackColor = Night;
     ForeColor = Light;
@@ -103,7 +176,7 @@ sealed class SetupWindow : Form {
     var logo = new PictureBox { Bounds = new Rectangle(28, 24, 56, 56), SizeMode = PictureBoxSizeMode.Zoom,
                                 Image = Image.FromStream(Program.Resource("velum.png")) };
     var title = new Label { Bounds = new Rectangle(100, 20, 490, 38), Font = new Font("Segoe UI Semibold", 18), Text = "Velum" };
-    var about = new Label { Bounds = new Rectangle(102, 58, 490, 24), ForeColor = Dim, Text = "Прочитайте условия использования, чтобы продолжить" };
+    var about = new Label { Bounds = new Rectangle(102, 58, 490, 24), ForeColor = Dim, Text = Words.In("Прочитайте условия использования, чтобы продолжить") };
 
     var frame = new Panel { Bounds = new Rectangle(28, 100, 564, 370), BackColor = Panel, Padding = new Padding(14, 12, 4, 12) };
     terms.Dock = DockStyle.Fill;
@@ -112,26 +185,26 @@ sealed class SetupWindow : Form {
     terms.ForeColor = Light;
     terms.ReadOnly = true;
     terms.DetectUrls = false;
-    terms.Text = Program.Text("terms.txt").Replace("\r\n", "\n");
-    terms.AccessibleName = "Условия использования";
+    terms.Text = Program.Text(Words.Russian ? "terms.txt" : "terms.en.txt").Replace("\r\n", "\n");
+    terms.AccessibleName = Words.In("Условия использования");
     terms.HandleCreated += delegate { SetWindowTheme(terms.Handle, "DarkMode_Explorer", null); };
     frame.Controls.Add(terms);
 
     // Never ticked beforehand: this is the consent itself.
     accept.Bounds = new Rectangle(30, 484, 562, 28);
-    accept.Text = "Я принимаю условия использования и лицензию голоса";
+    accept.Text = Words.In("Я принимаю условия использования и лицензию голоса");
     accept.CheckedChanged += delegate { Refresh(accept.Checked); };
     status.Bounds = new Rectangle(28, 516, 564, 44);
     status.ForeColor = Dim;
     status.AutoEllipsis = true;
-    status.Text = "После первого запуска Velum загрузит голос для чтения вслух, около 400 МБ. Права администратора не нужны.";
+    status.Text = Words.In("После первого запуска Velum загрузит голос для чтения вслух, около 400 МБ. Права администратора не нужны.");
     progress.Bounds = new Rectangle(28, 566, 564, 4);
     progress.BackColor = Panel;
     progress.ForeColor = Blue;
     progress.Visible = false;
 
     install.Bounds = new Rectangle(312, 584, 280, 40);
-    install.Text = "Согласиться и установить";
+    install.Text = Words.In("Согласиться и установить");
     install.Click += delegate { Start(); };
     Refresh(false);
 
@@ -179,18 +252,18 @@ sealed class SetupWindow : Form {
   void Start() {
     if (!accept.Checked || working) return;
     if (!Environment.Is64BitOperatingSystem || Environment.OSVersion.Version.Major < 10) {
-      Fail("Для Velum нужна 64-разрядная Windows 10 или 11.");
+      Fail(Words.In("Для Velum нужна 64-разрядная Windows 10 или 11."));
       return;
     }
     if (Running()) {
-      Fail("Velum сейчас открыт. Закройте его и нажмите кнопку ещё раз.");
+      Fail(Words.In("Velum сейчас открыт. Закройте его и нажмите кнопку ещё раз."));
       return;
     }
     working = true;
     accept.AutoCheck = false;
     Refresh(false);
     status.ForeColor = Dim;
-    status.Text = "Подготовка файлов…";
+    status.Text = Words.In("Подготовка файлов…");
     progress.Value = 0;
     progress.Visible = true;
     new Thread(Install) { IsBackground = false }.Start();
@@ -224,26 +297,26 @@ sealed class SetupWindow : Form {
         }
       }
       Invoke((Action)delegate {
-        status.Text = "Установка. Обычно это занимает около минуты…";
+        status.Text = Words.In("Установка. Обычно это занимает около минуты…");
         progress.Value = -1;
       });
       var start = new ProcessStartInfo(file, "--do-not-launch-chrome") { UseShellExecute = false, WorkingDirectory = folder };
       using (var process = Process.Start(start)) {
         process.WaitForExit();
-        if (process.ExitCode != 0) problem = "Не удалось установить Velum. Код ошибки: " + process.ExitCode + ".";
+        if (process.ExitCode != 0) problem = Words.In("Не удалось установить Velum. Код ошибки: ") + process.ExitCode + ".";
       }
       string browser = Path.Combine(Folder, "chrome.exe");
-      if (problem == null && !File.Exists(browser)) problem = "Velum не найден после установки.";
+      if (problem == null && !File.Exists(browser)) problem = Words.In("Velum не найден после установки.");
       if (problem == null) {
         using (var key = Registry.CurrentUser.CreateSubKey(Key)) key.SetValue(Value, Program.Text("terms.version").Trim());
         try {
           Process.Start(new ProcessStartInfo(browser) { UseShellExecute = false, WorkingDirectory = Folder });
         } catch (Exception) {
-          problem = "Velum установлен, но не открылся сам. Откройте его ярлыком на рабочем столе.";
+          problem = Words.In("Velum установлен, но не открылся сам. Откройте его ярлыком на рабочем столе.");
         }
       }
     } catch (Exception error) {
-      problem = "Не удалось установить Velum: " + error.Message;
+      problem = Words.In("Не удалось установить Velum: ") + error.Message;
     }
     try { Directory.Delete(folder, true); } catch (Exception) { }  // Windows cleans the folder up later.
     Invoke((Action)delegate {

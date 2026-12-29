@@ -26,6 +26,10 @@ namespace vela {
 // Profile preference: the key of the passwords, encrypted by Windows.
 inline constexpr char kPasswordKeyPref[] = "vela.sync.password_key";
 
+// Profile preference: what the menu says about the sync: "" (off), "ok",
+// "running" or "error". See velaPrivate.setSyncState.
+inline constexpr char kSyncStatePref[] = "vela.sync.state";
+
 // Lets the sync, which is written in JavaScript, carry passwords it cannot
 // read. A record is {id, tag, time, sealed}: `id` names the login and is the same on
 // every device, `tag` changes with the contents, `time` is when

@@ -38,7 +38,7 @@ function copy(from, to) {
 // VELA_FULL=1 loads the repository folder itself.
 function stage(dir, extra) {
   if (process.env.VELA_FULL) return EXTENSION;
-  const own = ['manifest.json', '_locales', 'background', 'shared', 'speech', 'translate', 'qr', 'images', 'icons'];
+  const own = ['manifest.json', 'background', 'shared', 'speech', 'translate', 'qr', 'images', 'icons'];
   rmSync(dir, {recursive: true, force: true, maxRetries: 5});
   mkdirSync(dir, {recursive: true});
   for (const name of own) copy(path.join(EXTENSION, name), path.join(dir, name));

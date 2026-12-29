@@ -292,7 +292,15 @@ diff --git a/chrome/browser/ui/views/omnibox/BUILD.gn b/chrome/browser/ui/views/
 diff --git a/chrome/browser/ui/views/omnibox/omnibox_placeholder_util.cc b/chrome/browser/ui/views/omnibox/omnibox_placeholder_util.cc
 --- a/chrome/browser/ui/views/omnibox/omnibox_placeholder_util.cc
 +++ b/chrome/browser/ui/views/omnibox/omnibox_placeholder_util.cc
-@@ -76,15 +76,9 @@
+@@ -23,6 +23,7 @@
+ #include "components/search_engines/template_url.h"
+ #include "components/search_engines/template_url_service.h"
+ #include "ui/base/l10n/l10n_util.h"
++#include "vela/text/text.h"
+ 
+ namespace omnibox {
+ 
+@@ -76,15 +77,9 @@
    } else if (ShouldInstallContextualTasksPlaceholderText(controller)) {
      // For Contextual Tasks page, use the page title as placeholder text.
      out_placeholder_text = client->GetTitle();
@@ -307,11 +315,11 @@ diff --git a/chrome/browser/ui/views/omnibox/omnibox_placeholder_util.cc b/chrom
 -        default_provider->short_name());
 +  } else {
 +    // Vela: no name of a search engine.
-+    out_placeholder_text = u"Введите запрос или адрес";
++    out_placeholder_text = vela::Text(u"Введите запрос или адрес");
    }
  }
  
-@@ -112,15 +106,14 @@
+@@ -112,15 +107,14 @@
    }
  
    // If the omnibox is blurred, only show the DSE placeholder if there is no

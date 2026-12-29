@@ -39,7 +39,7 @@
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(STYLE);
     root.adoptedStyleSheets = [sheet];
-    layer = root.appendChild(element('div', {className: 'layer', lang: 'ru', popover: 'manual'}));
+    layer = root.appendChild(element('div', {className: 'layer', lang: $t.language, popover: 'manual'}));
     layer.addEventListener('keydown', event => {
       if (event.key === 'Escape') close();
       event.stopPropagation();
@@ -96,7 +96,7 @@
     if (card?.item === item) return;
     card?.node.remove();
     const {text, link} = item.code;
-    const node = element('div', {className: 'card', role: 'dialog', ariaLabel: 'Содержимое QR-кода'});
+    const node = element('div', {className: 'card', role: 'dialog', ariaLabel: $t('Содержимое QR-кода')});
     // The real host in ASCII: look-alike letters and user@host tricks show up.
     if (link) node.append(element('div', {className: 'host', textContent: new URL(link).host}));
     node.append(element('div', {className: 'text', textContent: link ?? text, tabIndex: 0}));
@@ -109,12 +109,12 @@
       });
     };
     if (link) {
-      button('Открыть в новой вкладке', () =>
+      button($t('Открыть в новой вкладке'), () =>
         chrome.runtime.sendMessage({target: 'qr', type: 'open', url: link}), 'main');
     }
-    button(link ? 'Копировать адрес' : 'Копировать', async control => {
+    button(link ? $t('Копировать адрес') : $t('Копировать'), async control => {
       await write(link ?? text);
-      control.textContent = 'Скопировано';
+      control.textContent = $t('Скопировано');
     });
     layer.append(node);
     card = {item, node};
@@ -170,7 +170,7 @@
       source = target;
       items = codes.map(code => {
         const mark = layer.appendChild(element('button', {type: 'button', className: 'mark', textContent: 'QR',
-          title: 'Содержимое QR-кода', ariaLabel: 'Показать содержимое QR-кода'}));
+          title: $t('Содержимое QR-кода'), ariaLabel: $t('Показать содержимое QR-кода')}));
         const item = {code, mark};
         mark.addEventListener('focus', () => showCard(item));
         mark.addEventListener('pointerenter', () => showCard(item));
@@ -205,7 +205,7 @@
       }
       close();
       open();
-      layer.append(element('div', {className: 'toast', role: 'status', textContent: 'QR-коды на экране не найдены'}));
+      layer.append(element('div', {className: 'toast', role: 'status', textContent: $t('QR-коды на экране не найдены')}));
       setTimeout(close, 2500);
     },
   };

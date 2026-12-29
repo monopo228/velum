@@ -1,5 +1,6 @@
 // Plays neural speech. Lives only while it is needed: after a few idle minutes
 // it closes itself, which also frees the model memory.
+import '../shared/t.js';
 const IDLE_MS = 3 * 60 * 1000;
 const IDLE_WITHOUT_MODEL_MS = 20 * 1000;  // Opened only to read the clipboard.
 const CACHE_LIMIT = 8;
@@ -17,7 +18,7 @@ function touch() {
 
 function synthesize(request) {
   if (!worker) {
-    worker = new Worker('neural/worker.js', {type: 'module'});
+    worker = new Worker('neural/worker.js', {type: 'module', name: $t.language});
     touch();
     worker.onmessage = ({data}) => {
       const {resolve, reject} = waiting.get(data.id);
@@ -26,7 +27,7 @@ function synthesize(request) {
       else resolve(data);
     };
     worker.onerror = event => {
-      for (const {reject} of waiting.values()) reject(new Error(event.message || 'Сбой нейросетевого голоса'));
+      for (const {reject} of waiting.values()) reject(new Error(event.message || $t('Сбой нейросетевого голоса')));
       waiting.clear();
       worker = undefined;
     };
@@ -83,7 +84,7 @@ const handlers = {
     const over = new Promise((resolve, reject) => {
       finish = resolve;
       audio.onended = resolve;
-      audio.onerror = () => reject(new Error('Не удалось воспроизвести звук'));
+      audio.onerror = () => reject(new Error($t('Не удалось воспроизвести звук')));
     });
     if (seconds > 0) {
       audio.src = url;

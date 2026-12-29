@@ -5,7 +5,7 @@
 
   const call = async (target, type, payload) => {
     const reply = await chrome.runtime.sendMessage({target, type, ...payload});
-    if (!reply?.ok) throw new Error(reply?.error ?? 'Нет ответа');
+    if (!reply?.ok) throw new Error(reply?.error ?? $t('Нет ответа'));
     return reply.result;
   };
 
@@ -48,7 +48,7 @@
     root.adoptedStyleSheets = [sheet];
 
     const from = element('span', {className: 'from'});
-    const target = element('select', {title: 'Язык перевода', ariaLabel: 'Язык перевода'});
+    const target = element('select', {title: $t('Язык перевода'), ariaLabel: $t('Язык перевода')});
     const result = element('div', {className: 'text result', tabIndex: 0, role: 'status'});
     const source = element('div', {className: 'text', textContent: text});
     const button = (label, action) => {
@@ -57,28 +57,28 @@
       return node;
     };
     const shut = button('✕', () => close(back));
-    shut.ariaLabel = shut.title = 'Закрыть';
+    shut.ariaLabel = shut.title = $t('Закрыть');
     let current;
-    const copy = button('Копировать', async node => {
+    const copy = button($t('Копировать'), async node => {
       await write(current.text);
-      node.textContent = 'Скопировано';
-      setTimeout(() => { node.textContent = 'Копировать'; }, 1500);
+      node.textContent = $t('Скопировано');
+      setTimeout(() => { node.textContent = $t('Копировать'); }, 1500);
     });
-    const speak = button('Слушать перевод', () => say(current.text, current.to));
-    const speakSource = button('Слушать оригинал', () => say(text, current?.from));
+    const speak = button($t('Слушать перевод'), () => say(current.text, current.to));
+    const speakSource = button($t('Слушать оригинал'), () => say(text, current?.from));
     const say = (words, lang) => call('speech', 'speakText',
         {text: words, lang: lang === 'auto' ? undefined : lang}).catch(show);
     const show = error => {
       result.className = 'text result error';
       result.textContent = error.message;
     };
-    const panel = element('div', {className: isWindow ? 'panel window' : 'panel', role: 'dialog', ariaLabel: 'Перевод'},
+    const panel = element('div', {className: isWindow ? 'panel window' : 'panel', role: 'dialog', ariaLabel: $t('Перевод')},
         element('div', {className: 'row'}, from, target, element('span', {className: 'grow'}), shut),
         result,
-        element('details', {open: text.length < 160}, element('summary', {textContent: 'Исходный текст'}), source),
+        element('details', {open: text.length < 160}, element('summary', {textContent: $t('Исходный текст')}), source),
         element('div', {className: 'row'}, copy, speak, speakSource, element('span', {className: 'grow'}),
-            button('Настройки', () => call('translate', 'openSettings').catch(show))));
-    panel.lang = 'ru';
+            button($t('Настройки'), () => call('translate', 'openSettings').catch(show))));
+    panel.lang = $t.language;
     panel.addEventListener('keydown', event => {
       if (event.key === 'Escape') close(back);
       event.stopPropagation();
@@ -97,7 +97,7 @@
     const run = async lang => {
       const mine = ++request;
       result.className = 'text result busy';
-      result.textContent = 'Перевод…';
+      result.textContent = $t('Перевод…');
       copy.disabled = speak.disabled = true;
       try {
         const answer = await call('translate', 'translate', {text, to: lang});

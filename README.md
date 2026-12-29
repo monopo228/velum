@@ -3,6 +3,8 @@
 <p align="center">Браузер для Windows на основе Chromium: аналог Яндекс Браузера без сбора данных, рекламы и навязанных сервисов.<br>Открытый исходный код.</p>
 <p align="center"><a href="https://github.com/monopo228/velum/releases/latest"><b>Скачать Velum для Windows</b></a></p>
 
+*A browser for Windows based on Chromium: translation, reading aloud, video downloads, documents, ad blocking and encrypted sync, without data collection. The interface is in English, German, Spanish and Russian.*
+
 ![Табло Velum](docs/start.png)
 
 > **Ранняя версия.** Velum — небольшой любительский проект, ошибки возможны: [сообщите о них](https://github.com/monopo228/velum/issues).
@@ -13,6 +15,7 @@
 - Нажатие по открытой вкладке прокручивает страницу наверх, второе возвращает обратно.
 - Нажатие по имени сайта в адресной строке открывает его главную страницу.
 - Кнопка быстрого доступа: Google, ChatGPT, Claude, Gemini или любой сайт.
+- Интерфейс на русском, английском, немецком и испанском. Язык берётся из Windows, его можно сменить в настройках.
 
 **Перевод и чтение**
 - Перевод выделенного текста прямо в меню правой кнопки, слова по Shift, страницы целиком, субтитров и текста на картинках.

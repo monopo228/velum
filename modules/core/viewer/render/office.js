@@ -1,5 +1,6 @@
 // DOCX through docx-preview and PPTX through pptx-renderer. Both libraries
 // build DOM nodes; their output is still treated as untrusted and cleaned.
+import '../../shared/t.js';
 import {el, linkTo, classicScript, cssZoom, breathe} from './common.js';
 
 const BANNED = 'script,iframe,frame,object,embed,link,meta,base,form,noscript,template';
@@ -62,7 +63,7 @@ export async function pptx(zip, host) {
   v.load(buildPresentation(files));
   const pages = [], handles = [], w = v.slideWidth, h = v.slideHeight;
   for (let i = 0; i < v.slideCount; i++) {
-    const s = el('article', {class: 'slide', 'aria-label': `Слайд ${i + 1}`});
+    const s = el('article', {class: 'slide', 'aria-label': $t`Слайд ${i + 1}`});
     s.style.width = `${w}px`; s.style.height = `${h}px`;
     const inner = el('section');
     inner.style.cssText = 'width:100%;height:100%';
@@ -71,7 +72,7 @@ export async function pptx(zip, host) {
       const handle = v.renderSlideToContainer(i, inner, 1);
       if (handle) { handles.push(handle); await Promise.race([handle.ready, new Promise(r => setTimeout(r, 3000))]); }
       clean(inner);
-    } catch { inner.textContent = 'Этот слайд не удалось показать'; }
+    } catch { inner.textContent = $t('Этот слайд не удалось показать'); }
     await breathe();
   }
   return {pages, outline: pages.map((p, i) => ({level: 1, title: `${i + 1}. ${p.innerText.trim().split('\n')[0].slice(0, 80)}`, go: () => p.scrollIntoView()})),

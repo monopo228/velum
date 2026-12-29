@@ -223,6 +223,13 @@
         "returns_async": {"name": "callback", "optional": true, "parameters": []}
       },
       {
+        "name": "setSyncState",
+        "type": "function",
+        "description": "What the menu of the browser says about the sync: empty (off), ok, running or error.",
+        "parameters": [{"name": "state", "type": "string"}],
+        "returns_async": {"name": "callback", "optional": true, "parameters": []}
+      },
+      {
         "name": "setPasswordKey",
         "type": "function",
         "description": "Key for the passwords in the sync: 32 bytes in base64, or empty to forget it. There is no way to get it back.",

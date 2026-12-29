@@ -1,5 +1,6 @@
 // New tab page. Paints from the snapshot first, then from the store. Heavy
 // parts (design engine, editor, settings) are imported when they are needed.
+import '../shared/t.js';
 import * as store from './store.js';
 import {assetUrl, collectGarbage, getAsset} from './assets.js';
 import {createTile, el, viewOf} from './tile.js';
@@ -82,7 +83,7 @@ function tick() {
   clearTimeout(clockTimer);
   if (!settings.clock) return;
   const now = new Date();
-  $('clock').textContent = now.toLocaleTimeString('ru', {hour: '2-digit', minute: '2-digit'});
+  $('clock').textContent = now.toLocaleTimeString($t.language, {hour: '2-digit', minute: '2-digit'});
   clockTimer = setTimeout(tick, 60000 - now % 60000);
 }
 
@@ -110,7 +111,7 @@ function fill(container, views, source, extra) {
 }
 
 const addCell = parent => el('div', {class: 'cell fixed', role: 'listitem'},
-    el('button', {type: 'button', class: 'tile add', 'aria-label': 'Добавить сайт', title: 'Добавить сайт', onclick: () => addSite(parent)},
+    el('button', {type: 'button', class: 'tile add', 'aria-label': $t('Добавить сайт'), title: $t('Добавить сайт'), onclick: () => addSite(parent)},
        el('span', {class: 'box'}, el('span', {class: 'plus', 'aria-hidden': 'true'}))));
 const rootAdd = addCell(null);
 // The button must not start a row of its own below the visible ones.
@@ -128,7 +129,7 @@ function render() {
   if (!openFolder) return;
   const folder = items[openFolder.id];
   if (!folder || folder.deleted) return openFolder.close();
-  openFolder.heading.textContent = folder.custom.name || 'Папка';
+  openFolder.heading.textContent = folder.custom.name || $t('Папка');
   fill(openFolder.grid, store.children(shown, folder.id).map(item => viewOf(shown, item, pending.has(item.id))), assetUrl, openFolder.add);
 }
 
@@ -293,7 +294,7 @@ async function removeItem(id) {
   const {name} = viewOf(items, items[id]);
   const folder = items[id].type === 'folder';
   const removed = await store.remove(id);
-  toast(folder ? `Папка «${name}» удалена` : `Плитка «${name}» удалена`, 'Вернуть', () => store.undo(removed));
+  toast(folder ? $t`Папка «${name}» удалена` : $t`Плитка «${name}» удалена`, $t('Вернуть'), () => store.undo(removed));
 }
 
 const edit = async id => (await import('./editor.js')).open(items[id], () => {
@@ -303,21 +304,21 @@ const showSettings = async () => (await import('./settings-panel.js')).open(sett
 
 async function combine(dragged, target) {
   const existing = items[target].type === 'folder';
-  await store.combine(dragged, target, 'Папка');
-  announce(existing ? 'Сайт добавлен в папку' : 'Создана папка');
+  await store.combine(dragged, target, $t('Папка'));
+  announce(existing ? $t('Сайт добавлен в папку') : $t('Создана папка'));
 }
 
 async function showFolder(id) {
   const [{openDialog}, {enableDrag}] = await Promise.all([import('./ui.js'), import('./dnd.js')]);
   if (openFolder) return;
-  const ui = openDialog(items[id].custom.name || 'Папка', {className: 'folder-view', onClose: () => {
+  const ui = openDialog(items[id].custom.name || $t('Папка'), {className: 'folder-view', onClose: () => {
     openFolder = null;
     grid.querySelector(`[data-id="${id}"]`)?.focus();
   }});
   const inner = el('div', {class: 'grid', role: 'list'});
   ui.body.dataset.scroll = '';
   ui.body.append(inner);
-  const rename = el('button', {type: 'button', class: 'round', 'aria-label': 'Название и цвет папки', title: 'Название и цвет папки', onclick: () => edit(id)}, '✎');
+  const rename = el('button', {type: 'button', class: 'round', 'aria-label': $t('Название и цвет папки'), title: $t('Название и цвет папки'), onclick: () => edit(id)}, '✎');
   ui.heading.after(rename);
   openFolder = {id, grid: inner, heading: ui.heading, close: ui.close, add: addCell(id)};
   bindGrid(inner);
@@ -343,20 +344,20 @@ async function menuFor(id, x, y, tile) {
   const inside = store.parentOf(items, item);
   const folders = store.children(items).filter(each => each.type === 'folder' && each.id !== inside);
   showMenu([
-    ...(folder ? [{label: 'Открыть', key: 'Enter', action: () => showFolder(id)}] : [
-      {label: 'Открыть в новой вкладке', action: () => chrome.tabs.create({url: item.url, active: false})},
-      {label: 'Открыть в новом окне', action: () => chrome.windows.create({url: item.url})},
-      {label: 'Открыть в режиме инкогнито', action: () => chrome.windows.create({url: item.url, incognito: true})},
-      {label: 'Копировать адрес', action: () => navigator.clipboard.writeText(item.url)},
+    ...(folder ? [{label: $t('Открыть'), key: 'Enter', action: () => showFolder(id)}] : [
+      {label: $t('Открыть в новой вкладке'), action: () => chrome.tabs.create({url: item.url, active: false})},
+      {label: $t('Открыть в новом окне'), action: () => chrome.windows.create({url: item.url})},
+      {label: $t('Открыть в режиме инкогнито'), action: () => chrome.windows.create({url: item.url, incognito: true})},
+      {label: $t('Копировать адрес'), action: () => navigator.clipboard.writeText(item.url)},
     ]), null,
-    {label: folder ? 'Название и цвет…' : 'Оформление…', key: 'F2', action: () => edit(id)},
-    {label: item.pinned ? 'Открепить' : 'Закрепить', key: 'P', action: () => store.setPinned(id, !item.pinned)},
-    ...(folder ? [{label: 'Разобрать папку', action: () => store.ungroup(id)}] : [
-      ...(inside ? [{label: 'Вынести из папки', action: () => store.move(id, null, Infinity)}]
-          : [{label: 'Новая папка с этим сайтом', action: () => store.wrap(id, 'Папка')}]),
-      ...folders.slice(0, 8).map(each => ({label: `В папку «${each.custom.name || 'Папка'}»`, action: () => store.combine(id, each.id)})),
+    {label: folder ? $t('Название и цвет…') : $t('Оформление…'), key: 'F2', action: () => edit(id)},
+    {label: item.pinned ? $t('Открепить') : $t('Закрепить'), key: 'P', action: () => store.setPinned(id, !item.pinned)},
+    ...(folder ? [{label: $t('Разобрать папку'), action: () => store.ungroup(id)}] : [
+      ...(inside ? [{label: $t('Вынести из папки'), action: () => store.move(id, null, Infinity)}]
+          : [{label: $t('Новая папка с этим сайтом'), action: () => store.wrap(id, $t('Папка'))}]),
+      ...folders.slice(0, 8).map(each => ({label: $t`В папку «${each.custom.name || $t('Папка')}»`, action: () => store.combine(id, each.id)})),
     ]), null,
-    {label: 'Удалить', key: 'Del', danger: true, action: () => removeItem(id)},
+    {label: $t('Удалить'), key: 'Del', danger: true, action: () => removeItem(id)},
   ], x, y, tile);
 }
 
@@ -408,7 +409,7 @@ async function moveByKey(container, id, index) {
   await store.move(id, container === grid ? null : openFolder.id, Math.max(0, index));
   await refresh();
   container.querySelector(`[data-id="${id}"]`)?.focus();
-  announce(`Место ${[...container.querySelectorAll('.tile')].findIndex(tile => tile.dataset.id === id) + 1}`);
+  announce($t`Место ${[...container.querySelectorAll('.tile')].findIndex(tile => tile.dataset.id === id) + 1}`);
 }
 
 bindGrid(grid);
@@ -428,9 +429,9 @@ addEventListener('contextmenu', async event => {
   event.preventDefault();
   const {showMenu} = await import('./ui.js');
   showMenu([
-    {label: 'Добавить сайт…', action: () => addSite()},
-    {label: 'Создать папку', action: () => store.add({type: 'folder', name: 'Папка'})},
-    {label: 'Настройки новой вкладки…', action: showSettings},
+    {label: $t('Добавить сайт…'), action: () => addSite()},
+    {label: $t('Создать папку'), action: () => store.add({type: 'folder', name: $t('Папка')})},
+    {label: $t('Настройки новой вкладки…'), action: showSettings},
   ], event.clientX, event.clientY);
 });
 // A link dropped on the page becomes a tile.

@@ -1,3 +1,4 @@
+import '../shared/t.js';
 import * as settings from '../shared/settings.js';
 import {DEFAULTS} from './defaults.js';
 

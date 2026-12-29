@@ -1,4 +1,5 @@
 // Icons for the quick access button: 64x64 PNG in base64.
+import '../shared/t.js';
 const SIDE = 64;
 
 async function toPng(source) {
@@ -58,5 +59,5 @@ export async function fromSite(address) {
       return await toPng(await decode(await (await get(url)).blob()));
     } catch {}
   }
-  throw new Error('Сайт не отдал значок');
+  throw new Error($t('Сайт не отдал значок'));
 }

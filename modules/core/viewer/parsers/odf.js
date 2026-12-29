@@ -1,4 +1,5 @@
 // OpenDocument text and presentation -> flow / slide models.
+import '../../shared/t.js';
 import {parseXml, kid, kids, walk, textOf} from '../lib/xml.js';
 import {number} from './doc.js';
 import {same} from './rtf.js';
@@ -11,10 +12,10 @@ const MIME = {png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'ima
 export function parseOdf(files, slides) {
   const xml = n => files.has(n) ? kids(parseXml(files.get(n)))[0] : undefined;
   if (files.has('META-INF/manifest.xml') && [...walk(xml('META-INF/manifest.xml'), 'manifest:encryption-data')].length) {
-    throw new Error('Документ защищён паролем. Просмотр зашифрованных файлов OpenDocument не поддерживается');
+    throw new Error($t('Документ защищён паролем. Просмотр зашифрованных файлов OpenDocument не поддерживается'));
   }
   const content = xml('content.xml'), styleDoc = xml('styles.xml');
-  if (!content) throw new Error('Документ повреждён: нет content.xml');
+  if (!content) throw new Error($t('Документ повреждён: нет content.xml'));
   const images = [], imageIds = new Map();
   const image = href => {
     const path = href?.replace(/^\.\//, ''), mime = MIME[/\.(\w+)$/.exec(path ?? '')?.[1]?.toLowerCase()];
@@ -104,9 +105,9 @@ export function parseOdf(files, slides) {
     const img = kid(f, 'draw:image'), box = kid(f, 'draw:text-box');
     if (img) {
       const i = kids(f, 'draw:image').map(x => image(x.a['xlink:href'])).find(x => x !== undefined);
-      out.push(i === undefined ? {t: '[изображение не поддерживается]', c: '#888', sz: 9} : {img: i, w: len(f.a['svg:width']), h: len(f.a['svg:height'])});
+      out.push(i === undefined ? {t: $t('[изображение не поддерживается]'), c: '#888', sz: 9} : {img: i, w: len(f.a['svg:width']), h: len(f.a['svg:height'])});
     } else if (box) ctx.after?.push(...blocksOf(box, ctx));
-    else if (kid(f, 'draw:object')) out.push({t: '[встроенный объект не поддерживается]', c: '#888', sz: 9});
+    else if (kid(f, 'draw:object')) out.push({t: $t('[встроенный объект не поддерживается]'), c: '#888', sz: 9});
   };
 
   const paragraph = (n, ctx) => {
@@ -207,7 +208,7 @@ export function parseOdf(files, slides) {
     const blocks = blocksOf(kid(body, 'office:text'), ctx);
     while (blocks[0]?.pb) blocks.shift();
     if (notes.length) {
-      blocks.push({r: [{t: 'Сноски', b: 1, sz: 10, c: '#666'}], style: {mt: 18}});
+      blocks.push({r: [{t: $t('Сноски'), b: 1, sz: 10, c: '#666'}], style: {mt: 18}});
       for (const n of notes.slice()) { const b = blocksOf(kid(n, 'text:note-body'), ctx); if (b[0]) b[0].label = textOf(kid(n, 'text:note-citation')); blocks.push(...b); }
     }
     return {page: {w: len(l['fo:page-width']) ?? 595, h: len(l['fo:page-height']) ?? 842, mt: len(l['fo:margin-top']) ?? 57, mr: len(l['fo:margin-right']) ?? 57,

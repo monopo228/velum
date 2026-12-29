@@ -80,12 +80,12 @@
 
   async function start(url) {
     const image = find(url);
-    if (!image) throw new Error('Картинка не найдена на странице');
+    if (!image) throw new Error($t('Картинка не найдена на странице'));
     const {parts, label, button, remove, bar} = overlay(image);
-    label.textContent = 'Распознаю текст…';
+    label.textContent = $t('Распознаю текст…');
     const reply = await chrome.runtime.sendMessage({target: 'translate', type: 'picture', pixels: pixels(image), url});
     if (!reply?.ok || !reply.result.parts.length) {
-      label.textContent = reply?.ok ? 'Текст на картинке не найден' : reply?.error ?? 'Не удалось прочитать картинку';
+      label.textContent = reply?.ok ? $t('Текст на картинке не найден') : reply?.error ?? $t('Не удалось прочитать картинку');
       setTimeout(remove, 3500);
       return;
     }
@@ -105,13 +105,13 @@
       do node.style.fontSize = `${size}px`; while (!fits() && (size *= 0.93) > 7);
       node.style.fontSize = `${size / box.width * 100}cqw`;
     }
-    label.textContent = 'Картинка переведена';
-    button('Оригинал', node => {
+    label.textContent = $t('Картинка переведена');
+    button($t('Оригинал'), node => {
       parts.hidden = !parts.hidden;
       parts.style.display = parts.hidden ? 'none' : '';
-      node.textContent = parts.hidden ? 'Перевод' : 'Оригинал';
+      node.textContent = parts.hidden ? $t('Перевод') : $t('Оригинал');
     });
-    button('✕', remove).setAttribute('aria-label', 'Убрать перевод');
+    button('✕', remove).setAttribute('aria-label', $t('Убрать перевод'));
     bar.style.opacity = '.92';
   }
   globalThis.velaPicture = {start: url => start(url).catch(error => console.warn('[vela] picture', error))};

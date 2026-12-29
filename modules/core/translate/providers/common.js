@@ -1,3 +1,4 @@
+import '../../shared/t.js';
 export class ProviderError extends Error {
   // retryAfter: seconds the provider should be left alone.
   constructor(message, {retryAfter = 0} = {}) {
@@ -12,17 +13,17 @@ export async function request(url, {signal, ...init} = {}) {
     response = await fetch(url, {credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', ...init, signal});
   } catch (error) {
     if (signal?.aborted) throw signal.reason;
-    throw new ProviderError('Нет связи с сервисом перевода');
+    throw new ProviderError($t('Нет связи с сервисом перевода'));
   }
   if (response.ok) return response;
   const {status} = response;
   if (status === 429 || status === 503) {
-    throw new ProviderError('Сервис перевода временно ограничил запросы',
+    throw new ProviderError($t('Сервис перевода временно ограничил запросы'),
         {retryAfter: Number(response.headers.get('retry-after')) || 60});
   }
-  if (status === 456) throw new ProviderError('Квота ключа исчерпана', {retryAfter: 3600});
-  if (status === 401 || status === 403) throw new ProviderError('Сервис не принял ключ или запретил доступ');
-  throw new ProviderError(`Сервис перевода ответил ошибкой ${status}`);
+  if (status === 456) throw new ProviderError($t('Квота ключа исчерпана'), {retryAfter: 3600});
+  if (status === 401 || status === 403) throw new ProviderError($t('Сервис не принял ключ или запретил доступ'));
+  throw new ProviderError($t`Сервис перевода ответил ошибкой ${status}`);
 }
 
 export async function json(url, init) {
@@ -32,7 +33,7 @@ export async function json(url, init) {
   } catch {
     if (init?.signal?.aborted) throw init.signal.reason;
     // Usually an HTML page asking to prove that the user is human.
-    throw new ProviderError('Сервис вернул непонятный ответ', {retryAfter: 300});
+    throw new ProviderError($t('Сервис вернул непонятный ответ'), {retryAfter: 300});
   }
 }
 

@@ -1,22 +1,23 @@
 // Translation: requests from the native menu, the panel and the page translator.
+import '../shared/t.js';
 import {handle} from '../shared/messages.js';
 import * as settings from '../shared/settings.js';
 import {DEFAULTS, SECRETS} from './defaults.js';
 import {detect} from '../speech/langdetect.js';
 import {openOffscreen} from '../shared/offscreen.js';
 import {fetchPicture} from '../qr/background.js';
-import {LANGUAGES, family, languageName} from './languages.js';
+import {LANGUAGES, family, languageInText} from './languages.js';
 import {byId} from './providers/index.js';
 import {Service} from './service.js';
 
 const LINE_LENGTH = 120;
 const DEBOUNCE_MS = 80;
 const MENU = [
-  {id: 'vela-translate-selection', title: 'Перевести выделенное', contexts: ['selection']},
-  {id: 'vela-translate-page', title: 'Перевести страницу', contexts: ['page']},
-  {id: 'vela-translate-picture', title: 'Перевести текст на картинке', contexts: ['image']},
-  {id: 'vela-subtitles', title: 'Субтитры с переводом', type: 'checkbox', contexts: ['video']},
-  {id: 'vela-subtitles-youtube', title: 'Субтитры с переводом', type: 'checkbox', contexts: ['page'],
+  {id: 'vela-translate-selection', title: $t('Перевести выделенное'), contexts: ['selection']},
+  {id: 'vela-translate-page', title: $t('Перевести страницу'), contexts: ['page']},
+  {id: 'vela-translate-picture', title: $t('Перевести текст на картинке'), contexts: ['image']},
+  {id: 'vela-subtitles', title: $t('Субтитры с переводом'), type: 'checkbox', contexts: ['video']},
+  {id: 'vela-subtitles-youtube', title: $t('Субтитры с переводом'), type: 'checkbox', contexts: ['page'],
     documentUrlPatterns: ['*://*.youtube.com/watch*', '*://*.youtube.com/shorts/*']},
 ];
 
@@ -50,9 +51,9 @@ export function init() {
     try {
       const result = await quick({text});
       native.setTranslation(requestId, result.text, true,
-        `Перевод: ${languageName(result.from).toLowerCase()} → ${languageName(result.to).toLowerCase()}`);
+        $t`Перевод: ${languageInText(result.from)} → ${languageInText(result.to)}`);
     } catch (error) {
-      if (error.name !== 'AbortError') native.setTranslation(requestId, 'Перевод не получен', false);
+      if (error.name !== 'AbortError') native.setTranslation(requestId, $t('Перевод не получен'), false);
     }
   });
   native?.onPageTranslationRequested.addListener(tabId => {
@@ -97,10 +98,10 @@ export async function quick({text, from, to}) {
 }
 
 export async function openPanel(tabId, {text, to}) {
-  if (!text?.trim()) throw new Error('Нет выделенного текста');
+  if (!text?.trim()) throw new Error($t('Нет выделенного текста'));
   const message = {target: 'translate-ui', type: 'panel', text, to};
   try {
-    await chrome.scripting.executeScript({target: {tabId}, files: ['translate/panel.js']});
+    await chrome.scripting.executeScript({target: {tabId}, files: ['shared/t.js', 'translate/panel.js']});
     await chrome.tabs.sendMessage(tabId, message, {frameId: 0});
   } catch {
     // Built-in pages and the PDF viewer: the same panel in its own window.
@@ -143,7 +144,7 @@ async function showSubtitlesState() {
 async function setSubtitles(on, tabId) {
   await settings.save('translate', {subtitles: on});
   if (!on) return;
-  await chrome.scripting.executeScript({target: {tabId, allFrames: true}, files: ['translate/subtitles.js']});
+  await chrome.scripting.executeScript({target: {tabId, allFrames: true}, files: ['shared/t.js', 'translate/subtitles.js']});
   await chrome.scripting.executeScript({target: {tabId, allFrames: true}, func: () => globalThis.velaSubtitles.start()});
 }
 
@@ -151,7 +152,7 @@ async function setSubtitles(on, tabId) {
 
 async function translatePicture(tabId, {srcUrl, frameId = 0}) {
   const target = {tabId, frameIds: [frameId]};
-  await chrome.scripting.executeScript({target, files: ['images/picture.js']});
+  await chrome.scripting.executeScript({target, files: ['shared/t.js', 'images/picture.js']});
   await chrome.scripting.executeScript({target, func: url => { globalThis.velaPicture.start(url); }, args: [srcUrl]});
 }
 async function picture({pixels, url}) {
@@ -161,7 +162,7 @@ async function picture({pixels, url}) {
   }
   await openOffscreen();
   const reply = await chrome.runtime.sendMessage({target: 'speech-offscreen', type: 'recognize', pixels});
-  if (!reply?.ok) throw new Error(reply?.error ?? 'Распознавание не запустилось');
+  if (!reply?.ok) throw new Error(reply?.error ?? $t('Распознавание не запустилось'));
   const {parts, ...size} = reply.result;
   const {target} = await config();
   const texts = await service.translateBlocks({blocks: parts.map(({text}) => [text]), to: target});
@@ -198,8 +199,8 @@ export async function translatePage(tabId, to, keep = false) {
   const {target, always} = await config();
   const page = await pageLanguage(tabId);
   const source = !page || page === family(target) ? null :
-    {code: page, name: languageName(page).toLowerCase(), always: always.includes(page)};
-  await chrome.scripting.executeScript({target: {tabId, allFrames: true}, files: ['translate/page.js']});
+    {code: page, name: languageInText(page), always: always.includes(page)};
+  await chrome.scripting.executeScript({target: {tabId, allFrames: true}, files: ['shared/t.js', 'translate/page.js']});
   const [{result}] = await chrome.scripting.executeScript({target: {tabId, allFrames: true},
     func: (...values) => globalThis.velaPage.toggle(...values), args: [known(to) ?? target, source, keep]});
   globalThis.chrome.velaPrivate?.setPageTranslated(tabId, result === 'translated');

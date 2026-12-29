@@ -1,4 +1,5 @@
 // Plain text and Markdown.
+import '../../shared/t.js';
 import {el, linkTo, safeHref, cssZoom, breathe} from './common.js';
 
 export async function txt(text, host) {
@@ -22,7 +23,7 @@ export async function md(text, host) {
     // Remote pictures would tell a server that the file was opened.
     const url = safeHref(i.getAttribute('src'));
     if (/^data:image\/(png|jpeg|gif|webp);/i.test(i.getAttribute('src'))) continue;
-    const label = `[изображение: ${i.alt || 'без описания'}]`;
+    const label = $t`[изображение: ${i.alt || $t('без описания')}]`;
     i.replaceWith(url ? linkTo(el('a', {textContent: label}), url) : label);
   }
   for (const h of box.querySelectorAll('h1,h2,h3,h4')) outline.push({title: h.textContent, level: +h.tagName[1], go: () => h.scrollIntoView()});

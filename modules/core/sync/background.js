@@ -15,6 +15,9 @@ async function arrange(state) {
   else if (!await chrome.alarms.get(REGULAR)) await chrome.alarms.create(REGULAR, {periodInMinutes: 15});
 }
 
+// The menu of the browser shows it.
+const tell = state => chrome.velaPrivate?.setSyncState?.(state === 'off' ? '' : state === 'waiting' ? 'running' : state);
+
 export function init() {
   chrome.alarms.onAlarm.addListener(({name}) => { if (name === REGULAR || name === SOON) sync(); });
   chrome.storage.onChanged.addListener((changes, area) => {
@@ -23,7 +26,10 @@ export function init() {
     const now = changes['sync.status']?.newValue?.state;
     if (area !== 'local' || !now) return;
     arrange(now);
+    tell(now);
   });
   for (const event of ['onCreated', 'onRemoved', 'onChanged', 'onMoved']) chrome.bookmarks[event].addListener(soon);
-  chrome.runtime.onStartup.addListener(async () => { await arrange((await status()).state); await soon(); });
+  chrome.runtime.onStartup.addListener(async () => { const {state} = await status(); tell(state); await arrange(state); await soon(); });
+  // An update of the browser has no start of its own for it.
+  chrome.runtime.onInstalled.addListener(async () => tell((await status()).state));
 }

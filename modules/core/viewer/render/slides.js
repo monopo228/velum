@@ -1,4 +1,5 @@
 // Draws the slide model produced by the PPT and ODP parsers. Lengths are points.
+import '../../shared/t.js';
 import {el, imageUrls, cssZoom} from './common.js';
 import {drawBlocks} from './flow.js';
 
@@ -7,7 +8,7 @@ const pt = v => `${Math.round(v * 100) / 100}pt`;
 export function render(model, host) {
   const urls = imageUrls(model.images), stack = el('div', {class: 'stack'});
   const pages = model.slides.map((slide, n) => {
-    const s = el('article', {class: 'slide', 'aria-label': `Слайд ${n + 1}`});
+    const s = el('article', {class: 'slide', 'aria-label': $t`Слайд ${n + 1}`});
     s.style.width = pt(model.w); s.style.height = pt(model.h);
     if (slide.bg?.img !== undefined) { s.style.background = `center / 100% 100% url("${urls[slide.bg.img]}")`; }
     else if (typeof slide.bg === 'string') s.style.background = slide.bg;
@@ -39,7 +40,7 @@ function shape(x, urls) {
   if (x.fill) s.background = x.fill;
   if (x.stroke) s.boxShadow = `inset 0 0 0 ${pt(Math.max(0.5, x.sw ?? 1))} ${x.stroke}`;
   if (x.img !== undefined) e.append(el('img', {src: urls[x.img], alt: ''}));
-  if (x.missing) { s.outline = '1px dashed #999'; e.append(el('small', {}, 'Изображение в формате WMF/EMF не поддерживается')); }
+  if (x.missing) { s.outline = '1px dashed #999'; e.append(el('small', {}, $t('Изображение в формате WMF/EMF не поддерживается'))); }
   if (x.blocks) {
     s.justifyContent = {middle: 'center', bottom: 'flex-end'}[x.valign] ?? 'flex-start';
     if (x.pad) s.padding = x.pad.map(pt).join(' ');
