@@ -34,3 +34,9 @@ test('the terms of use can be read', {skip: !process.env.VELA_BROWSER}, async ()
   const terms = await browser.open(await page.eval(`document.querySelector('a[href*="legal/"]').href`));
   assert.match(await terms.eval('document.body.innerText'), /^УСЛОВИЯ ИСПОЛЬЗОВАНИЯ VELUM/);
 });
+test('before the first look for updates there is no date', {skip: !process.env.VELA_BROWSER}, async () => {
+  const page = await browser.open(url.replace('options/index', 'updates/settings'));
+  const {checked} = await page.eval(`chrome.velaPrivate.getUpdateState()`);
+  const text = await until(() => page.eval(`document.getElementById('status').textContent`), 'the state');
+  if (checked <= 0) assert.equal(text, 'Обновления ещё не проверялись.');
+});

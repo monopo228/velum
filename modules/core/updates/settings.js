@@ -22,7 +22,7 @@ function text(state) {
     case 'installing': return `Устанавливаю ${next}…`;
     case 'ready': return `${next} установлен. Перезапустите браузер, чтобы перейти на него.`;
     case 'failed': return REASONS[state.reason] ?? 'Не удалось обновиться.';
-    default: return state.checked ? `У вас последняя версия. Проверено ${when(state.checked)}.` : 'Обновления ещё не проверялись.';
+    default: return state.checked > 0 ? `У вас последняя версия. Проверено ${when(state.checked)}.` : 'Обновления ещё не проверялись.';
   }
 }
 
