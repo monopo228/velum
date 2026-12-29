@@ -1,0 +1,174 @@
+diff --git a/chrome/browser/resources/settings/languages_page/languages_page.css b/chrome/browser/resources/settings/languages_page/languages_page.css
+--- a/chrome/browser/resources/settings/languages_page/languages_page.css
++++ b/chrome/browser/resources/settings/languages_page/languages_page.css
+@@ -6,9 +6,10 @@
+  * #type=style-lit
+  * #import=chrome://resources/cr_elements/cr_shared_style_lit.css.js
+  * #import=chrome://resources/cr_elements/cr_shared_vars.css.js
++ * #import=chrome://resources/cr_elements/md_select_lit.css.js
+  * #import=../settings_shared_lit.css.js
+  * #import=../settings_vars.css.js
+- * #include=cr-shared-style-lit settings-shared-lit
++ * #include=cr-shared-style-lit settings-shared-lit md-select-lit
+  * #css_wrapper_metadata_end */
+ 
+ cr-action-menu.complex .dropdown-item {
+@@ -70,4 +71,10 @@
+ #restartButton {
+   margin-inline-start: var(--cr-controlled-by-spacing);
+ }
++
++/* Vela: the language of the browser. */
++#velaLanguageSelect {
++  margin-inline-start: 12px;
++  max-width: 220px;
++}
+ </if>
+diff --git a/chrome/browser/resources/settings/languages_page/languages_page.html.ts b/chrome/browser/resources/settings/languages_page/languages_page.html.ts
+--- a/chrome/browser/resources/settings/languages_page/languages_page.html.ts
++++ b/chrome/browser/resources/settings/languages_page/languages_page.html.ts
+@@ -8,6 +8,32 @@
+ 
+ export function getHtml(this: SettingsLanguagesPageElement) {
+   return html`<!--_html_template_start_-->
++<if expr="is_win">
++<settings-section page-title="$i18n{velaLanguage}">
++  <div class="cr-row first">
++    <div class="flex cr-padded-text">
++      <div id="velaLanguageLabel">$i18n{velaLanguageLabel}</div>
++      <div class="secondary">$i18n{velaLanguageHint}</div>
++    </div>
++    ${this.velaNeedsRestart_() ? html`
++      <cr-button id="velaRestart" class="action-button"
++          @click="${this.onRestartClick_}">
++        $i18n{restart}
++      </cr-button>
++    ` : ''}
++    <select id="velaLanguageSelect" class="md-select"
++        aria-labelledby="velaLanguageLabel"
++        .value="${this.velaLanguage_}" @change="${this.onVelaLanguageChange_}">
++      ${this.velaLanguages_().map(item => html`
++        <option value="${item.code}"
++            ?selected="${item.code === this.velaLanguage_}">
++          ${item.name}
++        </option>
++      `)}
++    </select>
++  </div>
++</settings-section>
++</if>
+ <settings-section page-title="$i18n{languagesCardTitle}">
+   <div id="languagesSection">
+     <div class="cr-row continuation">
+@@ -43,15 +69,6 @@
+             </div>
+ </if>
+           </div>
+-<if expr="is_win">
+-          ${this.isRestartRequired_(
+-              item.language.code, this.prospectiveUILanguage_) ?
+-              html`
+-            <cr-button id="restartButton" @click="${this.onRestartClick_}">
+-              $i18n{restart}
+-            </cr-button>
+-          ` : ''}
+-</if>
+           <cr-icon-button class="icon-more-vert" title="$i18n{moreActions}"
+               id="more-${item.language.code}" data-index="${index}"
+               @click="${this.onDotsClick_}">
+diff --git a/chrome/browser/resources/settings/languages_page/languages_page.ts b/chrome/browser/resources/settings/languages_page/languages_page.ts
+--- a/chrome/browser/resources/settings/languages_page/languages_page.ts
++++ b/chrome/browser/resources/settings/languages_page/languages_page.ts
+@@ -26,6 +26,7 @@
+ import {I18nMixinLit} from 'chrome://resources/cr_elements/i18n_mixin_lit.js';
+ import {assert} from 'chrome://resources/js/assert.js';
+ import {focusWithoutInk} from 'chrome://resources/js/focus_without_ink.js';
++import {loadTimeData} from 'chrome://resources/js/load_time_data.js';
+ import {isWindows} from 'chrome://resources/js/platform.js';
+ import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
+ 
+@@ -35,6 +36,9 @@
+ import type {Route} from '../router.js';
+ 
+ import {getLanguageHelperInstance} from './languages.js';
++// <if expr="is_win">
++import {LanguagesBrowserProxyImpl} from './languages_browser_proxy.js';
++// </if>
+ import {getCss} from './languages_page.css.js';
+ import {getHtml} from './languages_page.html.js';
+ import type {LanguageSettingsMetricsProxy} from './languages_settings_metrics_proxy.js';
+@@ -81,6 +85,7 @@
+       canEnableSomeSupportedLanguage_: {type: Boolean},
+       // <if expr="is_win">
+       prospectiveUILanguage_: {type: String},
++      velaLanguage_: {type: String},
+       // </if>
+ 
+       /**
+@@ -103,6 +108,8 @@
+   protected accessor canEnableSomeSupportedLanguage_: boolean = false;
+   // <if expr="is_win">
+   protected accessor prospectiveUILanguage_: string = '';
++  // Vela: the chosen language of the browser, empty for that of Windows.
++  protected accessor velaLanguage_: string = '';
+   // </if>
+   protected accessor detailLanguage_: LanguageState|undefined = undefined;
+   protected accessor showAddLanguagesDialog_: boolean = false;
+@@ -150,6 +157,8 @@
+     this.translateTarget_ = languages.translateTarget;
+     // <if expr="is_win">
+     this.prospectiveUILanguage_ = languages.prospectiveUILanguage ?? '';
++    LanguagesBrowserProxyImpl.getInstance().getProspectiveUiLanguage().then(
++        code => this.velaLanguage_ = code);
+     // </if>
+     this.canEnableSomeSupportedLanguage_ = languages.supported.some(
+         language => this.languageHelper_.canEnableLanguage(language));
+@@ -253,7 +262,7 @@
+     await this.updateComplete;
+     this.isChangeInProgress_ = false;
+     const restartButton =
+-        this.shadowRoot.querySelector<HTMLElement>('#restartButton');
++        this.shadowRoot.querySelector<HTMLElement>('#velaRestart');
+     if (!restartButton) {
+       return;
+     }
+@@ -348,6 +357,39 @@
+   }
+ 
+   /**
++   * Vela: that of Windows, those Velum itself is translated into, the others.
++   */
++  protected velaLanguages_(): Array<{code: string, name: string}> {
++    const system = loadTimeData.getString('velaSystemLanguage');
++    const all = this.supportedLanguages_.filter(
++        language => language.supportsUI && !language.isProhibitedLanguage);
++    const name = (code: string) =>
++        all.find(language => language.code === code)?.nativeDisplayName ?? code;
++    const own = ['ru', 'en-US', 'de', 'es'];
++    const rest = all.map(language => language.code)
++                     .filter(code => !own.includes(code))
++                     .sort((a, b) => name(a).localeCompare(name(b)));
++    return [
++      {
++        code: '',
++        name: `${loadTimeData.getString('velaLanguageSystem')}: ${name(system)}`,
++      },
++      ...[...own, ...rest].map(code => ({code, name: name(code)})),
++    ];
++  }
++
++  protected velaNeedsRestart_(): boolean {
++    return (this.velaLanguage_ ||
++            loadTimeData.getString('velaSystemLanguage')) !==
++        loadTimeData.getString('velaCurrentLanguage');
++  }
++
++  protected onVelaLanguageChange_(e: Event) {
++    this.velaLanguage_ = (e.target as HTMLSelectElement).value;
++    this.languageHelper_.setProspectiveUiLanguage(this.velaLanguage_);
++  }
++
++  /**
+    * Handler for the restart button.
+    */
+   protected onRestartClick_() {

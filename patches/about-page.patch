@@ -113,11 +113,26 @@ diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provide
  
  #if BUILDFLAG(IS_CHROMEOS)
  #include "ash/constants/ash_features.h"
-@@ -366,6 +368,24 @@
+@@ -366,6 +368,39 @@
    std::u16string browser_version = VersionUI::GetAnnotatedVersionStringForUi();
  
    html_source->AddString("aboutBrowserVersion", browser_version);
 +  html_source->AddString("aboutChromiumVersion", vela::ChromiumVersion());
++  // The choice of the language on the page of languages.
++  html_source->AddString("velaLanguage", vela::Text(u"Язык Velum"));
++  html_source->AddString("velaLanguageLabel",
++                         vela::Text(u"Язык меню, настроек и подсказок"));
++  html_source->AddString(
++      "velaLanguageHint",
++      vela::Text(u"Целиком переведены русский, английский, немецкий и "
++                 u"испанский. На других языках функции Velum будут на "
++                 u"английском."));
++  html_source->AddString("velaLanguageSystem", vela::Text(u"Как в Windows"));
++  html_source->AddString("velaCurrentLanguage",
++                         g_browser_process->GetApplicationLocale());
++  html_source->AddString(
++      "velaSystemLanguage",
++      l10n_util::GetApplicationLocale(std::string(), false));
 +  html_source->AddString("velaCheckForUpdates",
 +                         vela::Text(u"Проверить обновления"));
 +  html_source->AddString("velaInstallUpdate", vela::Text(u"Установить"));

@@ -135,6 +135,21 @@ constexpr Entry kEntries[] = {
     {u"Проверить обновления", u"Check for updates", u"Nach Updates suchen",
      u"Buscar actualizaciones"},
     {u"Установить", u"Install", u"Installieren", u"Instalar"},
+    {u"Язык Velum", u"Velum language", u"Sprache von Velum",
+     u"Idioma de Velum"},
+    {u"Язык меню, настроек и подсказок", u"Language of menus and settings",
+     u"Sprache der Menüs und Einstellungen",
+     u"Idioma de los menús y la configuración"},
+    {u"Целиком переведены русский, английский, немецкий и испанский. На "
+     u"других языках функции Velum будут на английском.",
+     u"English, German, Spanish and Russian are complete. In other languages "
+     u"the features of Velum are in English.",
+     u"Vollständig übersetzt sind Deutsch, Englisch, Spanisch und Russisch. "
+     u"In anderen Sprachen erscheinen die Velum-Funktionen auf Englisch.",
+     u"El español, el inglés, el alemán y el ruso están completos. En otros "
+     u"idiomas las funciones de Velum aparecen en inglés."},
+    {u"Как в Windows", u"Same as Windows", u"Wie Windows",
+     u"Como en Windows"},
     {u"Обновлять автоматически", u"Update automatically",
      u"Automatisch aktualisieren", u"Actualizar automáticamente"},
     {u"Velum сам находит новые версии на GitHub и проверяет их подпись. Новая "
