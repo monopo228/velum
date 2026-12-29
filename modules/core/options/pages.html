@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><title>QR-коды, вставка и картинки — Velum</title>
+<link rel="icon" href="../icons/velum.svg">
+<meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark">
+<style>
+  body{font:14px/1.5 "Segoe UI",system-ui,sans-serif;max-width:620px;margin:32px auto;padding:0 20px;
+    background:light-dark(#fff,#131d33);color:light-dark(#121b2c,#e9eef7)}
+  h1{font-size:22px;font-weight:600} label{display:flex;gap:12px;align-items:center;padding:7px 0}
+  :focus-visible{outline:2px solid #0191fd;outline-offset:2px} .dim,small{opacity:.72;font-size:13px} small{display:block}
+</style>
+<h1>QR-коды, вставка и картинки</h1>
+<label><input data-setting="qr.enabled" type="checkbox"><span>Находить QR-коды под курсором и на паузе видео<small>Распознавание идёт на этом компьютере</small></span></label>
+<label><input data-setting="qr.video" type="checkbox"><span>Искать QR-коды в видео во время просмотра</span></label>
+<label><input data-setting="paste.enabled" type="checkbox"><span>Предлагать вставку, если сайт её запретил<small>Пункт в контекстном меню и уведомление</small></span></label>
+<label><input data-setting="media.menu" type="checkbox"><span>Своё меню на картинке, если сайт отключил правую кнопку<small>Копировать, скачать или открыть, например фото в Google Картах. Обычное меню браузера всегда открывает Shift + правая кнопка.</small></span></label>
+<p class="dim">После изменения обновите открытые страницы.</p>
+<script type="module" src="pages.js"></script>
+</html>

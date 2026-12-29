@@ -18,6 +18,7 @@ from pathlib import Path
 VERSION = '2026.1228.1533'
 SHA256 = 'df2da56b58a3322df722771caad81fdf334a482f44254f9f010956d978a7daf0'
 WORK = Path('E:/BrowserSSD')
+REPO = Path(__file__).resolve().parent.parent
 KEY = WORK / 'keys/ublock.pem'  # Not in the repository. A new key means a new id.
 
 name = f'uBOLite_{VERSION}.chromium.zip'
@@ -51,6 +52,8 @@ target = WORK / 'addons'
 target.mkdir(exist_ok=True)
 shutil.move(crx, target / 'ublock.crx')
 version = json.loads((source / 'manifest.json').read_text('utf-8'))['version']
-(target / 'external_extensions.json').write_text(json.dumps(
-    {extension_id: {'external_crx': 'ublock.crx', 'external_version': version}}, indent=2))
+entry = json.dumps({extension_id: {'external_crx': 'ublock.crx', 'external_version': version}}, indent=2)
+(target / 'external_extensions.json').write_text(entry)
+# Ninja copies the list of Chromium over the staged one, so that is ours too.
+(REPO / 'overlay/chrome/browser/extensions/default_extensions/external_extensions.json').write_text(entry)
 print(extension_id, version, len(data))

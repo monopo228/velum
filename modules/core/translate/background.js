@@ -43,7 +43,7 @@ export function init() {
       return {target, secondary, provider, languages: LANGUAGES};
     },
     setTarget: ({to}) => settings.save('translate', {target: known(to) ?? DEFAULTS.target}),
-    openSettings: () => chrome.tabs.create({url: chrome.runtime.getURL('translate/settings.html')}).then(() => null),
+    openSettings: () => chrome.tabs.create({url: 'chrome://settings/languages?vela=translate'}).then(() => null),
   });
   // The native menu shows the translation itself; other browsers get an item.
   const native = globalThis.chrome.velaPrivate;

@@ -1,3 +1,4 @@
+import '../shared/frame.js';
 import {address} from '../shared/links.js';
 import * as settings from '../shared/settings.js';
 import {TIPS} from './tips.js';

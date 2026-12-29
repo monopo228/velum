@@ -14,6 +14,9 @@ namespace vela {
 // Core extension from modules/core/i18n.
 std::u16string Text(std::u16string_view russian);
 
+// Whether the table has the language of the browser itself.
+bool HasTexts();
+
 }  // namespace vela
 
 #endif  // VELA_TEXT_TEXT_H_

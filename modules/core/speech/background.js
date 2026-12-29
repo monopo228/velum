@@ -54,7 +54,7 @@ export function init() {
     state: async () => { await ready; return snapshot(); },
     voices: async () => (await listVoices()).filter(voice => !voice.remote)
         .map(({voiceName, lang}) => ({voiceName, lang})),
-    openSettings: () => chrome.tabs.create({url: chrome.runtime.getURL('speech/settings.html')}).then(() => null),
+    openSettings: () => chrome.tabs.create({url: 'chrome://settings/pages?vela=speech'}).then(() => null),
   });
   settings.onChange('speech', value => {
     const previous = options;

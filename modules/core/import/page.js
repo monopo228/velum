@@ -1,4 +1,4 @@
-import '../shared/t.js';
+import '../shared/frame.js';
 import {browsers, run} from './import.js';
 
 const $ = id => document.getElementById(id);

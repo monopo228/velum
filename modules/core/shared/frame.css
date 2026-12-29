@@ -1,0 +1,28 @@
+/* On its own: the row of sections, as above the built-in pages. */
+html:not(.framed){overflow-x:clip} html:not(.framed) body{margin-top:0;background:light-dark(#f1f6fb,#131d33)}
+#sections{display:flex;justify-content:safe center;gap:4px;margin:0 -200px 28px;padding-top:14px;font-size:13px;line-height:20px}
+#sections a{padding:5px 14px;border-radius:100px;color:light-dark(#56627a,#a5b3cb);white-space:nowrap;text-decoration:none}
+#sections a:hover,#sections a[aria-current]{background:light-dark(#e6eff8,#2a3856);color:light-dark(#121b2c,#e9eef7)}
+#sections a[aria-current]{font-weight:600}
+html:not(.framed) :is(section,article,.card){background:light-dark(#fff,#1c2842)}
+
+/* Inside chrome://settings: rows of a card, switches on the right. */
+.framed{overflow:hidden;background:light-dark(#fff,#1c2842)}
+.framed body{display:flow-root;max-width:none;margin:0;padding:0 20px 10px;background:none;font:13px/20px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+.framed h1{display:none} .framed h2{font-size:13px;font-weight:600;margin:16px 0 4px}
+.framed :is(p,.dim){opacity:1;margin:8px 0;font-size:13px;color:light-dark(#56627a,#a5b3cb)}
+.framed label{justify-content:space-between;min-height:32px;padding:6px 0;border-top:1px solid light-dark(#dbe4ef,#31405f)}
+.framed h2+label,.framed h1+label,.framed h2+div>label:first-child{border-top:0}
+.framed :is(#types,#languages){display:grid;grid-template-columns:1fr 1fr;column-gap:48px}
+.framed :is(#types,#languages)>label:nth-child(2){border-top:0}
+.framed label>small{display:block;font-size:13px;color:light-dark(#56627a,#a5b3cb)}
+.framed label>span:first-child{flex:1}
+.framed :is(select,button,input[type=text],input[type=url],input[type=password]){font:inherit;padding:5px 12px;border-radius:8px;background:light-dark(#fff,#131d33);border-color:light-dark(#b9c6d8,#465777)}
+.framed button{border-radius:100px;border-color:light-dark(#0069c7,#4db5ff);color:light-dark(#0069c7,#a8d6ff);background:none;font-weight:600}
+.framed button:hover:enabled{background:light-dark(#e6eff8,#2a3856)}
+.framed input[type=range]{accent-color:light-dark(#0069c7,#4db5ff)}
+.framed input[type=checkbox]{appearance:none;order:1;flex:none;position:relative;width:30px;height:16px;margin:0 0 0 auto;border-radius:16px;border:1px solid light-dark(#74808f,#8c9bb3);cursor:pointer}
+.framed input[type=checkbox]::before{content:"";position:absolute;inset-block:3px;left:3px;width:8px;border-radius:50%;background:light-dark(#74808f,#8c9bb3)}
+.framed input[type=checkbox]:checked{border-color:light-dark(#0b57d0,#a8c7fa);background:light-dark(#0b57d0,#a8c7fa)}
+.framed input[type=checkbox]:checked::before{inset-block:1px;left:15px;width:12px;background:light-dark(#fff,#062e6f)}
+.framed input[type=checkbox]:disabled{opacity:.4;cursor:default}

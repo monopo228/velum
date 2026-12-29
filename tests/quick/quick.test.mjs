@@ -16,7 +16,7 @@ before(async () => {
   });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   browser = await launch('quick');
-  page = await browser.open('chrome-extension://licifohjoibdhepofcjkfeopmfemedmi/options/index.html');
+  page = await browser.open('chrome-extension://licifohjoibdhepofcjkfeopmfemedmi/hints/index.html');
   await page.eval(`{
     globalThis.saved = {visible: true, url: 'https://www.google.com/', title: '', png: '', iconUrl: ''};
     chrome.velaPrivate = {getQuickButton: async () => ({...saved}), setQuickButton: async o => {

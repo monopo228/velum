@@ -135,6 +135,16 @@ constexpr Entry kEntries[] = {
     {u"Проверить обновления", u"Check for updates", u"Nach Updates suchen",
      u"Buscar actualizaciones"},
     {u"Установить", u"Install", u"Installieren", u"Instalar"},
+    {u"Страницы и документы", u"Pages and documents", u"Seiten und Dokumente",
+     u"Páginas y documentos"},
+    {u"QR-коды, вставка и картинки", u"QR codes, pasting and pictures",
+     u"QR-Codes, Einfügen und Bilder", u"Códigos QR, pegado e imágenes"},
+    {u"Перенос и синхронизация", u"Import and sync",
+     u"Übernahme und Synchronisierung", u"Importación y sincronización"},
+    {u"Профиль и синхронизация", u"Profile and sync",
+     u"Profil und Synchronisierung", u"Perfil y sincronización"},
+    {u"Языки и перевод", u"Languages and translation",
+     u"Sprachen und Übersetzung", u"Idiomas y traducción"},
     {u"Язык Velum", u"Velum language", u"Sprache von Velum",
      u"Idioma de Velum"},
     {u"Язык меню, настроек и подсказок", u"Language of menus and settings",
@@ -199,23 +209,29 @@ constexpr Entry kEntries[] = {
      u"descarga el instalador."},
 };
 
+bool IsLanguage(std::string_view language) {
+  const std::string locale = base::i18n::GetConfiguredLocale();
+  return base::StartsWith(locale, language) &&
+         (locale.size() == language.size() || locale[language.size()] == '-' ||
+          locale[language.size()] == '_');
+}
+
 }  // namespace
 
 std::u16string Text(std::u16string_view russian) {
-  const std::string locale = base::i18n::GetConfiguredLocale();
-  const auto is = [&locale](std::string_view language) {
-    return base::StartsWith(locale, language) &&
-           (locale.size() == language.size() ||
-            locale[language.size()] == '-' || locale[language.size()] == '_');
-  };
   const auto entry = std::ranges::find(kEntries, russian, &Entry::russian);
   DCHECK(entry != std::end(kEntries)) << base::UTF16ToUTF8(russian);
-  if (entry == std::end(kEntries) || is("ru")) {
+  if (entry == std::end(kEntries) || IsLanguage("ru")) {
     return std::u16string(russian);
   }
-  return std::u16string(is("de")   ? entry->german
-                        : is("es") ? entry->spanish
-                                   : entry->english);
+  return std::u16string(IsLanguage("de")   ? entry->german
+                        : IsLanguage("es") ? entry->spanish
+                                           : entry->english);
+}
+
+bool HasTexts() {
+  return IsLanguage("ru") || IsLanguage("en") || IsLanguage("de") ||
+         IsLanguage("es");
 }
 
 }  // namespace vela

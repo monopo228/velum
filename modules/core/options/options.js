@@ -1,10 +1,3 @@
-import '../shared/t.js';
-import '../shared/links.js';
-import * as settings from '../shared/settings.js';
-
-if (!/^ru\b/.test($t.language)) document.querySelector('a[href$="terms.txt"]').href = '../legal/terms.en.txt';
-for (const [feature, key] of [['paste', 'enabled'], ['media', 'menu']]) {
-  const box = document.getElementById(feature);
-  box.checked = (await settings.load(feature, {[key]: true}))[key];
-  box.addEventListener('change', () => settings.save(feature, {[key]: box.checked}));
-}
+// Up to 0.8 the settings of Velum were a page of their own. Tabs and bookmarks
+// that still lead here go to the settings of the browser.
+chrome.tabs.update({url: 'chrome://settings/'});

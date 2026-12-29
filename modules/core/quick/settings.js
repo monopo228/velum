@@ -1,4 +1,4 @@
-import '../shared/t.js';
+import '../shared/frame.js';
 import {fromFile, fromSite} from './icon.js';
 import {PRESETS} from './presets.js';
 

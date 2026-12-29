@@ -39,6 +39,12 @@ for name in ('vela_core/manifest.json', 'vela_core/legal/terms.txt', 'vela_core/
     if name.lower() not in listed.lower():
         sys.exit(f'{name} is not in the installer')
 
+# An empty list means no blocker: so it was up to 0.8.2.
+names = subprocess.run([SRC / 'third_party/lzma_sdk/bin/win64/7za.exe', 'e', '-so', out / 'chrome.7z', '-r', 'external_extensions.json'],
+                       capture_output=True, text=True, check=True).stdout
+if 'ublock.crx' not in names:
+    sys.exit('The blocker is not in the list of extensions')
+
 terms = REPO / 'legal/terms.txt'
 day, month, year = re.search(r'от (\d+) (\S+) (\d{4})', terms.read_text('utf-8')).groups()
 months = 'января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split()

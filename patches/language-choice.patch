@@ -27,7 +27,7 @@ diff --git a/chrome/browser/resources/settings/languages_page/languages_page.css
 diff --git a/chrome/browser/resources/settings/languages_page/languages_page.html.ts b/chrome/browser/resources/settings/languages_page/languages_page.html.ts
 --- a/chrome/browser/resources/settings/languages_page/languages_page.html.ts
 +++ b/chrome/browser/resources/settings/languages_page/languages_page.html.ts
-@@ -8,6 +8,32 @@
+@@ -8,6 +8,35 @@
  
  export function getHtml(this: SettingsLanguagesPageElement) {
    return html`<!--_html_template_start_-->
@@ -56,10 +56,23 @@ diff --git a/chrome/browser/resources/settings/languages_page/languages_page.htm
 +    </select>
 +  </div>
 +</settings-section>
++<settings-section page-title="$i18n{velaTranslation}">
++  <vela-row name="translate" first></vela-row>
++</settings-section>
 +</if>
  <settings-section page-title="$i18n{languagesCardTitle}">
    <div id="languagesSection">
      <div class="cr-row continuation">
+@@ -32,9 +61,6 @@
+             <div title="${item.language.nativeDisplayName}" role="none">
+               ${this.formatIndex_(index)}. ${item.language.displayName}
+             </div>
+-            <div class="target-info secondary">
+-              $i18n{translateTargetLabel}
+-            </div>
+ <if expr="is_win">
+             <div class="explain-selected"
+                 ?hidden="${!this.isProspectiveUiLanguage_(
 @@ -43,15 +69,6 @@
              </div>
  </if>
@@ -79,7 +92,15 @@ diff --git a/chrome/browser/resources/settings/languages_page/languages_page.htm
 diff --git a/chrome/browser/resources/settings/languages_page/languages_page.ts b/chrome/browser/resources/settings/languages_page/languages_page.ts
 --- a/chrome/browser/resources/settings/languages_page/languages_page.ts
 +++ b/chrome/browser/resources/settings/languages_page/languages_page.ts
-@@ -26,6 +26,7 @@
+@@ -18,6 +18,7 @@
+ import './add_languages_dialog.js';
+ import '../relaunch_confirmation_dialog.js';
+ import '../settings_page/settings_section.js';
++import '../vela/vela_row.js';
+ 
+ import type {CrActionMenuElement} from '//resources/cr_elements/cr_action_menu/cr_action_menu.js';
+ import type {CrButtonElement} from 'chrome://resources/cr_elements/cr_button/cr_button.js';
+@@ -26,6 +27,7 @@
  import {I18nMixinLit} from 'chrome://resources/cr_elements/i18n_mixin_lit.js';
  import {assert} from 'chrome://resources/js/assert.js';
  import {focusWithoutInk} from 'chrome://resources/js/focus_without_ink.js';
@@ -87,7 +108,7 @@ diff --git a/chrome/browser/resources/settings/languages_page/languages_page.ts 
  import {isWindows} from 'chrome://resources/js/platform.js';
  import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
  
-@@ -35,6 +36,9 @@
+@@ -35,6 +37,9 @@
  import type {Route} from '../router.js';
  
  import {getLanguageHelperInstance} from './languages.js';
@@ -97,7 +118,7 @@ diff --git a/chrome/browser/resources/settings/languages_page/languages_page.ts 
  import {getCss} from './languages_page.css.js';
  import {getHtml} from './languages_page.html.js';
  import type {LanguageSettingsMetricsProxy} from './languages_settings_metrics_proxy.js';
-@@ -81,6 +85,7 @@
+@@ -81,6 +86,7 @@
        canEnableSomeSupportedLanguage_: {type: Boolean},
        // <if expr="is_win">
        prospectiveUILanguage_: {type: String},
@@ -105,7 +126,7 @@ diff --git a/chrome/browser/resources/settings/languages_page/languages_page.ts 
        // </if>
  
        /**
-@@ -103,6 +108,8 @@
+@@ -103,6 +109,8 @@
    protected accessor canEnableSomeSupportedLanguage_: boolean = false;
    // <if expr="is_win">
    protected accessor prospectiveUILanguage_: string = '';
@@ -114,7 +135,7 @@ diff --git a/chrome/browser/resources/settings/languages_page/languages_page.ts 
    // </if>
    protected accessor detailLanguage_: LanguageState|undefined = undefined;
    protected accessor showAddLanguagesDialog_: boolean = false;
-@@ -150,6 +157,8 @@
+@@ -150,6 +158,8 @@
      this.translateTarget_ = languages.translateTarget;
      // <if expr="is_win">
      this.prospectiveUILanguage_ = languages.prospectiveUILanguage ?? '';
@@ -123,7 +144,7 @@ diff --git a/chrome/browser/resources/settings/languages_page/languages_page.ts 
      // </if>
      this.canEnableSomeSupportedLanguage_ = languages.supported.some(
          language => this.languageHelper_.canEnableLanguage(language));
-@@ -253,7 +262,7 @@
+@@ -253,7 +263,7 @@
      await this.updateComplete;
      this.isChangeInProgress_ = false;
      const restartButton =
@@ -132,7 +153,7 @@ diff --git a/chrome/browser/resources/settings/languages_page/languages_page.ts 
      if (!restartButton) {
        return;
      }
-@@ -348,6 +357,39 @@
+@@ -348,6 +358,39 @@
    }
  
    /**

@@ -1,0 +1,329 @@
+diff --git a/chrome/browser/resources/settings/BUILD.gn b/chrome/browser/resources/settings/BUILD.gn
+--- a/chrome/browser/resources/settings/BUILD.gn
++++ b/chrome/browser/resources/settings/BUILD.gn
+@@ -263,6 +263,11 @@
+     "downloads_page/downloads_page.html.ts",
+     "downloads_page/downloads_page.ts",
+     "ensure_lazy_loaded.ts",
++    "vela/vela_pages.html.ts",
++    "vela/vela_pages.ts",
++    "vela/vela_row.html.ts",
++    "vela/vela_row.ts",
++    "vela/vela_rows.ts",
+     "focus_config.ts",
+     "focus_list_container.html.ts",
+     "focus_list_container.ts",
+@@ -776,6 +781,8 @@
+     "site_settings/site_settings_shared.css",
+     "site_settings/site_settings_shared_lit.css",
+     "site_settings/zoom_levels.css",
++    "vela/vela_pages.css",
++    "vela/vela_row.css",
+     "system_page/system_page.css",
+   ]
+ 
+diff --git a/chrome/browser/resources/settings/a11y_page/a11y_page.html.ts b/chrome/browser/resources/settings/a11y_page/a11y_page.html.ts
+--- a/chrome/browser/resources/settings/a11y_page/a11y_page.html.ts
++++ b/chrome/browser/resources/settings/a11y_page/a11y_page.html.ts
+@@ -113,6 +113,7 @@
+         sub-label="$i18n{toastAlertLevelDescription}">
+     </settings-toggle-button>
+ </if>
++    <vela-row name="speechLink"></vela-row>
+     <cr-link-row class="hr" label="$i18n{moreFeaturesLink}"
+         @click="${this.onMoreFeaturesLinkClick_}"
+         sub-label="$i18n{a11yWebStore}"
+diff --git a/chrome/browser/resources/settings/a11y_page/a11y_page.ts b/chrome/browser/resources/settings/a11y_page/a11y_page.ts
+--- a/chrome/browser/resources/settings/a11y_page/a11y_page.ts
++++ b/chrome/browser/resources/settings/a11y_page/a11y_page.ts
+@@ -11,6 +11,7 @@
+ import 'chrome://resources/cr_elements/cr_link_row/cr_link_row.js';
+ import '../controls/settings_toggle_button.js';
+ import '../settings_page/settings_section.js';
++import '../vela/vela_row.js';
+ 
+ import {getCss as getSettingsSharedCss} from '../settings_shared_lit.css.js';
+ 
+diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+--- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
++++ b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+@@ -61,6 +61,8 @@
+         </cr-button>
+       ` : ''}
+     </div>
++    <vela-row name="tablo"></vela-row>
++    <vela-row name="quick"></vela-row>
+     <div id="colorSchemeModeRow" class="cr-row"
+         ?hidden="${!this.showColorSchemeMode_()}">
+       <div id="colorSchemeModeLabel" class="flex cr-padded-text"
+diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
+--- a/chrome/browser/resources/settings/appearance_page/appearance_page.ts
++++ b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
+@@ -10,6 +10,7 @@
+ import '../controls/settings_radio_group.js';
+ import '../controls/settings_toggle_button.js';
+ import '../settings_page/settings_section.js';
++import '../vela/vela_row.js';
+ import './home_url_input.js';
+ import '../controls/settings_dropdown_menu.js';
+ 
+diff --git a/chrome/browser/resources/settings/autofill_page/autofill_page.html.ts b/chrome/browser/resources/settings/autofill_page/autofill_page.html.ts
+--- a/chrome/browser/resources/settings/autofill_page/autofill_page.html.ts
++++ b/chrome/browser/resources/settings/autofill_page/autofill_page.html.ts
+@@ -67,6 +67,11 @@
+   <collapsible-autofill-settings-card></collapsible-autofill-settings-card>
+ </settings-section>
+ 
++<settings-section page-title="$i18n{velaMove}">
++  <vela-row name="passwordsImport" first></vela-row>
++  <vela-row name="passwordsSync"></vela-row>
++</settings-section>
++
+ <settings-section page-title="$i18n{yourSavedInfoRelatedServicesTitle}">
+   <div route-path="default">
+     <cr-link-row id="passwordManagerButton" label="$i18n{localPasswordManager}"
+diff --git a/chrome/browser/resources/settings/autofill_page/autofill_page.ts b/chrome/browser/resources/settings/autofill_page/autofill_page.ts
+--- a/chrome/browser/resources/settings/autofill_page/autofill_page.ts
++++ b/chrome/browser/resources/settings/autofill_page/autofill_page.ts
+@@ -13,6 +13,7 @@
+ import './category_reference_card.js';
+ import './collapsible_autofill_settings_card.js';
+ import '../settings_page/settings_section.js';
++import '../vela/vela_row.js';
+ import '../icons.html.js';
+ import '../privacy_icons.html.js';
+ // <if expr="_google_chrome">
+diff --git a/chrome/browser/resources/settings/languages_page/languages_page_index.html.ts b/chrome/browser/resources/settings/languages_page/languages_page_index.html.ts
+--- a/chrome/browser/resources/settings/languages_page/languages_page_index.html.ts
++++ b/chrome/browser/resources/settings/languages_page/languages_page_index.html.ts
+@@ -17,8 +17,6 @@
+   <settings-spell-check-page slot="view" id="spellCheck">
+   </settings-spell-check-page>
+ 
+-  <settings-translate-page slot="view" id="translate"></settings-translate-page>
+-
+ <if expr="not is_macosx">
+   <settings-edit-dictionary-page slot="view" id="editDictionary"
+       data-parent-view-id="spellCheck"
+diff --git a/chrome/browser/resources/settings/languages_page/languages_page_index.ts b/chrome/browser/resources/settings/languages_page/languages_page_index.ts
+--- a/chrome/browser/resources/settings/languages_page/languages_page_index.ts
++++ b/chrome/browser/resources/settings/languages_page/languages_page_index.ts
+@@ -5,7 +5,8 @@
+ import 'chrome://resources/cr_elements/cr_view_manager/cr_view_manager.js';
+ import './languages_page.js';
+ import './spell_check_page.js';
+-import './translate_page.js';
++// Vela: no './translate_page.js'. It is Google's translation, which does
++// nothing here; that of Velum is in languages_page.html.ts.
+ // <if expr="not is_macosx">
+ import './edit_dictionary_page.js';
+ 
+@@ -56,8 +57,7 @@
+ 
+   private showDefaultViews_() {
+     this.$.viewManager.switchViews(
+-        ['languages', 'spellCheck', 'translate'], 'no-animation',
+-        'no-animation');
++        ['languages', 'spellCheck'], 'no-animation', 'no-animation');
+   }
+ 
+   override currentRouteChanged(newRoute: Route, oldRoute?: Route) {
+diff --git a/chrome/browser/resources/settings/on_startup_page/on_startup_page.ts b/chrome/browser/resources/settings/on_startup_page/on_startup_page.ts
+--- a/chrome/browser/resources/settings/on_startup_page/on_startup_page.ts
++++ b/chrome/browser/resources/settings/on_startup_page/on_startup_page.ts
+@@ -86,7 +86,11 @@
+ 
+     const updateNtpExtension = (ntpExtension: NtpExtension|null) => {
+       // Note that |ntpExtension| is empty if there is no NTP extension.
+-      this.ntpExtension_ = ntpExtension;
++      // Vela: the start page is a part of the browser, not a stranger.
++      this.ntpExtension_ =
++          ntpExtension?.id === 'licifohjoibdhepofcjkfeopmfemedmi' ?
++          null :
++          ntpExtension;
+     };
+     OnStartupBrowserProxyImpl.getInstance().getNtpExtension().then(
+         updateNtpExtension);
+diff --git a/chrome/browser/resources/settings/people_page/people_page.html.ts b/chrome/browser/resources/settings/people_page/people_page.html.ts
+--- a/chrome/browser/resources/settings/people_page/people_page.html.ts
++++ b/chrome/browser/resources/settings/people_page/people_page.html.ts
+@@ -11,6 +11,8 @@
+   return html`<!--_html_template_start_-->
+ <settings-section page-title="$i18n{peoplePageTitle}">
+   <div>
++    <vela-row name="sync" first></vela-row>
++    <vela-row name="import" last></vela-row>
+ 
+ <if expr="not is_chromeos">
+     ${this.shouldShowSyncAccountControl_() ? html`
+diff --git a/chrome/browser/resources/settings/people_page/people_page.ts b/chrome/browser/resources/settings/people_page/people_page.ts
+--- a/chrome/browser/resources/settings/people_page/people_page.ts
++++ b/chrome/browser/resources/settings/people_page/people_page.ts
+@@ -19,6 +19,7 @@
+ // </if>
+ import '../icons.html.js';
+ import '../settings_page/settings_section.js';
++import '../vela/vela_row.js';
+ 
+ import type {ProfileInfo} from '/shared/settings/people_page/profile_info_browser_proxy.js';
+ import {ProfileInfoBrowserProxyImpl} from '/shared/settings/people_page/profile_info_browser_proxy.js';
+diff --git a/chrome/browser/resources/settings/privacy_page/privacy_page.html.ts b/chrome/browser/resources/settings/privacy_page/privacy_page.html.ts
+--- a/chrome/browser/resources/settings/privacy_page/privacy_page.html.ts
++++ b/chrome/browser/resources/settings/privacy_page/privacy_page.html.ts
+@@ -50,6 +50,11 @@
+       @click="${this.onSiteSettingsLinkRowClick_}"
+       role-description="$i18n{subpageArrowRoleDescription}">
+   </cr-link-row>
++  <vela-row name="blocker"></vela-row>
++  <settings-toggle-button id="velaCheckDownloads" class="hr"
++      pref-key="vela.downloads.antivirus_check" label="$i18n{velaCheckDownloads}"
++      sub-label="$i18n{velaCheckDownloadsHint}">
++  </settings-toggle-button>
+   <cr-toast id="deleteBrowsingDataToast" duration="5000">
+     <div>${this.dbdDeletionConfirmationToastLabel_}</div>
+   </cr-toast>
+diff --git a/chrome/browser/resources/settings/privacy_page/privacy_page.ts b/chrome/browser/resources/settings/privacy_page/privacy_page.ts
+--- a/chrome/browser/resources/settings/privacy_page/privacy_page.ts
++++ b/chrome/browser/resources/settings/privacy_page/privacy_page.ts
+@@ -12,7 +12,9 @@
+ import 'chrome://resources/cr_elements/cr_toast/cr_toast.js';
+ import '../icons.html.js';
+ import '../privacy_icons.html.js';
++import '../controls/settings_toggle_button.js';
+ import '../settings_page/settings_section.js';
++import '../vela/vela_row.js';
+ import './privacy_guide/privacy_guide_dialog.js';
+ 
+ import {PrefServiceObserverMixinLit} from '/shared/settings/prefs2/pref_service_observer_mixin_lit.js';
+diff --git a/chrome/browser/resources/settings/route.ts b/chrome/browser/resources/settings/route.ts
+--- a/chrome/browser/resources/settings/route.ts
++++ b/chrome/browser/resources/settings/route.ts
+@@ -307,6 +307,12 @@
+     // </if>
+   }
+ 
++  // Vela: reading aloud, documents, QR codes and the like.
++  if (visibility.languages !== false) {
++    r.PAGES = r.ADVANCED.createSection(
++        '/pages', 'velaPages', loadTimeData.getString('velaPages'));
++  }
++
+   if (!isSettingsRefresh2026Enabled && visibility.downloads !== false) {
+     r.DOWNLOADS = r.ADVANCED.createSection(
+         '/downloads', 'downloads',
+diff --git a/chrome/browser/resources/settings/router.ts b/chrome/browser/resources/settings/router.ts
+--- a/chrome/browser/resources/settings/router.ts
++++ b/chrome/browser/resources/settings/router.ts
+@@ -48,6 +48,7 @@
+   ON_DEVICE_AI: Route;
+   // </if>
+   ON_STARTUP: Route;
++  PAGES: Route;
+   PASSKEYS: Route;
+   PAYMENTS: Route;
+   PEOPLE: Route;
+diff --git a/chrome/browser/resources/settings/search_page/search_page.html.ts b/chrome/browser/resources/settings/search_page/search_page.html.ts
+--- a/chrome/browser/resources/settings/search_page/search_page.html.ts
++++ b/chrome/browser/resources/settings/search_page/search_page.html.ts
+@@ -100,6 +100,7 @@
+           role-description="$i18n{subpageArrowRoleDescription}">
+       </cr-link-row>
+     ` : ''}
++    <vela-row name="tabloSearch"></vela-row>
+   </div>
+ </settings-section>
+ <!--_html_template_end_-->`;
+diff --git a/chrome/browser/resources/settings/search_page/search_page.ts b/chrome/browser/resources/settings/search_page/search_page.ts
+--- a/chrome/browser/resources/settings/search_page/search_page.ts
++++ b/chrome/browser/resources/settings/search_page/search_page.ts
+@@ -16,6 +16,7 @@
+ import './search_engine_list_dialog.js';
+ import './search_engine_more_engines_dialog.js';
+ import '../settings_page/settings_section.js';
++import '../vela/vela_row.js';
+ 
+ import {PrefServiceObserverMixinLit} from '/shared/settings/prefs2/pref_service_observer_mixin_lit.js';
+ import type {CrToastElement} from 'chrome://resources/cr_elements/cr_toast/cr_toast.js';
+diff --git a/chrome/browser/resources/settings/settings_main/settings_main.html.ts b/chrome/browser/resources/settings/settings_main/settings_main.html.ts
+--- a/chrome/browser/resources/settings/settings_main/settings_main.html.ts
++++ b/chrome/browser/resources/settings/settings_main/settings_main.html.ts
+@@ -133,6 +133,14 @@
+     </div>
+   ` : ''}
+ 
++  ${this.showPage_(this.pageVisibility_?.languages) ? html`
++    <div slot="view" id="velaPages">
++      ${this.renderPlugin_(this.routes_.PAGES) ? html`
++        <vela-pages></vela-pages>
++      ` : ''}
++    </div>
++  ` : ''}
++
+   ${!this.settingsRefresh2026Enabled_ &&
+           this.showPage_(this.pageVisibility_?.downloads) ?
+       html`
+diff --git a/chrome/browser/resources/settings/settings_main/settings_main.ts b/chrome/browser/resources/settings/settings_main/settings_main.ts
+--- a/chrome/browser/resources/settings/settings_main/settings_main.ts
++++ b/chrome/browser/resources/settings/settings_main/settings_main.ts
+@@ -19,6 +19,8 @@
+ import '../privacy_page/privacy_page_index.js';
+ import '../reset_page/reset_profile_banner.js';
+ import '../search_page/search_page_index.js';
++import '../vela/vela_pages.js';
++import '../vela/vela_row.js';
+ // <if expr="not is_chromeos">
+ import '../default_browser_page/default_browser_page.js';
+ 
+diff --git a/chrome/browser/resources/settings/settings_menu/settings_menu.html.ts b/chrome/browser/resources/settings/settings_menu/settings_menu.html.ts
+--- a/chrome/browser/resources/settings/settings_menu/settings_menu.html.ts
++++ b/chrome/browser/resources/settings/settings_menu/settings_menu.html.ts
+@@ -99,6 +99,12 @@
+       <span class="menu-label">$i18n{languagesPageTitle}</span>
+       <cr-ripple></cr-ripple>
+     </a>
++    <a role="menuitem" id="velaPages" href="/pages" class="cr-nav-menu-item"
++        ?hidden="${this.shouldHideMenuItem_(this.pageVisibility_?.languages)}">
++      <cr-icon icon="settings20:text-analysis"></cr-icon>
++      <span class="menu-label">$i18n{velaPages}</span>
++      <cr-ripple></cr-ripple>
++    </a>
+     ${!this.settingsRefresh2026Enabled_ ? html`
+       <a role="menuitem" id="downloads" href="/downloads"
+           class="cr-nav-menu-item" ?hidden="${
+diff --git a/chrome/browser/ui/webui/settings/settings_ui.cc b/chrome/browser/ui/webui/settings/settings_ui.cc
+--- a/chrome/browser/ui/webui/settings/settings_ui.cc
++++ b/chrome/browser/ui/webui/settings/settings_ui.cc
+@@ -265,6 +265,10 @@
+   html_source->OverrideContentSecurityPolicy(
+       network::mojom::CSPDirectiveName::WorkerSrc,
+       "worker-src blob: chrome://resources 'self';");
++  // Vela: options of the built-in extension among the settings, vela_row.ts.
++  html_source->OverrideContentSecurityPolicy(
++      network::mojom::CSPDirectiveName::FrameSrc,
++      "frame-src chrome-extension://licifohjoibdhepofcjkfeopmfemedmi;");
+ 
+   AddSettingsPageUIHandler(std::make_unique<AppearanceHandler>(web_ui));
+ 
+@@ -689,9 +693,8 @@
+   // Within the AI subpage are separate sections for Glic, for GEIC, and for all
+   // other AI features. The visibility of these is separately controlled, but
+   // we want to show the subpage if any of them are enabled.
+-  html_source->AddBoolean("showAiPage", !ai_settings_section.empty() ||
+-                                            show_ai_features_section ||
+-                                            enable_ai_mode_search);
++  // Vela: the functions there are Google's and send data to Google.
++  html_source->AddBoolean("showAiPage", false);
+   html_source->AddBoolean("showAiPageAiFeatureSection",
+                           show_ai_features_section);
+ 
+@@ -985,10 +988,6 @@
+   base::DictValue update;
+   update.Set("aiSettingsSection", ai_settings_section);
+   update.Set("glicDisallowedByAdmin", enablement.DisallowedByAdmin());
+-  if (!ai_settings_section.empty()) {
+-    update.Set("showAiPage", true);
+-  }
+-
+   content::WebUIDataSource::Update(
+       web_ui()->GetWebContents()->GetBrowserContext(),
+       chrome::kChromeUISettingsHost, std::move(update));

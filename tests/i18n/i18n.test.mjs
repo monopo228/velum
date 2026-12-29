@@ -43,30 +43,30 @@ test('every page with words loads the translator', () => {
   const loads = (file, seen = new Set()) => file.endsWith('shared/t.js') || !seen.has(file) && Boolean(seen.add(file)) &&
       [...readFileSync(file, 'utf8').matchAll(/(?:from|import)\s*\(?'(\.[^']+)'/g)].some(([, next]) => loads(path.posix.join(path.posix.dirname(file), next), seen));
   for (const file of readdirSync(core, {recursive: true}).map(each => core.replaceAll('\\', '/') + each.replaceAll('\\', '/'))) {
-    if (!file.endsWith('.html') || file.includes('/vendor/')) continue;
+    // options/index.html only leads to the settings.
+    if (!file.endsWith('.html') || file.includes('/vendor/') || file.endsWith('/options/index.html')) continue;
     const scripts = [...readFileSync(file, 'utf8').matchAll(/<script[^>]*src="([^"]+)"/g)].map(([, src]) => path.posix.join(path.posix.dirname(file), src));
     assert.ok(!scripts.length || scripts.some(script => loads(script)), file);
   }
 });
 
 const ID = 'chrome-extension://licifohjoibdhepofcjkfeopmfemedmi';
-const PAGES = {options: 'options/index.html', tablo: 'ntp/index.html', hints: 'hints/index.html', sync: 'sync/settings.html', translate: 'translate/settings.html',
-  speech: 'speech/settings.html', import: 'import/index.html', viewer: 'viewer/index.html', qr: 'qr/settings.html', quick: 'quick/settings.html'};
-for (const [language, title, menu] of [['en', 'Velum settings', 'Translate page'], ['de', 'Velum-Einstellungen', 'Seite übersetzen'], ['es', 'Configuración de Velum', 'Traducir página'], ['fr', 'Velum settings']]) {
+const PAGES = {pages: 'options/pages.html', tablo: 'ntp/index.html', hints: 'hints/index.html', sync: 'sync/settings.html', translate: 'translate/settings.html',
+  speech: 'speech/settings.html', import: 'import/index.html', viewer: 'viewer/index.html', documents: 'viewer/settings.html', quick: 'quick/settings.html'};
+for (const [language, title, menu] of [['en', 'What Velum can do', 'Translate page'], ['de', 'Was Velum kann', 'Seite übersetzen'], ['es', 'Qué puede hacer Velum', 'Traducir página'], ['fr', 'What Velum can do']]) {
   test(`the pages in ${language}`, {skip: !BUILT_IN}, async () => {
     const browser = await launch(`i18n-${language}`, {args: [`--lang=${language}`]});
     try {
-      const options = await browser.open(`${ID}/${PAGES.options}`);
-      assert.equal(await until(() => options.eval('document.title'), 'title'), title);
-      assert.equal(await options.eval(`document.querySelector('a[href*="legal/"]').href.endsWith('terms.en.txt')`), true);
-      if (menu) assert.equal(await options.eval(`$t('Перевести страницу')`), menu);
-      assert.ok(!CYRILLIC.test(await options.eval('chrome.runtime.getManifest().description')));
+      const hints = await browser.open(`${ID}/${PAGES.hints}`);
+      assert.equal(await until(() => hints.eval('document.title'), 'title'), title);
+      if (menu) assert.equal(await hints.eval(`$t('Перевести страницу')`), menu);
+      assert.ok(!CYRILLIC.test(await hints.eval('chrome.runtime.getManifest().description')));
       await Promise.all(Object.entries(PAGES).map(async ([name, path]) => {
         const page = await browser.open(`${ID}/${path}`);
         await sleep(1500);
         // Names of languages in themselves and names of sites are not translated.
         const text = (await page.eval(`document.title + '\\n' + document.body.innerText + '\\n' + [...document.querySelectorAll('[title],[aria-label],[placeholder]')].map(e => [e.title, e.ariaLabel, e.placeholder].join(' ')).join('\\n')`))
-            .split('\n').filter(line => CYRILLIC.test(line) && !/^English, Deutsch/.test(line.trim()));
+            .split('\n').filter(line => CYRILLIC.test(line) && !/^(English, Deutsch|Русский$|Српски)/.test(line.trim()));
         assert.deepEqual(text, [], `${language} ${name}`);
         if (process.env.VELA_SHOTS && language !== 'fr') writeFileSync(`${process.env.VELA_SHOTS}/${language}-${name}.png`, Buffer.from((await page.cdp('Page.captureScreenshot')).data, 'base64'));
       }));

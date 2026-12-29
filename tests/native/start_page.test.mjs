@@ -113,19 +113,21 @@ for (const [url, name] of Object.entries(PAGES)) {
         bottom: Math.round([...document.body.children].findLast(e => e.offsetHeight > 200).getBoundingClientRect().bottom), height: innerHeight,
         overflow: document.documentElement.scrollHeight - innerHeight}; })()`);
     assert.equal(state.current, name);
-    assert.equal(state.links, 8);
+    assert.equal(state.links, 7);
     assert.equal(state.bottom, state.height, 'the page fills the rest of the window');
     assert.equal(state.overflow, 0);
     await browser.send('Target.closeTarget', {targetId: page.targetId});
   });
 }
 
-test('the sections lead to the settings of Velum and back', options, async () => {
-  const page = await browser.open('chrome://settings/');
-  await until(() => page.eval(`!!document.querySelector('#vela-sections a')`), 'sections');
-  await page.eval(`[...document.querySelectorAll('#vela-sections a')].find(a => a.textContent === 'Функции Velum').click()`);
-  await until(() => page.eval(`location.pathname === '/options/index.html' && !!document.querySelector('nav [aria-current]')`).catch(() => false), 'settings of Velum');
+test('a page of Velum has the sections too, and the old page of functions leads to the settings', options, async () => {
+  const page = await browser.open('chrome-extension://licifohjoibdhepofcjkfeopmfemedmi/sync/settings.html');
+  await until(() => page.eval(`document.querySelectorAll('#sections a').length === 7`), 'sections');
   await sleep(300);
-  await page.eval(`[...document.querySelectorAll('nav a')].at(-1).click()`);
-  await until(() => page.eval(`location.href === 'chrome://settings/'`).catch(() => false), 'back');
+  await browser.send('Target.activateTarget', {targetId: page.targetId});
+  await page.eval(`[...document.querySelectorAll('#sections a')].at(-1).click()`);
+  await until(() => page.eval(`location.href === 'chrome://settings/'`).catch(() => false), 'settings');
+  await page.eval(`location.href = 'chrome-extension://licifohjoibdhepofcjkfeopmfemedmi/options/index.html'`);
+  await sleep(1500);
+  assert.equal(await page.eval('location.href'), 'chrome://settings/');
 });

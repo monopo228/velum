@@ -28,10 +28,19 @@ diff --git a/chrome/browser/resources/settings/about_page/about_page.html.ts b/c
  <if expr="_google_chrome and is_macosx">
    ${!this.promoteUpdaterStatus_.hidden ? html`
      <div id="promoteUpdater" class="cr-row ${this.getPromoteUpdaterClass_()}"
+@@ -84,6 +93,8 @@
+     </div>
+   ` : ''}
+ </if>
++  <vela-row name="hints"></vela-row>
++  <vela-row name="terms"></vela-row>
+   <cr-link-row class="hr" id="help" @click="${this.onHelpClick_}"
+       label="$i18n{aboutGetHelpUsingChrome}" external>
+   </cr-link-row>
 diff --git a/chrome/browser/resources/settings/about_page/about_page.ts b/chrome/browser/resources/settings/about_page/about_page.ts
 --- a/chrome/browser/resources/settings/about_page/about_page.ts
 +++ b/chrome/browser/resources/settings/about_page/about_page.ts
-@@ -8,6 +8,7 @@
+@@ -8,9 +8,11 @@
   */
  
  // <if expr="not is_chromeos">
@@ -39,7 +48,11 @@ diff --git a/chrome/browser/resources/settings/about_page/about_page.ts b/chrome
  import '../relaunch_confirmation_dialog.js';
  // </if>
  import '../settings_page/settings_section.js';
-@@ -226,6 +227,23 @@
++import '../vela/vela_row.js';
+ import 'chrome://resources/cr_elements/cr_button/cr_button.js';
+ import 'chrome://resources/cr_elements/cr_icon_button/cr_icon_button.js';
+ import 'chrome://resources/cr_elements/cr_icon/cr_icon.js';
+@@ -226,6 +228,23 @@
  
    protected onHelpClick_() {
      this.aboutBrowserProxy_.openHelpPage();
@@ -113,11 +126,17 @@ diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provide
  
  #if BUILDFLAG(IS_CHROMEOS)
  #include "ash/constants/ash_features.h"
-@@ -366,6 +368,39 @@
+@@ -366,6 +368,45 @@
    std::u16string browser_version = VersionUI::GetAnnotatedVersionStringForUi();
  
    html_source->AddString("aboutBrowserVersion", browser_version);
 +  html_source->AddString("aboutChromiumVersion", vela::ChromiumVersion());
++  // The functions of Velum among the settings, vela/vela_rows.ts.
++  html_source->AddString("velaPages", vela::Text(u"Страницы и документы"));
++  html_source->AddString("velaPagesHelp",
++                         vela::Text(u"QR-коды, вставка и картинки"));
++  html_source->AddString("velaMove", vela::Text(u"Перенос и синхронизация"));
++  html_source->AddString("velaTranslation", vela::Text(u"Перевод"));
 +  // The choice of the language on the page of languages.
 +  html_source->AddString("velaLanguage", vela::Text(u"Язык Velum"));
 +  html_source->AddString("velaLanguageLabel",
@@ -153,6 +172,22 @@ diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provide
    html_source->AddString(
        "aboutProductCopyright",
        base::i18n::MessageFormatter::FormatWithNumberedArgs(
+@@ -4637,6 +4678,15 @@
+   AddSystemStrings(html_source);
+ #endif
+ 
++  // Vela: sections that got more in them. Elsewhere the words of Chromium stay.
++  if (vela::HasTexts()) {
++    html_source->AddString("peoplePageTitle",
++                           vela::Text(u"Профиль и синхронизация"));
++    html_source->AddString("languagesPageTitle",
++                           vela::Text(u"Языки и перевод"));
++    html_source->AddString("downloadsPageTitle", vela::Text(u"Загрузки"));
++  }
++
+   policy_indicator::AddLocalizedStrings(html_source);
+   AddSecurityKeysStrings(html_source);
+ 
 diff --git a/chrome/browser/ui/webui/version/BUILD.gn b/chrome/browser/ui/webui/version/BUILD.gn
 --- a/chrome/browser/ui/webui/version/BUILD.gn
 +++ b/chrome/browser/ui/webui/version/BUILD.gn

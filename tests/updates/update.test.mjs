@@ -52,7 +52,7 @@ before(async () => {
   await new Promise(resolve => server.once('listening', resolve));
   origin = `http://127.0.0.1:${server.address().port}`;
   browser = await launch('updates', {args: [`--velum-update-feed=${origin}/velum.json`, `--velum-update-key=${publicOf(key)}`]});
-  view = await browser.open(page('options/index.html'));
+  view = await browser.open(page('hints/index.html'));
   await until(async () => (await state()).installable, 'ready');
   answer = release({build: '1.0.0.0'});
   about = await browser.open('chrome://settings/help');

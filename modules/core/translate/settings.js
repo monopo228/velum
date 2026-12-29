@@ -1,4 +1,4 @@
-import '../shared/t.js';
+import '../shared/frame.js';
 import * as settings from '../shared/settings.js';
 import {call} from '../shared/messages.js';
 import {DEFAULTS, SECRETS} from './defaults.js';

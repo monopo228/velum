@@ -24,22 +24,24 @@ diff --git a/chrome/browser/download/chrome_download_manager_delegate.cc b/chrom
 diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
 --- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
 +++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
-@@ -3,6 +3,9 @@
+@@ -3,6 +3,10 @@
  // found in the LICENSE file.
  
  #include "chrome/browser/extensions/api/settings_private/prefs_util.h"
 +
++#include "vela/sync/password_vault.h"
 +#include "vela/ui/download_list.h"
 +#include "vela/updates/release.h"
  
  #include <memory>
  
-@@ -365,6 +368,10 @@
+@@ -365,6 +369,11 @@
    // Downloads settings.
    (*s_allowlist)[::prefs::kDownloadDefaultDirectory] =
        settings_api::PrefType::kString;
 +  (*s_allowlist)[vela::kCheckDownloadsPref] =
 +      settings_api::PrefType::kBoolean;
++  (*s_allowlist)[vela::kSyncStatePref] = settings_api::PrefType::kString;
 +  (*s_allowlist)[vela::kAutomaticUpdatesPref] =
 +      settings_api::PrefType::kBoolean;
    (*s_allowlist)[::prefs::kPromptForDownload] =
@@ -59,6 +61,25 @@ diff --git a/chrome/browser/resources/settings/downloads_page/downloads_page.htm
    ${this.autoOpenDownloads_ ? html`
      <div class="cr-row">
        <div class="flex">$i18n{openFileTypesAutomatically}</div>
+@@ -51,6 +55,7 @@
+         label="$i18n{showDownloadsWhenFinished}">
+     </settings-toggle-button>
+   ` : ''}
++  <vela-row name="media"></vela-row>
+ </settings-section>
+ <!--_html_template_end_-->`;
+ }
+diff --git a/chrome/browser/resources/settings/downloads_page/downloads_page.ts b/chrome/browser/resources/settings/downloads_page/downloads_page.ts
+--- a/chrome/browser/resources/settings/downloads_page/downloads_page.ts
++++ b/chrome/browser/resources/settings/downloads_page/downloads_page.ts
+@@ -11,6 +11,7 @@
+ import '../controls/controlled_button.js';
+ import '../controls/settings_toggle_button.js';
+ import '../settings_page/settings_section.js';
++import '../vela/vela_row.js';
+ 
+ import {WebUiListenerMixinLit} from 'chrome://resources/cr_elements/web_ui_listener_mixin_lit.js';
+ import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
 diff --git a/components/download/internal/common/base_file.cc b/components/download/internal/common/base_file.cc
 --- a/components/download/internal/common/base_file.cc
 +++ b/components/download/internal/common/base_file.cc

@@ -1,4 +1,4 @@
-import '../shared/t.js';
+import '../shared/frame.js';
 import {MIN_PASSWORD} from './crypto.js';
 import {CLIENT, signIn} from './google.js';
 import {choose, inspect, join, leave, settings as current, status, STATUS, sync} from './sync.js';

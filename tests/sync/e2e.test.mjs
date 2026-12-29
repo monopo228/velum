@@ -11,7 +11,7 @@ let place, a, b, recovery;
 
 async function computer(name) {
   const browser = await launch(`sync-${name}`);
-  const page = await browser.open(`${ID}/options/index.html`);
+  const page = await browser.open(`${ID}/hints/index.html`);
   await page.eval(`(async () => { for (const [name, file] of Object.entries({s: 'sync/sync.js', t: 'ntp/store.js', x: 'ntp/assets.js', g: 'sync/google.js', p: 'sync/providers.js'})) window[name] = await import('${ID}/' + file); })()`);
   return {name, browser, page, eval: text => page.eval(text), close: () => browser.close()};
 }

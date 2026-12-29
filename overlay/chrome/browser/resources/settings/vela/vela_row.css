@@ -1,0 +1,37 @@
+/* Part of Vela. */
+
+/* #css_wrapper_metadata_start
+ * #type=style-lit
+ * #import=chrome://resources/cr_elements/cr_shared_vars.css.js
+ * #css_wrapper_metadata_end */
+
+:host {
+  display: block;
+}
+
+:host(:not([first])) {
+  border-top: var(--cr-separator-line);
+}
+
+:host([last]) {
+  border-bottom: var(--cr-separator-line);
+}
+
+cr-expand-button,
+.text {
+  box-sizing: border-box;
+  min-height: var(--cr-section-min-height);
+  padding: var(--cr-section-vertical-padding) var(--cr-section-padding);
+}
+
+.hint {
+  color: var(--cr-secondary-text-color);
+}
+
+iframe {
+  border: 0;
+  color-scheme: light dark;
+  display: block;
+  height: 0;
+  width: 100%;
+}

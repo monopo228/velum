@@ -5,7 +5,7 @@ import {FORMATS, IMAGE_EXT, sniff, typeByMime, typeByName, mergeSettings} from '
 import {el, releaseUrls} from './render/common.js';
 import {sourceOf, fromDisposition, baseName} from './lib/source.js';
 import {ENCODINGS} from './lib/encoding.js';
-import {load as loadSettings, save as saveSettings} from '../shared/settings.js';
+import {load as loadSettings} from '../shared/settings.js';
 
 const $ = id => document.getElementById(id);
 const content = $('content');
@@ -284,20 +284,6 @@ async function askPassword(wrong) {
   return r === 'ok' ? input.value : null;
 }
 
-async function settings() {
-  const {LANGS} = await import('./ocr.js');
-  const s = mergeSettings(await loadSettings('viewer', {}));
-  const box = (label, on) => { const i = el('input', {type: 'checkbox', checked: on}); return [i, el('label', {}, i, label)]; };
-  const types = Object.entries(FORMATS).map(([k, f]) => [k, ...box(f.label, s.types[k])]);
-  const langs = Object.entries(LANGS).map(([k, t]) => [k, ...box(t, s.ocrLangs.includes(k))]);
-  const r = await dialog($t('Настройки просмотра'), [
-    el('p', {}, $t('Открывать по ссылкам во вкладке, а не скачивать:')), el('div', {style: 'text-align:left;margin:0'}, ...types.map(t => t[2])),
-    el('p', {}, $t('Файлы, которые сайт явно отдаёт на скачивание, всегда скачиваются.')),
-    el('p', {}, $t('Языки распознавания текста:')), el('div', {style: 'text-align:left;margin:0'}, ...langs.map(t => t[2]))],
-  [['ok', $t('Сохранить')], ['', $t('Отмена')]]);
-  if (r === 'ok') await saveSettings('viewer', {types: Object.fromEntries(types.map(([k, i]) => [k, i.checked])), ocrLangs: langs.filter(l => l[1].checked).map(l => l[0])});
-}
-
 const pick = () => { $('file').value = ''; $('file').click(); };
 function welcome() {
   content.replaceChildren(el('div', {class: 'welcome'}, el('h1', {}, $t('Просмотр документов')),
@@ -319,7 +305,7 @@ $('fit').onclick = fit;
 $('print').onclick = print;
 $('save').onclick = save;
 $('ocr').onclick = runOcr;
-$('settings').onclick = settings;
+$('settings').onclick = () => chrome.tabs.create({url: 'chrome://settings/pages?vela=documents'});
 $('native').onclick = () => chrome.runtime.sendMessage({target: 'viewer', type: 'native', url: doc.url.href});
 $('toc-toggle').onclick = e => { $('toc').hidden = !$('toc').hidden; e.target.ariaExpanded = String(!$('toc').hidden); };
 $('encoding').append(...ENCODINGS.map(([v, t]) => el('option', {value: v}, t)));
@@ -368,5 +354,4 @@ else {
   loadCompanions();
   const src = sourceOf(location.href);
   if (src) openUrl(src); else welcome();
-  if (location.hash === '#settings') settings();
 }

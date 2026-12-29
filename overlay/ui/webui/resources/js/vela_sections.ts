@@ -2,18 +2,16 @@
 
 const PRIVACY = '/privacy';
 
-// The same words are in modules/core/i18n for the row of options/index.html.
+// The same row is above the pages of Velum, modules/core/shared/frame.js.
 const NAMES: Record<string, string[]> = {
   ru: ['Закладки', 'Загрузки', 'История', 'Расширения', 'Пароли',
-       'Безопасность', 'Функции Velum', 'Настройки', 'Разделы браузера'],
+       'Безопасность', 'Настройки', 'Разделы браузера'],
   en: ['Bookmarks', 'Downloads', 'History', 'Extensions', 'Passwords',
-       'Security', 'Velum features', 'Settings', 'Sections of the browser'],
+       'Security', 'Settings', 'Sections of the browser'],
   de: ['Lesezeichen', 'Downloads', 'Verlauf', 'Erweiterungen', 'Passwörter',
-       'Sicherheit', 'Velum-Funktionen', 'Einstellungen',
-       'Bereiche des Browsers'],
+       'Sicherheit', 'Einstellungen', 'Bereiche des Browsers'],
   es: ['Marcadores', 'Descargas', 'Historial', 'Extensiones', 'Contraseñas',
-       'Seguridad', 'Funciones de Velum', 'Configuración',
-       'Secciones del navegador'],
+       'Seguridad', 'Configuración', 'Secciones del navegador'],
 };
 // The pages of Chromium name the language of the interface here.
 const names = NAMES[document.documentElement.lang.split('-')[0]!] ?? NAMES['en']!;
@@ -25,9 +23,6 @@ const SECTIONS: string[] = [
   'chrome://extensions/',
   'chrome://password-manager/passwords',
   'chrome://settings' + PRIVACY,
-  // The settings of the built-in Velum extension; the same row is in its
-  // options/index.html.
-  'chrome-extension://licifohjoibdhepofcjkfeopmfemedmi/options/index.html',
   'chrome://settings/',
 ];
 
