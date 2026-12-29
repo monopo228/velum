@@ -1,0 +1,96 @@
+{
+  "manifest_version": 3,
+  "name": "Velum",
+  "version": "0.1.0",
+  "default_locale": "ru",
+  "description": "Встроенные функции браузера Velum",
+  "minimum_chrome_version": "159",
+  "background": {
+    "service_worker": "background/main.js",
+    "type": "module"
+  },
+  "chrome_url_overrides": {
+    "newtab": "ntp/index.html"
+  },
+  "options_ui": {
+    "page": "options/index.html",
+    "open_in_tab": true
+  },
+  "permissions": [
+    "alarms",
+    "bookmarks",
+    "clipboardRead",
+    "clipboardWrite",
+    "contextMenus",
+    "declarativeNetRequestWithHostAccess",
+    "downloads",
+    "favicon",
+    "history",
+    "identity",
+    "offscreen",
+    "scripting",
+    "search",
+    "sessions",
+    "storage",
+    "tabs",
+    "tts",
+    "unlimitedStorage"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "paste/content.js",
+        "media/content.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true
+    },
+    {
+      "matches": [
+        "*://*.youtube.com/*",
+        "*://*.youtube-nocookie.com/*"
+      ],
+      "js": [
+        "media/youtube.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
+    }
+  ],
+  "commands": {
+    "force-paste": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Y"
+      },
+      "description": "Вставить текст принудительно"
+    }
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAw50UUiPTH0/XPh2sNiXva7rqFNtDTkNGvUWSzBIsho8DGsVyPB1PQNBhSrHGaASXXaI5ajCLYnTCjwP24P+ot0kcURTvsxUWo5wlNHwr8vgJq3RalYRj7OyFRkZPBMEhoMrqRcrpEiGKrUFw6VfsCFxH99td4qyNO4mZq7Av8j3rqHL3K3b48ZRBKry9bTPfNiYpaHSt4Eg1vN6cxraagvwo4MitG3vJaAMsmVcxpVYjGgKKrqcou7ifDiijbrqOzqu56uY6sz9ZF0kRrsrzUI8NbfjYqZBIq1LqevfMYkw2kz6nk61HOIcLbMp7YRixoe+SpF2+xOwGatlMAJXJBwIDAQAB",
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "viewer/index.html"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ],
+  "icons": {
+    "16": "icons/velum-16.png",
+    "32": "icons/velum-32.png",
+    "48": "icons/velum-48.png",
+    "128": "icons/velum-128.png"
+  }
+}

@@ -1,0 +1,522 @@
+diff --git a/chrome/browser/ui/browser.cc b/chrome/browser/ui/browser.cc
+--- a/chrome/browser/ui/browser.cc
++++ b/chrome/browser/ui/browser.cc
+@@ -28,6 +28,7 @@
+ #include "base/process/process_info.h"
+ #include "base/strings/string_number_conversions.h"
+ #include "base/strings/string_util.h"
++#include "base/task/sequenced_task_runner.h"
+ #include "base/strings/utf_string_conversions.h"
+ #include "base/task/single_thread_task_runner.h"
+ #include "base/threading/thread.h"
+@@ -111,7 +112,11 @@
+ #include "chrome/browser/ui/ui_features.h"
+ #include "chrome/browser/ui/unload_controller.h"
+ #include "chrome/browser/ui/views/tabs/dragging/tab_drag_controller.h"
++#include "chrome/browser/ui/omnibox/omnibox_controller.h"
++#include "chrome/browser/ui/omnibox/omnibox_edit_model.h"
++#include "chrome/browser/ui/omnibox/omnibox_tab_helper.h"
+ #include "chrome/browser/ui/web_applications/app_browser_controller.h"
++#include "vela/browser/start_page_tab.h"
+ #include "chrome/browser/ui/web_modal/browser_window_modal_dialog_delegate.h"
+ #include "chrome/browser/ui/window_feature_controller/window_feature_controller.h"
+ #include "chrome/browser/ui/window_sizer/window_sizer.h"
+@@ -745,6 +750,48 @@
+   // Save what the user's currently typing, so it can be restored when we
+   // switch back to this tab.
+   window_->GetLocationBar()->SaveStateToContents(contents);
++  LeaveStartPage(contents);
++}
++
++void Browser::LeaveStartPage(WebContents* contents) {
++  const int index = tab_strip_model_->GetIndexOfWebContents(contents);
++  if (index == TabStripModel::kNoTab || tab_strip_model_->closing_all() ||
++      !vela::IsUnusedStartPage(contents) ||
++      tab_strip_model_->IsTabPinned(index) ||
++      tab_strip_model_->GetTabGroupForTab(index) ||
++      tab_strip_model_->GetTabAtIndex(index)->IsSplit()) {
++    return;
++  }
++  start_page_text_ = window_->GetLocationBar()
++                             ->GetOmniboxController()
++                             ->edit_model()
++                             ->user_input_in_progress()
++                         ? contents->TakeUserData(
++                               OmniboxTabHelper::kOmniboxStateKey)
++                         : nullptr;
++  // The tab strip cannot be changed while it reports a change.
++  base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
++      FROM_HERE,
++      base::BindOnce(&Browser::CloseLeftStartPage, weak_factory_.GetWeakPtr(),
++                     contents->GetWeakPtr()));
++}
++
++void Browser::CloseLeftStartPage(base::WeakPtr<WebContents> contents) {
++  const int index = contents
++                        ? tab_strip_model_->GetIndexOfWebContents(contents.get())
++                        : TabStripModel::kNoTab;
++  if (index != TabStripModel::kNoTab &&
++      index != tab_strip_model_->active_index() &&
++      vela::IsUnusedStartPage(contents.get())) {
++    tab_strip_model_->CloseWebContentsAt(index, TabCloseTypes::CLOSE_NONE);
++  }
++}
++
++void Browser::RestoreStartPageText(WebContents* contents) {
++  if (start_page_text_ && vela::IsUnusedStartPage(contents)) {
++    contents->SetUserData(OmniboxTabHelper::kOmniboxStateKey,
++                          std::move(start_page_text_));
++  }
+ }
+ 
+ void Browser::OnActiveTabChanged(const TabStripModelChange& change,
+@@ -816,6 +863,7 @@
+   int index = selection.new_model.active().has_value()
+                   ? static_cast<int>(selection.new_model.active().value())
+                   : TabStripModel::kNoTab;
++  RestoreStartPageText(selection.new_contents);
+   window_->OnActiveTabChanged(selection.old_contents, selection.new_contents,
+                               index, selection.reason);
+ 
+diff --git a/chrome/browser/ui/browser.h b/chrome/browser/ui/browser.h
+--- a/chrome/browser/ui/browser.h
++++ b/chrome/browser/ui/browser.h
+@@ -18,6 +18,7 @@
+ #include "base/memory/raw_ptr.h"
+ #include "base/memory/scoped_refptr.h"
+ #include "base/memory/weak_ptr.h"
++#include "base/supports_user_data.h"
+ #include "base/scoped_observation.h"
+ #include "base/scoped_observation_traits.h"
+ #include "base/time/time.h"
+@@ -223,6 +224,12 @@
+                      bool had_active_modal_dialog);
+   void RestoreFocusAfterTabModalPopupClose(tabs::TabHandle active_tab_handle);
+   void OnTabDeactivated(content::WebContents* contents);
++
++  // Vela: an unused start page closes once another tab is in front. The text
++  // typed in its address bar waits for the next start page.
++  void LeaveStartPage(content::WebContents* contents);
++  void CloseLeftStartPage(base::WeakPtr<content::WebContents> contents);
++  void RestoreStartPageText(content::WebContents* contents);
+   void OnActiveTabChanged(const TabStripModelChange& change,
+                           const TabStripSelectionChange& selection);
+   void OnTabMoved(int from_index, int to_index);
+@@ -300,6 +307,9 @@
+ 
+   std::unique_ptr<BrowserWindowFeatures> features_;
+ 
++  // Vela: address bar state of the last start page that was left.
++  std::unique_ptr<base::SupportsUserData::Data> start_page_text_;
++
+   // Tracks whether the browser object is fully initialized.
+   bool is_initialized_ = false;
+ 
+diff --git a/chrome/browser/ui/browser_commands.cc b/chrome/browser/ui/browser_commands.cc
+--- a/chrome/browser/ui/browser_commands.cc
++++ b/chrome/browser/ui/browser_commands.cc
+@@ -214,6 +214,7 @@
+ #include "rlz/buildflags/buildflags.h"
+ #include "third_party/metrics_proto/omnibox_event.pb.h"
+ #include "third_party/omnibox_proto/chrome_aim_entry_point.pb.h"
++#include "vela/browser/start_page_tab.h"
+ #include "ui/base/clipboard/clipboard.h"
+ #include "ui/base/clipboard/clipboard_buffer.h"
+ #include "ui/base/clipboard/scoped_clipboard_writer.h"
+@@ -1368,6 +1369,17 @@
+                              NewTabTypes context) {
+   if (context != NewTabTypes::kNoUserAction) {
+     base::RecordAction(base::UserMetricsAction("NewTab"));
++  }
++
++  // Vela: one unused start page per window is enough.
++  if (context == NewTabTypes::kNewTabCommand ||
++      context == NewTabTypes::kNewTabButton) {
++    content::WebContents* const active =
++        browser->GetTabStripModel()->GetActiveWebContents();
++    if (active && vela::IsUnusedStartPage(active)) {
++      FocusLocationBar(browser);
++      return *active;
++    }
+   }
+ 
+   UMA_HISTOGRAM_ENUMERATION("Tab.NewTab", context,
+diff --git a/chrome/browser/ui/browser_tab_strip_model_delegate.cc b/chrome/browser/ui/browser_tab_strip_model_delegate.cc
+--- a/chrome/browser/ui/browser_tab_strip_model_delegate.cc
++++ b/chrome/browser/ui/browser_tab_strip_model_delegate.cc
+@@ -63,6 +63,7 @@
+ #include "content/public/browser/web_contents.h"
+ #include "content/public/browser/web_contents_delegate.h"
+ #include "ui/base/mojom/window_show_state.mojom.h"
++#include "vela/browser/start_page_tab.h"
+ 
+ #if BUILDFLAG(IS_CHROMEOS)
+ #include "chrome/browser/ui/chromeos/locked_state/locked_state_controller.h"
+@@ -332,6 +333,20 @@
+     content::WebContents* contents) {
+   return UnloadController::From(browser_)->ShouldRunUnloadListenerBeforeClosing(
+       contents);
++}
++
++bool BrowserTabStripModelDelegate::OnLastTabsClosing(
++    content::WebContents* contents) {
++  if (browser_->GetType() != BrowserWindowInterface::TYPE_NORMAL ||
++      browser_->IsDeleteScheduled() || browser_shutdown::IsTryingToQuit()) {
++    return true;
++  }
++  if (browser_->GetTabStripModel()->count() == 1 &&
++      vela::IsUnusedStartPage(contents)) {
++    return false;
++  }
++  chrome::AddTabAt(browser_, GURL(), -1, /*foreground=*/true);
++  return true;
+ }
+ 
+ bool BrowserTabStripModelDelegate::IsTabClosable(
+diff --git a/chrome/browser/ui/browser_tab_strip_model_delegate.h b/chrome/browser/ui/browser_tab_strip_model_delegate.h
+--- a/chrome/browser/ui/browser_tab_strip_model_delegate.h
++++ b/chrome/browser/ui/browser_tab_strip_model_delegate.h
+@@ -72,6 +72,7 @@
+   bool RunUnloadListenerBeforeClosing(content::WebContents* contents) override;
+   bool ShouldRunUnloadListenerBeforeClosing(
+       content::WebContents* contents) override;
++  bool OnLastTabsClosing(content::WebContents* contents) override;
+   bool IsTabClosable(const tabs::TabInterface* tab) const override;
+   bool CanReload() const override;
+   void AddToReadLater(
+diff --git a/chrome/browser/ui/tabs/BUILD.gn b/chrome/browser/ui/tabs/BUILD.gn
+--- a/chrome/browser/ui/tabs/BUILD.gn
++++ b/chrome/browser/ui/tabs/BUILD.gn
+@@ -542,6 +542,7 @@
+       ":tab_strip",
+       ":tabs",
+       ":utils",
++      "//vela:browser",
+       "//chrome/app:command_ids",
+       "//chrome/app/vector_icons",
+       "//chrome/browser:browser_process",
+diff --git a/chrome/browser/ui/tabs/tab_features.cc b/chrome/browser/ui/tabs/tab_features.cc
+--- a/chrome/browser/ui/tabs/tab_features.cc
++++ b/chrome/browser/ui/tabs/tab_features.cc
+@@ -300,6 +300,7 @@
+ #include "net/base/features.h"
+ #include "ui/accessibility/accessibility_features.h"
+ #include "ui/base/unowned_user_data/user_data_factory.h"
++#include "vela/browser/start_page_history.h"
+ 
+ #if BUILDFLAG(IS_CHROMEOS)
+ #include "chrome/browser/apps/app_service/app_service_proxy_factory.h"  // nogncheck
+@@ -589,6 +590,7 @@
+   }
+ 
+   BookmarkTabHelper::CreateForWebContents(tab.GetContents());
++  vela::StartPageHistory::CreateForWebContents(tab.GetContents());
+   if (tab.GetBrowserWindowInterface()->GetType() ==
+           BrowserWindowInterface::TYPE_NORMAL &&
+       page_action_controller_->ActionExists(kActionBookmarkThisTab)) {
+diff --git a/chrome/browser/ui/tabs/tab_strip_model.cc b/chrome/browser/ui/tabs/tab_strip_model.cc
+--- a/chrome/browser/ui/tabs/tab_strip_model.cc
++++ b/chrome/browser/ui/tabs/tab_strip_model.cc
+@@ -1434,6 +1434,9 @@
+ 
+   CHECK(contents);
+   CHECK_NE(GetIndexOfWebContents(contents), kNoTab);
++  if (!PrepareToCloseLastTabs({contents})) {
++    return;
++  }
+   CloseTabs({contents}, close_types);
+ }
+ 
+@@ -3765,7 +3768,6 @@
+ void TabStripModel::ExecuteCloseTabs(
+     base::RepeatingCallback<std::vector<tabs::TabHandle>()> get_tabs_to_close,
+     uint32_t close_types) {
+-  ReentrancyCheck reentrancy_check(&reentrancy_guard_);
+   const std::vector<tabs::TabHandle> tab_handles_to_close =
+       std::move(get_tabs_to_close).Run();
+ 
+@@ -3778,6 +3780,11 @@
+     }
+   }
+ 
++  if (web_contents_to_close.empty() ||
++      !PrepareToCloseLastTabs(web_contents_to_close)) {
++    return;
++  }
++  ReentrancyCheck reentrancy_check(&reentrancy_guard_);
+   CreateHistoricalSplitIfClosing(tabs_to_close, close_types);
+   CloseTabs(web_contents_to_close, close_types);
+ }
+@@ -4076,6 +4083,18 @@
+ 
+ ///////////////////////////////////////////////////////////////////////////////
+ // TabStripModel, private:
++
++bool TabStripModel::PrepareToCloseLastTabs(
++    base::span<content::WebContents* const> closing) {
++  // A page that has to agree first comes here again when it does.
++  if (closing_all_ || static_cast<int>(closing.size()) != count() ||
++      std::ranges::any_of(closing, [this](content::WebContents* contents) {
++        return ShouldRunUnloadListenerBeforeClosing(contents);
++      })) {
++    return true;
++  }
++  return delegate_->OnLastTabsClosing(closing.front());
++}
+ 
+ bool TabStripModel::RunUnloadListenerBeforeClosing(
+     content::WebContents* contents) {
+diff --git a/chrome/browser/ui/tabs/tab_strip_model.h b/chrome/browser/ui/tabs/tab_strip_model.h
+--- a/chrome/browser/ui/tabs/tab_strip_model.h
++++ b/chrome/browser/ui/tabs/tab_strip_model.h
+@@ -1161,6 +1161,10 @@
+   //   violated in tests [and possibly in the wild as well].
+   void SendDetachWebContentsNotifications(DetachNotifications* notifications);
+ 
++  // Vela: closing every tab leaves the window with a start page. Returns false
++  // when there is nothing to close. Must run before the reentrancy check.
++  bool PrepareToCloseLastTabs(base::span<content::WebContents* const> closing);
++
+   bool RunUnloadListenerBeforeClosing(content::WebContents* contents);
+   bool ShouldRunUnloadListenerBeforeClosing(content::WebContents* contents);
+ 
+diff --git a/chrome/browser/ui/tabs/tab_strip_model_delegate.h b/chrome/browser/ui/tabs/tab_strip_model_delegate.h
+--- a/chrome/browser/ui/tabs/tab_strip_model_delegate.h
++++ b/chrome/browser/ui/tabs/tab_strip_model_delegate.h
+@@ -180,6 +180,10 @@
+   virtual bool ShouldRunUnloadListenerBeforeClosing(
+       content::WebContents* contents) = 0;
+ 
++  // Vela: every tab is about to close, `contents` is the first of them. May add
++  // a tab so that the window stays. Returns false to close nothing.
++  virtual bool OnLastTabsClosing(content::WebContents* contents);
++
+   // Returns true if `tab` is allowed to be closed.
+   virtual bool IsTabClosable(const tabs::TabInterface* tab) const = 0;
+ 
+diff --git a/chrome/browser/ui/toolbar/BUILD.gn b/chrome/browser/ui/toolbar/BUILD.gn
+--- a/chrome/browser/ui/toolbar/BUILD.gn
++++ b/chrome/browser/ui/toolbar/BUILD.gn
+@@ -14,6 +14,7 @@
+   ]
+   public_deps = [ "//components/omnibox/browser:location_bar" ]
+   deps = [
++    "//vela:browser",
+     "//base",
+     "//chrome/browser/autocomplete",
+     "//chrome/browser/contextual_tasks",
+diff --git a/chrome/browser/ui/toolbar/chrome_location_bar_model_delegate.cc b/chrome/browser/ui/toolbar/chrome_location_bar_model_delegate.cc
+--- a/chrome/browser/ui/toolbar/chrome_location_bar_model_delegate.cc
++++ b/chrome/browser/ui/toolbar/chrome_location_bar_model_delegate.cc
+@@ -39,6 +39,7 @@
+ #include "extensions/common/constants.h"
+ #include "ui/base/ui_base_features.h"
+ #include "url/gurl.h"
++#include "vela/browser/start_page_tab.h"
+ 
+ #if !BUILDFLAG(IS_ANDROID)
+ #include "chrome/browser/extensions/extension_ui_util.h"
+@@ -57,6 +58,11 @@
+ content::NavigationEntry* ChromeLocationBarModelDelegate::GetNavigationEntry()
+     const {
+   content::NavigationController* controller = GetNavigationController();
++  // Vela: a site chosen on the start page shows its address at once. The page is
++  // ours and already blank, so nobody can pretend to be that site.
++  if (controller && vela::IsLeavingStartPage(GetActiveWebContents())) {
++    return controller->GetPendingEntry();
++  }
+   return controller ? controller->GetVisibleEntry() : nullptr;
+ }
+ 
+diff --git a/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.cc
+--- a/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.cc
++++ b/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.h"
++
++#include <algorithm>
+ 
+ #include "base/feature_list.h"
+ #include "base/functional/bind.h"
+@@ -238,6 +240,43 @@
+     new_tab_button_->GetViewAccessibility().SetName(
+         l10n_util::GetStringUTF16(IDS_ACCNAME_NEWTAB));
+ 
++    // Vela: while an unused start page is in front, the button closes it.
++    tab_strip_->SetStartPageCallback(base::BindRepeating(
++        [](views::Button* button, bool start_page_in_front) {
++          const bool rounded = features::IsRoundedIconsEnabled();
++          views::AsViewClass<TabStripControlButton>(button)->SetVectorIcon(
++              start_page_in_front
++                  ? (rounded ? vector_icons::kCloseIcon
++                             : vector_icons::kCloseChromeRefreshOldIcon)
++                  : (rounded ? vector_icons::kAddWeight500CustomIcon
++                             : vector_icons::kAddOldIcon));
++          // In front it looks like the tab in front.
++          auto* const control =
++              views::AsViewClass<TabStripControlButton>(button);
++          control->SetForegroundFrameActiveColorId(
++              start_page_in_front ? kColorTabForegroundActiveFrameActive
++                                  : kColorTabForegroundInactiveFrameActive);
++          control->SetForegroundFrameInactiveColorId(
++              start_page_in_front ? kColorTabForegroundActiveFrameInactive
++                                  : kColorNewTabButtonCRForegroundFrameInactive);
++          control->SetBackgroundFrameActiveColorId(
++              start_page_in_front ? kColorTabBackgroundActiveFrameActive
++                                  : kColorNewTabButtonBackgroundFrameActive);
++          control->SetBackgroundFrameInactiveColorId(
++              start_page_in_front ? kColorTabBackgroundActiveFrameInactive
++                                  : kColorNewTabButtonBackgroundFrameInactive);
++          const std::u16string close = u"Закрыть новую вкладку";
++          button->SetTooltipText(
++              start_page_in_front
++                  ? close
++                  : l10n_util::GetStringUTF16(IDS_TOOLTIP_NEW_TAB));
++          button->GetViewAccessibility().SetName(
++              start_page_in_front
++                  ? close
++                  : l10n_util::GetStringUTF16(IDS_ACCNAME_NEWTAB));
++        },
++        base::Unretained(new_tab_button_.get())));
++
+ #if BUILDFLAG(IS_LINUX)
+     // On Linux, middle-clicking the New Tab Button triggers
+     // paste and navigate, either to URLs or to search queries.
+@@ -336,6 +375,13 @@
+ 
+   if (reserved_grab_handle_space_) {
+     children.emplace_back(reserved_grab_handle_space_.get());
++  }
++
++  // Vela: the main menu.
++  for (views::View* const child : views::View::children()) {
++    if (!std::ranges::contains(children, child)) {
++      children.emplace_back(child);
++    }
+   }
+ 
+   return children;
+diff --git a/chrome/browser/ui/views/tabs/tab_container.cc b/chrome/browser/ui/views/tabs/tab_container.cc
+--- a/chrome/browser/ui/views/tabs/tab_container.cc
++++ b/chrome/browser/ui/views/tabs/tab_container.cc
+@@ -824,7 +824,8 @@
+         controller_->IsGroupCollapsed(current_group.value());
+ 
+     const bool is_collapsed =
+-        (is_collapsed_by_group || is_collapsed_by_focus_mode) &&
++        (is_collapsed_by_group || is_collapsed_by_focus_mode ||
++         tab->is_hidden_start_page()) &&
+         (tab->bounds().width() <= tab->tab_style()->GetTabOverlap());
+     const bool should_be_visible = is_collapsed ? false : last_tab_visible;
+ 
+diff --git a/chrome/browser/ui/views/tabs/tab_slot_controller.h b/chrome/browser/ui/views/tabs/tab_slot_controller.h
+--- a/chrome/browser/ui/views/tabs/tab_slot_controller.h
++++ b/chrome/browser/ui/views/tabs/tab_slot_controller.h
+@@ -68,6 +68,10 @@
+   // Adds the selection from the anchor to `tab`.
+   virtual void AddSelectionFromAnchorTo(Tab* tab) = 0;
+ 
++  // Vela: the page in a tab changed, so it may have become or stopped being an
++  // unused start page.
++  virtual void OnTabPageChanged() {}
++
+   // Closes the tab.
+   virtual void CloseTab(Tab* tab, CloseTabSource source) = 0;
+ 
+diff --git a/chrome/browser/ui/views/tabs/tab_strip.cc b/chrome/browser/ui/views/tabs/tab_strip.cc
+--- a/chrome/browser/ui/views/tabs/tab_strip.cc
++++ b/chrome/browser/ui/views/tabs/tab_strip.cc
+@@ -1241,7 +1241,42 @@
+   tab_container_->SetAvailableWidthCallback(available_width_callback);
+ }
+ 
++void TabStrip::SetStartPageCallback(
++    base::RepeatingCallback<void(bool)> callback) {
++  start_page_callback_ = std::move(callback);
++}
++
++void TabStrip::OnTabPageChanged() {
++  if (!start_page_callback_ || controller_->IsBrowserClosing()) {
++    return;
++  }
++  bool changed = false;
++  bool in_front = false;
++  for (int i = 0; i < GetTabCount(); ++i) {
++    Tab* const tab = tab_at(i);
++    changed |= tab->UpdateIsHiddenStartPage();
++    in_front |= tab->is_hidden_start_page() && tab->IsActive();
++  }
++  if (changed) {
++    tab_container_->CompleteAnimationAndLayout();
++    PreferredSizeChanged();
++  }
++  // Without other tabs there is nothing to go back to: the button stays a plus.
++  in_front = in_front && GetTabCount() > 1;
++  if (std::exchange(start_page_in_front_, in_front) != in_front) {
++    start_page_callback_.Run(in_front);
++  }
++}
++
+ void TabStrip::NewTabButtonPressed(const ui::Event& event) {
++  if (start_page_in_front_) {
++    TabStripModel* const model =
++        GetBrowserWindowInterface()->GetTabStripModel();
++    model->CloseWebContentsAt(model->active_index(),
++                              TabCloseTypes::CLOSE_USER_GESTURE);
++    return;
++  }
++
+   new_tab_button_pressed_start_time_ = base::TimeTicks::Now();
+ 
+   base::RecordAction(base::UserMetricsAction("NewTab_Button"));
+@@ -1606,6 +1641,8 @@
+            no_longer_selected, newly_selected)) {
+     tab_at(tab_index)->SelectedStateChanged();
+   }
++
++  OnTabPageChanged();
+ }
+ 
+ TabGroup* TabStrip::GetTabGroup(const tab_groups::TabGroupId& id) const {
+diff --git a/chrome/browser/ui/views/tabs/tab_strip.h b/chrome/browser/ui/views/tabs/tab_strip.h
+--- a/chrome/browser/ui/views/tabs/tab_strip.h
++++ b/chrome/browser/ui/views/tabs/tab_strip.h
+@@ -92,6 +92,11 @@
+       base::RepeatingCallback<int()> available_width_callback);
+ 
+   void NewTabButtonPressed(const ui::Event& event);
++
++  // Vela: `callback` learns when an unused start page comes to the front and
++  // when it leaves or becomes an ordinary tab.
++  void SetStartPageCallback(base::RepeatingCallback<void(bool)> callback);
++  void OnTabPageChanged() override;
+ 
+   // Returns the size needed for the specified views. This is invoked during
+   // drag and drop to calculate offsets and positioning.
+@@ -420,6 +425,9 @@
+ 
+   raw_ref<TabDragContextImpl, AcrossTasksDanglingUntriaged> drag_context_;
+ 
++  base::RepeatingCallback<void(bool)> start_page_callback_;
++  bool start_page_in_front_ = false;
++
+   // The View parent for the tabs and the various group views.
+   raw_ptr<TabContainer, AcrossTasksDanglingUntriaged> tab_container_;
+ 
+diff --git a/chrome/browser/ui/views/tabs/tab_strip_layout_helper.cc b/chrome/browser/ui/views/tabs/tab_strip_layout_helper.cc
+--- a/chrome/browser/ui/views/tabs/tab_strip_layout_helper.cc
++++ b/chrome/browser/ui/views/tabs/tab_strip_layout_helper.cc
+@@ -416,6 +416,11 @@
+ }
+ 
+ bool TabStripLayoutHelper::SlotIsCollapsedTab(int i) const {
++  if (slots_[i].type == TabSlotView::ViewType::kTab &&
++      views::AsViewClass<Tab>(slots_[i].view)->is_hidden_start_page()) {
++    return true;
++  }
++
+   const std::optional<tab_groups::TabGroupId> focused_group =
+       controller_->GetFocusedGroup();
+ 

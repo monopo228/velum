@@ -1,0 +1,27 @@
+diff --git a/build/toolchain/win/midl.py b/build/toolchain/win/midl.py
+--- a/build/toolchain/win/midl.py
++++ b/build/toolchain/win/midl.py
+@@ -504,6 +504,11 @@
+     _, mismatch, errors = filecmp.cmpfiles(
+         midl_output_dir, outdir, common_files
+     )
++    # Vela: on localized Windows MIDL orders the name index of a .tlb differently
++    # from the checked-in file. The checked-in one, already in outdir, is used;
++    # differences in headers and sources stay errors.
++    if not errors and all(f.endswith('.tlb') for f in mismatch):
++        mismatch = []
+     assert not errors
+ 
+     if mismatch:
+diff --git a/testing/scripts/common.py b/testing/scripts/common.py
+--- a/testing/scripts/common.py
++++ b/testing/scripts/common.py
+@@ -82,7 +82,7 @@
+     return
+   try:
+     existing_acls = subprocess.check_output(
+-      ['icacls', acl_dir], stderr=subprocess.STDOUT, universal_newlines=True
++      ['icacls', acl_dir], stderr=subprocess.STDOUT, universal_newlines=True, errors='replace'
+     )
+   except subprocess.CalledProcessError as e:
+     logging.error('Failed to retrieve existing ACLs for directory %s', acl_dir)

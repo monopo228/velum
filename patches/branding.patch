@@ -1,0 +1,95 @@
+diff --git a/chrome/app/theme/chromium/BRANDING b/chrome/app/theme/chromium/BRANDING
+--- a/chrome/app/theme/chromium/BRANDING
++++ b/chrome/app/theme/chromium/BRANDING
+@@ -1,9 +1,9 @@
+ COMPANY_FULLNAME=The Chromium Authors
+ COMPANY_SHORTNAME=The Chromium Authors
+-PRODUCT_FULLNAME=Chromium
+-PRODUCT_SHORTNAME=Chromium
+-PRODUCT_INSTALLER_FULLNAME=Chromium Installer
+-PRODUCT_INSTALLER_SHORTNAME=Chromium Installer
++PRODUCT_FULLNAME=Velum
++PRODUCT_SHORTNAME=Velum
++PRODUCT_INSTALLER_FULLNAME=Velum Installer
++PRODUCT_INSTALLER_SHORTNAME=Velum Installer
+ COPYRIGHT=Copyright @LASTCHANGE_YEAR@ The Chromium Authors. All rights reserved.
+ MAC_BUNDLE_ID=org.chromium.Chromium
+ MAC_CREATOR_CODE=Cr24
+diff --git a/chrome/install_static/chromium_install_modes.h b/chrome/install_static/chromium_install_modes.h
+--- a/chrome/install_static/chromium_install_modes.h
++++ b/chrome/install_static/chromium_install_modes.h
+@@ -21,7 +21,7 @@
+ 
+ // The brand-specific product name to be included as a component of the install
+ // and user data directory paths.
+-inline constexpr wchar_t kProductPathName[] = L"Chromium";
++inline constexpr wchar_t kProductPathName[] = L"Velum";
+ 
+ // The brand-specific safe browsing client name.
+ inline constexpr char kSafeBrowsingName[] = "chromium";
+@@ -54,23 +54,23 @@
+         .logo_suffix = L"",  // No logo suffix for the primary install mode.
+         .app_guid =
+             L"",  // Empty app_guid since no integration with Google Update.
+-        .base_app_name = L"Chromium",              // A distinct base_app_name.
+-        .base_app_id = L"Chromium",                // A distinct base_app_id.
+-        .browser_prog_id_prefix = L"ChromiumHTM",  // Browser ProgID prefix.
++        .base_app_name = L"Velum",              // A distinct base_app_name.
++        .base_app_id = L"Velum",                // A distinct base_app_id.
++        .browser_prog_id_prefix = L"VelumHTM",  // Browser ProgID prefix.
+         .browser_prog_id_description =
+-            L"Chromium HTML Document",  // Browser ProgID description.
+-        .direct_launch_url_scheme = "chromium",
+-        .pdf_prog_id_prefix = L"ChromiumPDF",  // PDF ProgID prefix.
++            L"Velum HTML Document",  // Browser ProgID description.
++        .direct_launch_url_scheme = "vela-browser",
++        .pdf_prog_id_prefix = L"VelumPDF",  // PDF ProgID prefix.
+         .pdf_prog_id_description =
+-            L"Chromium PDF Document",  // PDF ProgID description.
++            L"Velum PDF Document",  // PDF ProgID description.
+         .active_setup_guid =
+-            L"{7D2B3E1D-D096-4594-9D8F-A6667F12E0AC}",  // Active Setup
++            L"{C1E7B0A4-3F58-4D19-8B62-70D5A9E4F316}",  // Active Setup
+                                                         // GUID.
+-        .toast_activator_clsid = {0x635EFA6F,
+-                                  0x08D6,
+-                                  0x4EC9,
+-                                  {0xBD, 0x14, 0x8A, 0x0F, 0xDE, 0x97, 0x51,
+-                                   0x59}},  // Toast Activator CLSID.
++        .toast_activator_clsid = {0x6A2F4D0B,
++                                  0x52C7,
++                                  0x4E36,
++                                  {0x9A, 0x41, 0x3D, 0x8E, 0x0B, 0x7C, 0x15,
++                                   0xF2}},  // Toast Activator CLSID.
+         .elevator_clsid = {0xD133B120,
+                            0x6DB4,
+                            0x4D6B,
+diff --git a/tools/grit/grit/node/message.py b/tools/grit/grit/node/message.py
+--- a/tools/grit/grit/node/message.py
++++ b/tools/grit/grit/node/message.py
+@@ -17,6 +17,14 @@
+ # Matches exactly three dots ending a line or followed by whitespace.
+ _ELLIPSIS_PATTERN = re.compile(r'(?<!\.)\.\.\.(?=$|\s)')
+ _ELLIPSIS_SYMBOL = '\u2026'  # Ellipsis
++
++_PRODUCT_NAME = re.compile(r'Chromium(?! ?OS\b| Authors| project)')
++# Vela: headings of the settings that name Chrome or Google for no reason.
++_PLAIN_NAMES = {
++    'Запуск Chrome': 'При запуске',
++    'Я и Google': 'Мой профиль',
++    'You and Google': 'My profile',
++}
+ 
+ # Finds whitespace at the start and end of a string which can be multiline.
+ _WHITESPACE = re.compile(
+@@ -291,6 +299,10 @@
+       msg = _ELLIPSIS_PATTERN.sub(_ELLIPSIS_SYMBOL, msg)
+     # Always remove all byte order marks (\uFEFF) https://crbug.com/1033305
+     msg = msg.replace('\ufeff', '')
++    # Vela: the product's own name; the project and its OS keep theirs.
++    if 'Chromium' in msg and 'LICENSE' not in self.attrs.get('name', ''):
++      msg = _PRODUCT_NAME.sub('Velum', msg)
++    msg = _PLAIN_NAMES.get(msg, msg)
+     return msg.replace('[GRITLANGCODE]', lang)
+ 
+   def NameOrOffset(self):

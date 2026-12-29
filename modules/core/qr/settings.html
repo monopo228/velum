@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><title>QR-коды — Velum</title>
+<link rel="icon" href="../icons/velum.svg">
+<meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark">
+<style>
+  body{font:14px/1.5 "Segoe UI",system-ui,sans-serif;max-width:620px;margin:32px auto;padding:0 20px;
+    background:light-dark(#fff,#131d33);color:light-dark(#121b2c,#e9eef7)}
+  h1{font-size:22px;font-weight:600} label{display:flex;gap:12px;align-items:center;padding:7px 0}
+  :focus-visible{outline:2px solid #0191fd;outline-offset:2px} .dim{opacity:.72;font-size:13px}
+</style>
+<h1>QR-коды</h1>
+<label><input id="enabled" type="checkbox"> Распознавать под курсором и на паузе видео</label>
+<label><input id="video" type="checkbox"> Искать в видео во время просмотра</label>
+<p class="dim">Распознавание идёт на этом компьютере. После изменения обновите открытые страницы.</p>
+<script type="module" src="settings.js"></script>
+</html>

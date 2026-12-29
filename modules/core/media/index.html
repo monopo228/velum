@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><title>Скачать — Velum</title>
+<link rel="icon" href="../icons/velum.svg">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="media.css">
+<header>
+  <div id="kinds" role="tablist" aria-label="Что скачать">
+    <button role="tab" data-kind="video" aria-controls="film">Видео</button>
+    <button role="tab" data-kind="audio" aria-controls="film">Звук</button>
+    <button role="tab" data-kind="photo" aria-controls="photos">Фото</button>
+  </div>
+  <button id="close" class="round" aria-label="Закрыть" title="Закрыть"><svg viewBox="0 0 16 16"><path d="m4 4 8 8m0-8-8 8"/></svg></button>
+</header>
+
+<main id="film" role="tabpanel" hidden>
+  <section class="about">
+    <div class="poster"><img alt="" id="poster" hidden><span id="length"></span></div>
+    <div><h1 id="title"></h1><p id="site"></p></div>
+  </section>
+
+  <div id="entries" class="chips" role="radiogroup" aria-label="Видео на странице" hidden></div>
+
+  <fieldset id="part">
+    <div class="switch" role="radiogroup" aria-label="Сколько скачать">
+      <button role="radio" data-part="whole">Целиком</button>
+      <button role="radio" data-part="section">Участок</button>
+    </div>
+    <div id="section" hidden>
+      <div id="strip">
+        <div class="rail"></div><div id="taken"></div><div id="now" hidden></div>
+        <button id="from" class="grip" role="slider" aria-label="Начало участка"></button>
+        <button id="to" class="grip" role="slider" aria-label="Конец участка"></button>
+      </div>
+      <div class="ends">
+        <label>С <input id="from-text" inputmode="numeric" autocomplete="off" spellcheck="false"></label>
+        <output id="taken-length"></output>
+        <label>до <input id="to-text" inputmode="numeric" autocomplete="off" spellcheck="false"></label>
+      </div>
+      <div class="here">
+        <button id="from-here">Начало здесь</button>
+        <button id="try" aria-pressed="false">Посмотреть участок</button>
+        <button id="to-here">Конец здесь</button>
+      </div>
+      <p id="here-note" class="note" hidden></p>
+    </div>
+  </fieldset>
+
+  <div id="quality" class="chips" role="radiogroup" aria-label="Качество"></div>
+  <p id="problem" class="problem" role="alert" hidden></p>
+  <button id="start" class="main">Скачать</button>
+</main>
+
+<main id="photos" role="tabpanel" hidden>
+  <div id="photo"><img alt="" id="photo-big"></div>
+  <p id="photo-size" class="note"></p>
+  <div class="pair"><button id="photo-copy">Копировать</button><button id="photo-save" class="main">Скачать</button></div>
+  <div id="others" role="listbox" aria-label="Другие фото на странице"></div>
+  <p id="photo-none" class="note" hidden>На видимой части страницы нет фотографий. Открой нужную или прокрути к ней.</p>
+</main>
+
+<ul id="tasks" aria-label="Скачивания"></ul>
+<script type="module" src="media.js"></script>
+</html>

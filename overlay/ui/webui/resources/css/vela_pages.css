@@ -1,0 +1,104 @@
+/* Part of Vela. The look shared by the settings, history, bookmarks,
+ * downloads, extensions and password pages. */
+
+html:root {
+  color-scheme: light dark;
+  /* The night sea of the logo, the same shades as on the start page. */
+  --vela-surface: light-dark(#f1f6fb, #131d33);
+  --vela-panel: light-dark(#fff, #1c2842);
+  --vela-raised: light-dark(#e6eff8, #2a3856);
+  --vela-text: light-dark(#121b2c, #e9eef7);
+  --vela-muted: light-dark(#56627a, #a5b3cb);
+  --vela-line: light-dark(#dbe4ef, #31405f);
+  --vela-accent: light-dark(#0069c7, #4db5ff);
+
+  --md-background-color: var(--vela-surface);
+  --md-toolbar-border: 1px solid var(--vela-line);
+  --cr-card-background-color: var(--vela-panel);
+  --cr-card-border-radius: 14px;
+  --cr-card-shadow: none;
+  --cr-elevation-2: 0 0 0 1px var(--vela-line);
+  --cr-menu-background-color: var(--vela-panel);
+  --cr-separator-color: var(--vela-line);
+  --cr-primary-text-color: var(--vela-text);
+  --cr-secondary-text-color: var(--vela-muted);
+  --cr-title-text-color: var(--vela-text);
+  --cr-link-color: var(--vela-accent);
+  --cr-checked-color: var(--vela-accent);
+  --cr-focus-outline-color: var(--vela-accent);
+  --cr-scrollable-border-color: var(--vela-line);
+  --cr-centered-card-max-width: 780px;
+
+  --cr-toolbar-search-field-background: var(--vela-panel);
+
+  background: var(--vela-surface);
+  scrollbar-color: light-dark(#b9c6d8, #465777) transparent;
+}
+
+/* The quiet waves of the start page. */
+body::before {
+  background: linear-gradient(100deg, #0191fd, #09fde3);
+  content: '';
+  height: min(24vh, 200px);
+  inset: auto 0 0;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 260' preserveAspectRatio='none'%3E%3Cpath fill-opacity='.55' d='M0 120C160 30 330 40 520 95S860 150 1000 70V260H0Z'/%3E%3Cpath d='M0 185C190 120 340 130 560 180S880 215 1000 165V260H0Z'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+  opacity: .09;
+  pointer-events: none;
+  position: fixed;
+  z-index: -1;
+}
+
+html:root,
+html:root body {
+  height: 100%;
+}
+
+html:root body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#vela-sections {
+  align-items: center;
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  font: 13px/20px 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  gap: 4px;
+  justify-content: safe center;
+  overflow-x: auto;
+  padding: 14px 16px 6px;
+  scrollbar-width: none;
+}
+
+#vela-sections a {
+  border-radius: 100px;
+  color: var(--vela-muted);
+  flex: none;
+  padding: 5px 14px;
+  text-decoration: none;
+}
+
+#vela-sections a:hover {
+  background: var(--vela-raised);
+  color: var(--vela-text);
+}
+
+#vela-sections a[aria-current] {
+  background: var(--vela-raised);
+  color: var(--vela-text);
+  font-weight: 600;
+}
+
+#vela-sections a:focus-visible {
+  outline: 2px solid var(--vela-accent);
+  outline-offset: -2px;
+}
+
+html:root :is(settings-ui, history-app, bookmarks-app, downloads-manager,
+    extensions-manager, password-manager-app) {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+}

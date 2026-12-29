@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><title>Кнопка быстрого доступа — Velum</title>
+<link rel="icon" href="../icons/velum.svg">
+<meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark">
+<style>
+  body{font:14px/1.5 "Segoe UI",system-ui,sans-serif;max-width:620px;margin:32px auto;padding:0 20px;
+    background:light-dark(#fff,#131d33);color:light-dark(#121b2c,#e9eef7)}
+  h1{font-size:22px;font-weight:600}
+  label{display:flex;gap:12px;align-items:center;padding:7px 0}
+  select,button,input:not([type=checkbox]){font:inherit;padding:5px 10px;border-radius:8px;border:1px solid light-dark(#0003,#fff4);
+    background:light-dark(#fff,#1c2740);color:inherit}
+  input[type=url],input[type=text]{flex:1} button{cursor:pointer}
+  label>span{flex:0 0 90px} #icon{width:32px;height:32px;object-fit:contain}
+  :focus-visible{outline:2px solid #0191fd;outline-offset:2px} [hidden]{display:none!important}
+</style>
+<h1>Кнопка быстрого доступа</h1>
+<label><input id="visible" type="checkbox"> Показывать на панели</label>
+<label><span>Открывает</span><select id="site"></select></label>
+<form id="custom">
+  <label><span>Адрес</span><input id="url" type="url" required placeholder="https://example.com/" spellcheck="false"></label>
+  <label><span>Название</span><input id="title" type="text"></label>
+  <button>Сохранить</button>
+</form>
+<label><span>Значок</span><img id="icon" alt="">
+  <button id="replace" type="button">Заменить…</button> <button id="auto" type="button">Взять с сайта</button></label>
+<input id="file" type="file" accept="image/*" hidden>
+<p id="status" role="status"></p>
+<script type="module" src="settings.js"></script>
+</html>

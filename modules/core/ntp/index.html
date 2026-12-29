@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="">
+<title>Новая вкладка</title>
+<link rel="icon" href="../icons/velum.svg">
+<link rel="stylesheet" href="ntp.css">
+<script src="boot.js"></script>
+<link rel="modulepreload" href="store.js">
+<link rel="modulepreload" href="tile.js">
+<link rel="modulepreload" href="assets.js">
+<link rel="modulepreload" href="config.js">
+<script type="module" src="main.js"></script>
+</head>
+<body>
+<div id="wallpaper" aria-hidden="true"></div>
+<main>
+  <div id="top">
+    <time id="clock" hidden></time>
+    <form id="search" role="search" hidden>
+      <input type="search" name="q" autocomplete="off" aria-label="Поиск" placeholder="Поиск или адрес" enterkeyhint="search">
+    </form>
+  </div>
+  <div id="grid" class="grid" role="list" aria-label="Сайты"></div>
+  <div id="empty" hidden>
+    <img src="../icons/velum.svg" alt="" width="88" height="88">
+    <h1>Здесь будут ваши сайты</h1>
+    <p>Добавьте адрес, и плитка сама найдёт логотип и цвета сайта.</p>
+    <button type="button" class="primary" id="first">Добавить сайт</button>
+  </div>
+</main>
+<button type="button" id="add" class="round corner" aria-label="Добавить сайт" title="Добавить сайт">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+</button>
+<button type="button" id="settings" class="round corner" aria-label="Настройки новой вкладки" title="Настройки новой вкладки">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+</button>
+<div id="live" class="sr" aria-live="polite"></div>
+</body>
+</html>

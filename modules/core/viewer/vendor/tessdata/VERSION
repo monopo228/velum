@@ -1,0 +1,17 @@
+rus
+1.0.0
+source: https://registry.npmjs.org/@tesseract.js-data/rus/-/rus-1.0.0.tgz
+sha256: 57b66bc5becf6ecfeb337c4eecf3d9770e17e3ea9f2c9c28e308c5cd04ce1be2
+eng
+1.0.0
+source: https://registry.npmjs.org/@tesseract.js-data/eng/-/eng-1.0.0.tgz
+sha256: c9bddf2e2f0a214ac7918f3f4a3caf45e09ce8674fe26662ae7787ac8927f7bb
+srp
+1.0.0
+source: https://registry.npmjs.org/@tesseract.js-data/srp/-/srp-1.0.0.tgz
+sha256: 4b747a6ceb0880abc0ecc7171c5b7489ad6dc35cc2328ae0a29e86c40bd47cae
+srp_latn
+1.0.0
+source: https://registry.npmjs.org/@tesseract.js-data/srp_latn/-/srp_latn-1.0.0.tgz
+sha256: 27135d60ca47ffd16176e877119bf8f0e79faddc25bb180adc94360d8db3823a
+models: tesseract-ocr/tessdata_best (integer), Apache-2.0

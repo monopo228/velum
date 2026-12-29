@@ -1,0 +1,38 @@
+diff --git a/base/i18n/win/embedded_i18n/create_string_rc.py b/base/i18n/win/embedded_i18n/create_string_rc.py
+--- a/base/i18n/win/embedded_i18n/create_string_rc.py
++++ b/base/i18n/win/embedded_i18n/create_string_rc.py
+@@ -334,7 +334,8 @@
+     def __init__(self, resource_id_str, language, translation):
+       self.resource_id_str = resource_id_str
+       self.language = language
+-      self.translation = translation
++      # Vela: as in grit/node/message.py, the setup has its own copy of the texts.
++      self.translation = translation.replace('Chromium', 'Velum')
+ 
+     def __lt__(self, other):
+       """Allow __TranslationDatas to be sorted by id then by language."""
+diff --git a/chrome/tools/build/win/create_installer_archive.py b/chrome/tools/build/win/create_installer_archive.py
+--- a/chrome/tools/build/win/create_installer_archive.py
++++ b/chrome/tools/build/win/create_installer_archive.py
+@@ -178,6 +178,21 @@
+             config, 'FFMPEG', staging_dir, build_dir, verbose
+         )
+ 
++    # Vela: whole folders that live next to chrome.dll, see tools/build.py.
++    version_dir = config.get('GENERAL', 'VersionDir').replace('\\', os.sep)
++    for name in ('vela_core', 'media_tools'):
++        source = os.path.join(build_dir, name)
++        shutil.copytree(
++            source,
++            os.path.join(staging_dir, version_dir, name),
++            dirs_exist_ok=True,
++        )
++        for folder, _, files in os.walk(source):
++            for file in files:
++                g_archive_inputs.append(
++                    os.path.relpath(os.path.join(folder, file), build_dir)
++                )
++
+     # If build_time specified, overwrite it to every object in the
+     # staging folder, making the compressed package deterministic.
+     if options.build_time:

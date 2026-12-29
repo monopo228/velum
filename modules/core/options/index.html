@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><title>Настройки Velum</title>
+<link rel="icon" href="../icons/velum.svg">
+<meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark">
+<style>
+  nav{display:flex;justify-content:safe center;gap:4px;margin:0 -200px 28px;font-size:13px;line-height:20px}
+  nav a{padding:5px 14px;margin:0;border-radius:100px;color:light-dark(#56627a,#a5b3cb);white-space:nowrap}
+  nav a:hover,nav a[aria-current]{background:light-dark(#e6eff8,#2a3856);color:inherit} nav a[aria-current]{font-weight:600}
+  html{overflow-x:clip}
+  body::before{content:'';position:fixed;inset:auto 0 0;height:min(24vh,200px);z-index:-1;pointer-events:none;opacity:.09;
+    background:linear-gradient(100deg,#0191fd,#09fde3);mask:url(../icons/wave.svg) center bottom/100% 100% no-repeat}
+  body{font:14px/1.5 "Segoe UI",system-ui,sans-serif;max-width:620px;margin:0 auto;padding:14px 20px 40px;
+    background:light-dark(#f1f6fb,#131d33);color:light-dark(#121b2c,#e9eef7)}
+  h1{font-size:22px;font-weight:600;display:flex;gap:12px;align-items:center} h2{font-size:15px;font-weight:600;margin:28px 0 4px}
+  a{display:block;padding:9px 12px;margin:0 -12px;border-radius:10px;color:inherit;text-decoration:none}
+  a:hover{background:light-dark(#0000000a,#ffffff12)}
+  span{display:block;opacity:.72;font-size:13px}
+  label{display:flex;gap:12px;align-items:center;padding:7px 0}
+  :focus-visible{outline:2px solid #0191fd;outline-offset:2px}
+</style>
+<nav aria-label="Разделы браузера"><a href="chrome://bookmarks/">Закладки</a><a href="chrome://downloads/">Загрузки</a><a href="chrome://history/">История</a><a href="chrome://extensions/">Расширения</a><a href="chrome://password-manager/passwords">Пароли</a><a href="chrome://settings/privacy">Безопасность</a><a href="index.html" aria-current="page">Функции Velum</a><a href="chrome://settings/">Настройки</a></nav>
+<h1><img src="../icons/velum.svg" alt="" width="36" height="36">Настройки Velum</h1>
+<a href="../ntp/index.html#settings">Новая вкладка<span>Плитки, фон, поиск, часы</span></a>
+<a href="../quick/settings.html">Кнопка быстрого доступа<span>Google, ChatGPT, Claude, Gemini или свой сайт</span></a>
+<a href="../translate/settings.html">Перевод<span>Язык, сервис, слово по Shift, субтитры, автоматический перевод</span></a>
+<a href="../speech/settings.html">Озвучивание<span>Голоса, скорость, локальная нейросеть</span></a>
+<a href="../viewer/index.html#settings">Документы<span>Какие форматы открывать в браузере</span></a>
+<a href="../qr/settings.html">QR-коды<span>Распознавание на картинках и в видео</span></a>
+<a href="../sync/settings.html">Синхронизация<span>Табло, закладки и пароли на всех компьютерах</span></a>
+<a href="../import/index.html">Перенос из других браузеров<span>Закладки, история, Табло и пароли</span></a>
+<a href="../updates/settings.html">Обновления<span>Версия, автоматическая проверка</span></a>
+<h2>Принудительная вставка</h2>
+<label><input id="paste" type="checkbox"> Предлагать вставку, если сайт её запретил</label>
+<span>Пункт в контекстном меню и уведомление. После изменения обновите открытые страницы.</span>
+<h2>Картинки и видео</h2>
+<label><input id="media" type="checkbox"> Своё меню на картинке, если сайт отключил правую кнопку</label>
+<span>Копировать, скачать или открыть, например фото в Google Картах. Обычное меню браузера всегда открывает Shift + правая кнопка. Скачивание видео, звука и фото: кнопка «⋯» в адресной строке.</span>
+<h2>О программе</h2>
+<a href="../hints/index.html">Что умеет Velum<span>Все функции коротко, подсказки на Табло</span></a>
+<a href="../legal/terms.txt">Условия использования<span>Лицензии, данные, правила живого голоса</span></a>
+<script type="module" src="options.js"></script>
+</html>

@@ -1,0 +1,165 @@
+# Part of Vela. Browser-side features that do not depend on //chrome.
+
+source_set("browser") {
+  sources = [
+    "browser/feature_defaults.cc",
+    "browser/feature_defaults.h",
+    "browser/page_title_watcher.cc",
+    "browser/page_title_watcher.h",
+    "browser/page_translation.cc",
+    "browser/page_translation.h",
+    "browser/pip_placement.cc",
+    "browser/pip_placement.h",
+    "browser/pip_player.cc",
+    "browser/pip_player.h",
+    "browser/pip_player_script.h",
+    "browser/quick_button.cc",
+    "browser/quick_button.h",
+    "browser/site_root_url.cc",
+    "browser/site_root_url.h",
+    "browser/start_page_history.cc",
+    "browser/start_page_history.h",
+    "browser/start_page_tab.cc",
+    "browser/start_page_tab.h",
+    "browser/tab_click_scroll_script.h",
+    "browser/tab_click_scroller.cc",
+    "browser/tab_click_scroller.h",
+  ]
+  public_deps = [
+    "//base",
+    "//content/public/browser",
+    "//ui/gfx",
+    "//ui/gfx/geometry",
+  ]
+  deps = [
+    "//components/lens:features",
+    "//components/prefs",
+    "//components/search",
+    "//content/public/common",
+    "//media",
+    "//skia",
+    "//third_party/blink/public/common",
+    "//ui/gfx/codec",
+    "//url",
+  ]
+}
+
+# Bridge between native UI and the built-in Vela Core extension.
+source_set("extensions") {
+  sources = [
+    "extensions/core_events.cc",
+    "extensions/core_events.h",
+    "extensions/core_extension.h",
+    "extensions/translate_menu_observer.cc",
+    "extensions/translate_menu_observer.h",
+  ]
+  deps = [
+    "//base",
+    "//content/public/browser",
+    "//ui/base/clipboard",
+  ]
+  public_deps = [
+    "//components/renderer_context_menu",
+    "//extensions/browser",
+    "//ui/menus",
+  ]
+}
+
+# Downloading video and audio with yt-dlp and ffmpeg.
+source_set("media") {
+  sources = [
+    "media/media_service.cc",
+    "media/media_service.h",
+    "media/media_tool_process.cc",
+    "media/media_tool_process.h",
+    "media/media_tool_updater.cc",
+    "media/media_tool_updater.h",
+  ]
+  public_deps = [
+    "//base",
+    "//url",
+  ]
+  deps = [
+    ":extensions",
+    "//components/download/public/common:public",
+    "//components/prefs",
+    "//components/user_prefs",
+    "//content/public/browser",
+    "//crypto",
+    "//net",
+    "//services/network/public/cpp",
+  ]
+}
+
+# Looking for new releases of the browser and installing them.
+source_set("updates") {
+  sources = [
+    "updates/release.h",
+    "updates/update_service.cc",
+    "updates/update_service.h",
+  ]
+  public_deps = [
+    "//base",
+    "//url",
+  ]
+  deps = [
+    "//components/prefs",
+    "//components/version_info",
+    "//crypto",
+    "//net",
+    "//services/network/public/cpp",
+  ]
+}
+
+# Passwords for the sync of the Vela Core extension.
+source_set("sync") {
+  sources = [
+    "sync/password_vault.cc",
+    "sync/password_vault.h",
+  ]
+  public_deps = [ "//base" ]
+  deps = [
+    "//components/password_manager/core/browser:password_form",
+    "//components/password_manager/core/browser/password_store:password_store_interface",
+    "//components/prefs",
+    "//crypto",
+  ]
+}
+
+# Bookmarks, history and quick links of other browsers.
+source_set("import") {
+  sources = [
+    "import/browser_data.cc",
+    "import/browser_data.h",
+  ]
+  public_deps = [
+    "//base",
+    "//components/favicon_base",
+    "//components/history/core/browser",
+  ]
+  deps = [
+    "//sql",
+    "//url",
+  ]
+}
+
+source_set("ui") {
+  public_deps = [ ":browser" ]
+  sources = [
+    "ui/download_list.h",
+    "ui/font_size.h",
+    "ui/pip_player_controls.cc",
+    "ui/pip_player_controls.h",
+    "ui/translation_menu_view.cc",
+    "ui/translation_menu_view.h",
+  ]
+  deps = [
+    ":extensions",
+    "//base",
+    "//ui/base",
+    "//ui/color",
+    "//ui/gfx",
+    "//ui/menus",
+    "//ui/views",
+  ]
+}

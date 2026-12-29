@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><title>Перевод — Velum</title>
+<link rel="icon" href="../icons/velum.svg">
+<meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark">
+<style>
+  body{font:14px/1.5 "Segoe UI",system-ui,sans-serif;max-width:620px;margin:32px auto;padding:0 20px;
+    background:light-dark(#fff,#131d33);color:light-dark(#121b2c,#e9eef7)}
+  h1{font-size:22px;font-weight:600} h2{font-size:16px;font-weight:600;margin:26px 0 4px}
+  label.line{justify-content:start} label.line input{flex:none}
+  label{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:7px 0}
+  select,button,input{font:inherit;padding:5px 10px;border-radius:8px;border:1px solid light-dark(#0003,#fff4);
+    background:light-dark(#fff,#1c2740);color:inherit}
+  input{flex:0 1 320px} button{cursor:pointer}
+  :focus-visible{outline:2px solid #0191fd;outline-offset:2px}
+  p{margin:4px 0 14px} .dim{opacity:.72;font-size:13px} [hidden]{display:none!important}
+</style>
+<h1>Перевод</h1>
+<label>Переводить на <select id="target"></select></label>
+<label>Если текст уже на этом языке <select id="secondary"></select></label>
+<label>Сервис <select id="provider"></select></label>
+<p class="dim" id="note"></p>
+<label id="serverRow">Адрес сервера <input id="server" type="url" placeholder="http://localhost:5000" spellcheck="false"></label>
+<label id="keyRow"><span id="keyLabel"></span> <input id="key" type="password" autocomplete="off" spellcheck="false"></label>
+<label>Запасной сервис <select id="fallback"></select></label>
+<p class="dim">Запасной сервис получает текст, только если основной не ответил. Без него текст никуда больше не отправляется.</p>
+<h2>Как переводить</h2>
+<label class="line"><input id="hover" type="checkbox"> Переводить слово под указателем, пока зажат Shift</label>
+<label class="line"><input id="subtitles" type="checkbox"> Показывать субтитры видео вместе с переводом</label>
+<label>Всегда переводить страницы на языках <span id="always"></span></label>
+<label>Не переводить сами сайты <input id="never" type="text" placeholder="example.com, example.org" spellcheck="false"></label>
+<p class="dim">Язык добавляется кнопкой «Всегда переводить» на переведённой странице. Текст таких страниц отправляется выбранному сервису сразу при открытии.</p>
+<p><button id="check">Проверить</button> <button id="load" hidden>Загрузить языковые пакеты</button> <span id="status" role="status"></span></p>
+<script type="module" src="settings.js"></script>
+</html>

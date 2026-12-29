@@ -1,0 +1,221 @@
+diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui/views/toolbar/toolbar_view.cc
+--- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
++++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
+@@ -112,6 +112,9 @@
+ #include "chrome/browser/ui/views/toolbar/toolbar_glic_actor_task_icon.h"
+ #include "chrome/browser/ui/views/toolbar/toolbar_glic_button.h"
+ #include "chrome/browser/ui/views/toolbar/toolbar_icon_container_view.h"
++#include "chrome/browser/ui/views/toolbar/vela_translate_button.h"
++#include "chrome/browser/ui/views/toolbar/vela_window_tint.h"
++#include "chrome/browser/ui/views/toolbar/vela_zoom_button.h"
+ #include "chrome/browser/ui/views/toolbar/webui_back_forward_control.h"
+ #include "chrome/browser/ui/views/toolbar/webui_toolbar_web_view.h"
+ #include "chrome/browser/ui/views/zoom/zoom_view_controller.h"
+@@ -463,6 +466,10 @@
+   if (!features::IsWebUIHomeButtonEnabled()) {
+     home_ = AddChildView(std::make_unique<HomeButton>(
+         browser_, base::BindRepeating(callback, browser_, IDC_HOME)));
++    if (reload_) {
++      // Vela: the quick button stands between back and reload.
++      ReorderChildView(home_, GetIndexOf(reload_).value());
++    }
+   }
+ 
+   if (!features::IsWebUISplitTabsButtonEnabled()) {
+@@ -476,6 +483,9 @@
+   } else {
+     location_bar_ = toolbar_webview_->GetLocationBar();
+   }
++  vela_zoom_ = AddChildView(std::make_unique<VelaZoomButton>(*browser_));
++  vela_translate_ = AddChildView(std::make_unique<VelaTranslateButton>());
++  vela_tint_ = std::make_unique<VelaWindowTint>(*browser_view_);
+ 
+   bool is_glic_left_of_profile =
+       features::kGlicToolbarButtonLocationParam.Get() ==
+@@ -631,6 +641,12 @@
+     AddChildView(std::make_unique<ContextualTasksCloseTabButton>(browser_));
+   }
+ 
++  // Vela: the buttons the user keeps close, downloads last, take the corner.
++  if (pinned_toolbar_actions_container_) {
++    ReorderChildView(pinned_toolbar_actions_container_, children().size());
++  }
++  PlaceAppMenuButton();
++
+   LoadImages();
+ 
+   // Set the button icon based on the system state. Do this after
+@@ -1212,6 +1228,13 @@
+ }
+ 
+ void ToolbarView::Update(WebContents* tab) {
++  if (vela_translate_) {
++    vela_translate_->Follow(browser_view_->GetActiveWebContents());
++    vela_tint_->Follow(browser_view_->GetActiveWebContents());
++    if (tab) {
++      vela_zoom_->Refresh(/*bubble_visible=*/false);
++    }
++  }
+   if (location_bar_) {
+     location_bar_->Update(tab);
+   }
+@@ -1269,6 +1292,34 @@
+     size_animation_.Show();
+   } else {
+     size_animation_.Hide();
++  }
++}
++
++void ToolbarView::RefreshVelaZoom(bool bubble_visible) {
++  if (vela_zoom_) {
++    vela_zoom_->Refresh(bubble_visible);
++  }
++}
++
++void ToolbarView::PlaceAppMenuButton(bool in_toolbar) {
++  views::View* const strip =
++      browser_view_->horizontal_tab_strip_region_view_for_testing();
++  if (!app_menu_button_ || !strip) {
++    return;
++  }
++  if (in_toolbar || browser_view_->ShouldDrawVerticalTabStrip()) {
++    if (app_menu_button_->parent() != this) {
++      app_menu_button_->ClearProperty(views::kCrossAxisAlignmentKey);
++      AddChildView(app_menu_button_->parent()->RemoveChildViewT(
++          app_menu_button_.get()));
++    }
++  } else if (app_menu_button_->parent() != strip) {
++    strip->AddChildView(RemoveChildViewT(app_menu_button_.get()));
++    app_menu_button_->SetProperty(views::kCrossAxisAlignmentKey,
++                                  views::LayoutAlignment::kCenter);
++    // It must not give way to the tabs: they would then move by its trailing
++    // margin whenever they are animated.
++    app_menu_button_->ClearProperty(views::kFlexBehaviorKey);
+   }
+ }
+ 
+@@ -1397,6 +1448,10 @@
+       kButtons, [id](views::Button* b) { return b && b->tag() == id; });
+   if (it != kButtons.end()) {
+     (*it)->SetEnabled(enabled);
++  }
++  if (id == IDC_FORWARD && forward_) {
++    SetForwardButtonVisibility(show_forward_button_.GetValue());
++    InvalidateLayout();
+   }
+ }
+ 
+@@ -1607,6 +1662,18 @@
+                                     gfx::Insets::VH(0, location_bar_margin));
+   }
+ 
++  // Vela: the zoom and the translation are as far from each other as from the
++  // address bar.
++  for (views::View* const pill :
++       {static_cast<views::View*>(vela_zoom_),
++        static_cast<views::View*>(vela_translate_)}) {
++    if (pill) {
++      pill->SetProperty(
++          views::kMarginsKey,
++          gfx::Insets::TLBR(0, location_bar_margin, 0, default_margin));
++    }
++  }
++
+   if (extensions_container_) {
+     const views::FlexSpecification extensions_flex_rule =
+         views::FlexSpecification(
+@@ -1644,7 +1711,7 @@
+             views::MaximumFlexSizeRule::kPreferred));
+   }
+ 
+-  if (app_menu_button_ &&
++  if (app_menu_button_ && app_menu_button_->parent() == this &&
+       base::FeatureList::IsEnabled(features::kToolbarAppMenuLabelResizing)) {
+     app_menu_button_->SetProperty(
+         views::kFlexBehaviorKey,
+@@ -1925,6 +1992,10 @@
+ 
+ views::BubbleAnchor ToolbarView::GetBubbleAnchor(
+     std::optional<actions::ActionId> action_id) {
++  if (action_id == kActionShowZoomBubble && vela_zoom_) {
++    vela_zoom_->PrepareAsAnchor();
++    return views::BubbleAnchor(vela_zoom_);
++  }
+   // If a pinned toolbar actions button exists for the action_id, return that.
+   if (pinned_toolbar_actions_ && action_id.has_value() &&
+       pinned_toolbar_actions_->IsActionPinnedOrPoppedOut(action_id.value())) {
+@@ -2082,7 +2153,8 @@
+   if (features::IsWebUIBackForwardButtonEnabled()) {
+     toolbar_webview_->SetForwardVisible(visible);
+   } else {
+-    forward_->SetVisible(visible);
++    // Vela: only while there is somewhere to go.
++    forward_->SetVisible(visible && forward_->GetEnabled());
+   }
+ }
+ 
+diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.h b/chrome/browser/ui/views/toolbar/toolbar_view.h
+--- a/chrome/browser/ui/views/toolbar/toolbar_view.h
++++ b/chrome/browser/ui/views/toolbar/toolbar_view.h
+@@ -57,6 +57,9 @@
+ class ExtensionsToolbarButton;
+ class ExtensionsToolbarDesktop;
+ class HomeButton;
++class VelaTranslateButton;
++class VelaWindowTint;
++class VelaZoomButton;
+ class ExtensionsToolbarCoordinator;
+ class MediaToolbarButton;
+ class ReloadButton;
+@@ -136,6 +139,13 @@
+   // Updates the visibility of the custom tab bar, potentially animating the
+   // transition.
+   void UpdateCustomTabBarVisibility(bool visible, bool animate);
++
++  // Vela: the zoom button next to the address bar.
++  void RefreshVelaZoom(bool bubble_visible);
++
++  // Vela: the main menu stands next to the window buttons. With vertical tabs
++  // there is no tab strip to hold it, so it returns to the toolbar.
++  void PlaceAppMenuButton(bool in_toolbar = false);
+ 
+   // Clears the current state for |tab|.
+   void ResetTabState(content::WebContents* tab);
+@@ -393,6 +403,9 @@
+   raw_ptr<ReloadButton> reload_ = nullptr;
+   raw_ptr<WebUIToolbarWebView> toolbar_webview_ = nullptr;
+   raw_ptr<HomeButton> home_ = nullptr;
++  raw_ptr<VelaTranslateButton> vela_translate_ = nullptr;
++  raw_ptr<VelaZoomButton> vela_zoom_ = nullptr;
++  std::unique_ptr<VelaWindowTint> vela_tint_;
+   raw_ptr<SplitTabsToolbarButton> split_tabs_ = nullptr;
+   raw_ptr<CustomTabBarView> custom_tab_bar_ = nullptr;
+   raw_ptr<LocationBarView> location_bar_view_ = nullptr;
+diff --git a/components/translate/core/language_detection/language_detection_util.cc b/components/translate/core/language_detection/language_detection_util.cc
+--- a/components/translate/core/language_detection/language_detection_util.cc
++++ b/components/translate/core/language_detection/language_detection_util.cc
+@@ -74,7 +74,11 @@
+   if (*tag == kGenericChinese) {
+     return tag;
+   }
+-  return GetTranslateLanguageMatcher().Match(*tag);
++  std::optional<LanguageTag> match = GetTranslateLanguageMatcher().Match(*tag);
++  // Vela: Serbian in Latin letters ("sr-Latn") is still Serbian.
++  return match ? match
++               : GetTranslateLanguageMatcher().Match(
++                     tag->WithLanguageSubtagOnly());
+ }
+ 
+ // Get page language from html language code if it is not empty, otherwise get
+@@ -266,9 +270,10 @@
+   // Content-Language value might be wrong because model says that this page is
+   // written in another language with confidence. In this case, Chrome doesn't
+   // rely on any of the language codes, and gives up suggesting a translation.
++  // Vela believes the text: the button only offers, and does not translate.
+   translate::ReportLanguageVerification(
+       translate::LanguageVerificationType::kModelDisagrees);
+-  return language_detection::kUnknownLanguageCode;
++  return std::string(model_detected_language);
+ }
+ 
+ void CorrectLanguageCodeTypo(std::string* code) {

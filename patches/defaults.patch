@@ -1,0 +1,252 @@
+diff --git a/chrome/browser/extensions/extension_safety_check_utils.cc b/chrome/browser/extensions/extension_safety_check_utils.cc
+--- a/chrome/browser/extensions/extension_safety_check_utils.cc
++++ b/chrome/browser/extensions/extension_safety_check_utils.cc
+@@ -120,6 +120,11 @@
+   // Leave command-line extensions out for now since removing them is only
+   // effective till the next browser session.
+   if (extension.location() == mojom::ManifestLocation::kCommandLine) {
++    return false;
++  }
++  // Vela: this one comes with the browser.
++  if (extension.location() == mojom::ManifestLocation::kExternalPref &&
++      extension.was_installed_by_default()) {
+     return false;
+   }
+   // Calculate if the extension triggers an off-store extension warning such as
+diff --git a/chrome/browser/extensions/external_provider_impl.cc b/chrome/browser/extensions/external_provider_impl.cc
+--- a/chrome/browser/extensions/external_provider_impl.cc
++++ b/chrome/browser/extensions/external_provider_impl.cc
+@@ -899,6 +899,18 @@
+         ManifestLocation::kExternalPrefDownload, Extension::NO_FLAGS);
+     registry_provider->set_allow_updates(true);
+     provider_list->push_back(std::move(registry_provider));
++
++    // Vela: extensions shipped next to the browser. The user can turn them off
++    // or remove them like any other.
++    auto bundled_provider = std::make_unique<ExternalProviderImpl>(
++        service,
++        base::MakeRefCounted<ExternalPrefLoader>(
++            chrome::DIR_EXTERNAL_EXTENSIONS, ExternalPrefLoader::NONE, nullptr),
++        profile, ManifestLocation::kExternalPref,
++        ManifestLocation::kExternalPrefDownload,
++        Extension::WAS_INSTALLED_BY_DEFAULT);
++    bundled_provider->set_auto_acknowledge(true);
++    provider_list->push_back(std::move(bundled_provider));
+ #else
+     provider_list->push_back(std::make_unique<ExternalProviderImpl>(
+         service,
+diff --git a/chrome/browser/extensions/external_registry_loader_win.cc b/chrome/browser/extensions/external_registry_loader_win.cc
+--- a/chrome/browser/extensions/external_registry_loader_win.cc
++++ b/chrome/browser/extensions/external_registry_loader_win.cc
+@@ -35,7 +35,7 @@
+ namespace {
+ 
+ // The Registry subkey that contains information about external extensions.
+-const wchar_t kRegistryExtensions[] = L"Software\\Google\\Chrome\\Extensions";
++const wchar_t kRegistryExtensions[] = L"Software\\Velum\\Extensions";
+ 
+ // Registry value of the key that defines the installation parameter.
+ const wchar_t kRegistryExtensionInstallParam[] = L"install_parameter";
+diff --git a/chrome/browser/metrics/BUILD.gn b/chrome/browser/metrics/BUILD.gn
+--- a/chrome/browser/metrics/BUILD.gn
++++ b/chrome/browser/metrics/BUILD.gn
+@@ -331,6 +331,7 @@
+     "//components/ukm",
+     "//components/ukm:ukm_recorder",
+     "//services/resource_coordinator/public/cpp/memory_instrumentation:browser",
++    "//vela:browser",
+   ]
+ 
+   if (enable_pdf) {
+diff --git a/chrome/browser/metrics/chrome_feature_list_creator.cc b/chrome/browser/metrics/chrome_feature_list_creator.cc
+--- a/chrome/browser/metrics/chrome_feature_list_creator.cc
++++ b/chrome/browser/metrics/chrome_feature_list_creator.cc
+@@ -42,6 +42,7 @@
+ #include "services/network/public/cpp/network_switches.h"
+ #include "services/network/public/cpp/shared_url_loader_factory.h"
+ #include "ui/base/resource/resource_bundle.h"
++#include "vela/browser/feature_defaults.h"
+ 
+ #if BUILDFLAG(IS_ANDROID)
+ #include "components/variations/android/variations_seed_bridge.h"
+@@ -258,8 +259,8 @@
+       metrics_services_manager_->GetVariationsService();
+   variations_service->SetUpFieldTrials(
+       variation_ids,
+-      content::GetSwitchDependentFeatureOverrides(
+-          *base::CommandLine::ForCurrentProcess()),
++      vela::AddFeatureDefaults(content::GetSwitchDependentFeatureOverrides(
++          *base::CommandLine::ForCurrentProcess())),
+       std::move(feature_list), browser_field_trials_.get());
+   metrics_services_manager_client_->OnFieldTrialsInitialized();
+ 
+diff --git a/chrome/browser/prefs/browser_prefs.cc b/chrome/browser/prefs/browser_prefs.cc
+--- a/chrome/browser/prefs/browser_prefs.cc
++++ b/chrome/browser/prefs/browser_prefs.cc
+@@ -2674,7 +2674,8 @@
+ }
+ 
+ void RegisterGeminiSettingsPrefs(user_prefs::PrefRegistrySyncable* registry) {
+-  registry->RegisterIntegerPref(optimization_guide::prefs::kGeminiSettings, 0);
++  registry->RegisterIntegerPref(optimization_guide::prefs::kGeminiSettings,
++                                1 /* Vela: off */);
+ }
+ 
+ #if BUILDFLAG(IS_CHROMEOS)
+diff --git a/chrome/browser/prefs/session_startup_pref.cc b/chrome/browser/prefs/session_startup_pref.cc
+--- a/chrome/browser/prefs/session_startup_pref.cc
++++ b/chrome/browser/prefs/session_startup_pref.cc
+@@ -66,7 +66,7 @@
+ 
+ // static
+ SessionStartupPref::Type SessionStartupPref::GetDefaultStartupType() {
+-#if BUILDFLAG(IS_CHROMEOS)
++#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN)  // Vela: tabs come back.
+   return SessionStartupPref::LAST;
+ #else
+ #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC)
+diff --git a/chrome/browser/profiles/profile_impl.cc b/chrome/browser/profiles/profile_impl.cc
+--- a/chrome/browser/profiles/profile_impl.cc
++++ b/chrome/browser/profiles/profile_impl.cc
+@@ -423,7 +423,7 @@
+ #else
+   uint32_t home_page_flags = user_prefs::PrefRegistrySyncable::SYNCABLE_PREF;
+ #endif
+-  registry->RegisterStringPref(prefs::kHomePage, std::string(),
++  registry->RegisterStringPref(prefs::kHomePage, "https://www.google.com/",
+                                home_page_flags);
+   registry->RegisterStringPref(prefs::kNewTabPageLocationOverride,
+                                std::string());
+diff --git a/chrome/browser/themes/theme_service.cc b/chrome/browser/themes/theme_service.cc
+--- a/chrome/browser/themes/theme_service.cc
++++ b/chrome/browser/themes/theme_service.cc
+@@ -324,7 +324,8 @@
+   registry->RegisterIntegerPref(
+       prefs::kBrowserColorScheme,
+       std::to_underlying(ThemeService::BrowserColorScheme::kSystem));
+-  registry->RegisterIntegerPref(prefs::kUserColor, SK_ColorTRANSPARENT);
++  registry->RegisterIntegerPref(prefs::kUserColor,
++                                SkColorSetRGB(0x01, 0x91, 0xFD));
+   registry->RegisterIntegerPref(
+       prefs::kBrowserColorVariant,
+       static_cast<int>(ui::mojom::BrowserColorVariant::kSystem));
+diff --git a/chrome/browser/ui/browser_ui_prefs.cc b/chrome/browser/ui/browser_ui_prefs.cc
+--- a/chrome/browser/ui/browser_ui_prefs.cc
++++ b/chrome/browser/ui/browser_ui_prefs.cc
+@@ -23,6 +23,11 @@
+ #include "components/translate/core/browser/translate_pref_names.h"
+ #include "media/media_buildflags.h"
+ #include "third_party/blink/public/common/peerconnection/webrtc_ip_handling_policy.h"
++#include "vela/browser/pip_placement.h"
++#include "vela/browser/quick_button.h"
++#include "vela/browser/start_page_tab.h"
++#include "vela/sync/password_vault.h"
++#include "vela/updates/update_service.h"
+ 
+ #if BUILDFLAG(IS_WIN) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
+ #include "chrome/browser/win/installer_downloader/installer_downloader_pref_names.h"
+@@ -33,6 +38,7 @@
+ #endif
+ 
+ void RegisterBrowserPrefs(PrefRegistrySimple* registry) {
++  vela::UpdateService::RegisterPrefs(registry);
+   registry->RegisterBooleanPref(prefs::kAllowFileSelectionDialogs, true);
+ 
+ #if !BUILDFLAG(IS_ANDROID)
+@@ -111,6 +117,10 @@
+ }
+ 
+ void RegisterBrowserUserPrefs(user_prefs::PrefRegistrySyncable* registry) {
++  vela::RegisterQuickButtonPrefs(registry);
++  vela::RegisterPipPrefs(registry);
++  vela::RegisterStartPagePrefs(registry);
++  vela::PasswordVault::RegisterProfilePrefs(registry);
+ #if BUILDFLAG(IS_ANDROID)
+   const uint32_t pref_registration_flags = PrefRegistry::NO_REGISTRATION_FLAGS;
+ #else
+@@ -122,9 +132,9 @@
+   registry->RegisterIntegerPref(prefs::kSessionRestoreInfoBarTimesShown, 0);
+ #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
+ 
+-  registry->RegisterBooleanPref(prefs::kHomePageIsNewTabPage, true,
+-                                pref_registration_flags);
+-  registry->RegisterBooleanPref(prefs::kShowHomeButton, false,
++  registry->RegisterBooleanPref(prefs::kHomePageIsNewTabPage, false,
++                                pref_registration_flags);
++  registry->RegisterBooleanPref(prefs::kShowHomeButton, true,
+                                 pref_registration_flags);
+   registry->RegisterBooleanPref(prefs::kSplitViewDragAndDropEnabled, true,
+                                 pref_registration_flags);
+diff --git a/chrome/browser/ui/startup/infobar_utils.cc b/chrome/browser/ui/startup/infobar_utils.cc
+--- a/chrome/browser/ui/startup/infobar_utils.cc
++++ b/chrome/browser/ui/startup/infobar_utils.cc
+@@ -253,7 +253,9 @@
+   infobars::ContentInfoBarManager* infobar_manager =
+       infobars::ContentInfoBarManager::FromWebContents(web_contents);
+ 
+-  if (!google_apis::HasAPIKeyConfigured()) {
++  // Vela works without Google API keys on purpose.
++  constexpr bool kWarnAboutKeys = false;
++  if (kWarnAboutKeys && !google_apis::HasAPIKeyConfigured()) {
+     if (infobars::IsInfoBarMigrated(
+             infobars::InfoBarDelegate::GOOGLE_API_KEYS_INFOBAR_DELEGATE)) {
+       if (auto* manager =
+diff --git a/chrome/browser/ui/toolbar/toolbar_pref_names.cc b/chrome/browser/ui/toolbar/toolbar_pref_names.cc
+--- a/chrome/browser/ui/toolbar/toolbar_pref_names.cc
++++ b/chrome/browser/ui/toolbar/toolbar_pref_names.cc
+@@ -31,6 +31,16 @@
+     }
+   }
+ 
++  if (const auto& copy_url =
++          actions::ActionIdMap::ActionIdToString(kActionCopyUrl)) {
++    default_pinned_actions.Append(copy_url.value());
++  }
++  // Last, so that it takes the corner of the window.
++  if (const auto& downloads =
++          actions::ActionIdMap::ActionIdToString(kActionShowDownloads)) {
++    default_pinned_actions.Append(downloads.value());
++  }
++
+   registry->RegisterListPref(prefs::kPinnedActions,
+                              std::move(default_pinned_actions),
+                              user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+diff --git a/components/content_settings/core/browser/content_settings_registry.cc b/components/content_settings/core/browser/content_settings_registry.cc
+--- a/components/content_settings/core/browser/content_settings_registry.cc
++++ b/components/content_settings/core/browser/content_settings_registry.cc
+@@ -630,7 +630,7 @@
+            PermissionSettingsInfo::EXCEPTIONS_ON_SECURE_ORIGINS_ONLY);
+ 
+   Register(ContentSettingsType::AUTO_PICTURE_IN_PICTURE,
+-           "auto-picture-in-picture", CONTENT_SETTING_ASK,
++           "auto-picture-in-picture", CONTENT_SETTING_ALLOW,
+            WebsiteSettingsInfo::UNSYNCABLE, /*allowlisted_primary_schemes=*/{},
+            /*valid_settings=*/
+            {CONTENT_SETTING_ALLOW, CONTENT_SETTING_BLOCK, CONTENT_SETTING_ASK},
+diff --git a/components/history/core/browser/history_backend.h b/components/history/core/browser/history_backend.h
+--- a/components/history/core/browser/history_backend.h
++++ b/components/history/core/browser/history_backend.h
+@@ -208,7 +208,7 @@
+ 
+   // The number of days old a history entry can be before it is considered "old"
+   // and is deleted.
+-  static constexpr int kExpireDaysThreshold = 90;
++  static constexpr int kExpireDaysThreshold = 3650;  // Vela: 10 years.
+ 
+   // The maximum redirect chain depth to traverse before stopping. Prevents
+   // quadratic sql query floods on unbounded client-redirect chains.
+diff --git a/components/omnibox/browser/aim_eligibility_service.cc b/components/omnibox/browser/aim_eligibility_service.cc
+--- a/components/omnibox/browser/aim_eligibility_service.cc
++++ b/components/omnibox/browser/aim_eligibility_service.cc
+@@ -258,9 +258,9 @@
+   registry->RegisterBooleanPref(kManualOverridePrefName, false);
+   registry->RegisterTimePref(kManualOverrideTimestampPrefName, base::Time());
+   registry->RegisterIntegerPref(omnibox::kAIModeSettings,
+-                                kAiModeAllowedDefault);
++                                1 /* Vela: off */);
+   registry->RegisterIntegerPref(omnibox::kThirdPartyAiChatSettings,
+-                                kAiModeAllowedDefault);
++                                1 /* Vela: off */);
+ }
+ 
+ // static

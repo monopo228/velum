@@ -1,0 +1,310 @@
+// Part of Vela. Bridge between native UI and the built-in Vela Core extension.
+
+[
+  {
+    "namespace": "velaPrivate",
+    "description": "none",
+    "functions": [
+      {
+        "name": "setTranslation",
+        "type": "function",
+        "description": "Answers onTranslationRequested. Ignored if that menu is already closed.",
+        "parameters": [
+          {"name": "requestId", "type": "integer"},
+          {"name": "text", "type": "string", "description": "The translation, or the message to show if it failed."},
+          {"name": "success", "type": "boolean"},
+          {"name": "caption", "type": "string", "optional": true, "description": "Heading, for example the languages."}
+        ],
+        "returns_async": {
+          "name": "callback",
+          "optional": true,
+          "parameters": []
+        }
+      },
+      {
+        "name": "setPageTranslated",
+        "type": "function",
+        "description": "Tells the toolbar button whether the tab shows a translation.",
+        "parameters": [
+          {"name": "tabId", "type": "integer"},
+          {"name": "translated", "type": "boolean"}
+        ],
+        "returns_async": {
+          "name": "callback",
+          "optional": true,
+          "parameters": []
+        }
+      },
+      {
+        "name": "getQuickButton",
+        "type": "function",
+        "description": "State of the quick access button.",
+        "parameters": [],
+        "returns_async": {
+          "name": "callback",
+          "parameters": [
+            {
+              "name": "state",
+              "type": "object",
+              "properties": {
+                "visible": {"type": "boolean"},
+                "url": {"type": "string", "description": "Empty: the new tab page."},
+                "title": {"type": "string"},
+                "png": {"type": "string"},
+                "iconUrl": {"type": "string", "description": "The address the icon was made for."}
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "setQuickButton",
+        "type": "function",
+        "description": "Changes only what is given.",
+        "parameters": [
+          {
+            "name": "options",
+            "type": "object",
+            "properties": {
+              "visible": {"type": "boolean", "optional": true},
+              "url": {"type": "string", "optional": true},
+              "title": {"type": "string", "optional": true},
+              "png": {"type": "string", "optional": true, "description": "PNG in base64."}
+            }
+          }
+        ],
+        "returns_async": {
+          "name": "callback",
+          "optional": true,
+          "parameters": []
+        }
+      },
+      {
+        "name": "describeMedia",
+        "type": "function",
+        "description": "Asks yt-dlp what can be downloaded from an address.",
+        "parameters": [
+          {
+            "name": "options",
+            "type": "object",
+            "properties": {
+              "url": {"type": "string"},
+              "referrer": {"type": "string", "optional": true}
+            }
+          }
+        ],
+        "returns_async": {
+          "name": "callback",
+          "parameters": [
+            {
+              "name": "answer",
+              "type": "object",
+              "properties": {"json": {"type": "string"}, "error": {"type": "string"}}
+            }
+          ]
+        }
+      },
+      {
+        "name": "startMedia",
+        "type": "function",
+        "description": "Starts a download. See onMediaProgress.",
+        "parameters": [
+          {
+            "name": "options",
+            "type": "object",
+            "properties": {
+              "id": {"type": "string", "description": "Any new name."},
+              "url": {"type": "string"},
+              "referrer": {"type": "string", "optional": true},
+              "audio": {"type": "boolean", "optional": true},
+              "height": {"type": "integer", "optional": true, "description": "The best if absent."},
+              "item": {"type": "integer", "optional": true, "description": "Of several media, from 1."},
+              "start": {"type": "number", "optional": true, "description": "Section, seconds."},
+              "end": {"type": "number", "optional": true}
+            }
+          }
+        ],
+        "returns_async": {
+          "name": "callback",
+          "optional": true,
+          "parameters": []
+        }
+      },
+      {
+        "name": "cancelMedia",
+        "type": "function",
+        "description": "Stops a download and removes its files.",
+        "parameters": [
+          {"name": "id", "type": "string"}
+        ],
+        "returns_async": {
+          "name": "callback",
+          "optional": true,
+          "parameters": []
+        }
+      },
+      {
+        "name": "announceMedia",
+        "type": "function",
+        "description": "Shows a finished download on the toolbar.",
+        "parameters": [
+          {"name": "id", "type": "string"}
+        ],
+        "returns_async": {
+          "name": "callback",
+          "optional": true,
+          "parameters": []
+        }
+      },
+      {
+        "name": "getAcceptedTerms",
+        "type": "function",
+        "description": "Version of the terms of use the user accepted in the setup window; empty if there was none.",
+        "parameters": [],
+        "returns_async": {
+          "name": "callback",
+          "parameters": [
+            {"name": "version", "type": "string"}
+          ]
+        }
+      },
+      {
+        "name": "getMediaTasks",
+        "type": "function",
+        "description": "Downloads since the start of the browser, as in onMediaProgress.",
+        "parameters": [],
+        "returns_async": {
+          "name": "callback",
+          "parameters": [
+            {"name": "tasks", "type": "array", "items": {"type": "any"}}
+          ]
+        }
+      },
+      {
+        "name": "updateMediaTools",
+        "type": "function",
+        "description": "Takes a new release of yt-dlp if there is one.",
+        "parameters": [
+          {"name": "age", "type": "integer", "description": "Skip if it was looked for within so many minutes."}
+        ],
+        "returns_async": {
+          "name": "callback",
+          "parameters": [
+            {"name": "updated", "type": "boolean"}
+          ]
+        }
+      },
+      {
+        "name": "getUpdateState",
+        "type": "function",
+        "description": "Version of the browser and what is known about a newer one.",
+        "parameters": [],
+        "returns_async": {"name": "callback", "parameters": [{"name": "state", "type": "any"}]}
+      },
+      {
+        "name": "checkForUpdate",
+        "type": "function",
+        "description": "Looks for a new release now and installs it.",
+        "parameters": [],
+        "returns_async": {"name": "callback", "optional": true, "parameters": []}
+      },
+      {
+        "name": "setAutomaticUpdates",
+        "type": "function",
+        "description": "Whether to look for releases without being asked.",
+        "parameters": [{"name": "automatic", "type": "boolean"}],
+        "returns_async": {"name": "callback", "optional": true, "parameters": []}
+      },
+      {
+        "name": "restartBrowser",
+        "type": "function",
+        "description": "Restarts the browser with the same tabs.",
+        "parameters": [],
+        "returns_async": {"name": "callback", "optional": true, "parameters": []}
+      },
+      {
+        "name": "setPasswordKey",
+        "type": "function",
+        "description": "Key for the passwords in the sync: 32 bytes in base64, or empty to forget it. There is no way to get it back.",
+        "parameters": [{"name": "key", "type": "string"}],
+        "returns_async": {"name": "callback", "optional": true, "parameters": []}
+      },
+      {
+        "name": "exportPasswords",
+        "type": "function",
+        "description": "Saved passwords as sealed records {id, tag, sealed}.",
+        "parameters": [],
+        "returns_async": {"name": "callback", "parameters": [{"name": "records", "type": "array", "items": {"type": "any"}}]}
+      },
+      {
+        "name": "importPasswords",
+        "type": "function",
+        "description": "Applies records of other devices; a record without \"sealed\" deletes.",
+        "parameters": [{"name": "changes", "type": "array", "items": {"type": "any"}}],
+        "returns_async": {"name": "callback", "parameters": [{"name": "applied", "type": "integer"}]}
+      },
+      {
+        "name": "findBrowsers",
+        "type": "function",
+        "description": "Other browsers on this computer: [{browser, name, profiles: [{id, name, bookmarks, history, tiles}]}].",
+        "parameters": [],
+        "returns_async": {"name": "callback", "parameters": [{"name": "browsers", "type": "array", "items": {"type": "any"}}]}
+      },
+      {
+        "name": "readBrowser",
+        "type": "function",
+        "description": "Bookmarks and quick links of a profile: {bookmarks: [text of a file], tablo: base64, links: [{url, title}]}.",
+        "parameters": [{"name": "browser", "type": "string"}, {"name": "profile", "type": "string"}],
+        "returns_async": {"name": "callback", "parameters": [{"name": "data", "type": "any"}]}
+      },
+      {
+        "name": "importHistory",
+        "type": "function",
+        "description": "Copies the pages visited after `since` (milliseconds), and the icons of them and of `bookmarks`, into this profile.",
+        "parameters": [
+          {"name": "browser", "type": "string"},
+          {"name": "profile", "type": "string"},
+          {"name": "since", "type": "number"},
+          {"name": "bookmarks", "type": "array", "items": {"type": "string"}}
+        ],
+        "returns_async": {"name": "callback", "parameters": [{"name": "pages", "type": "integer"}]}
+      }
+    ],
+    "events": [
+      {
+        "name": "onMediaProgress",
+        "type": "function",
+        "description": "State of a download has changed.",
+        "parameters": [
+          {"name": "task", "type": "any"}
+        ]
+      },
+      {
+        "name": "onTranslationRequested",
+        "type": "function",
+        "description": "A context menu was opened over selected text.",
+        "parameters": [
+          {"name": "requestId", "type": "integer"},
+          {"name": "text", "type": "string"}
+        ]
+      },
+      {
+        "name": "onTranslationSelected",
+        "type": "function",
+        "description": "The user clicked the translation in the menu.",
+        "parameters": [
+          {"name": "text", "type": "string", "description": "The original text."},
+          {"name": "language", "type": "string", "description": "Chosen in the menu; empty: the usual one."}
+        ]
+      },
+      {
+        "name": "onPageTranslationRequested",
+        "type": "function",
+        "description": "The translate button in the toolbar was clicked.",
+        "parameters": [
+          {"name": "tabId", "type": "integer"}
+        ]
+      }
+    ]
+  }
+]

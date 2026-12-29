@@ -1,0 +1,18 @@
+// Part of Vela: three lines.
+
+CANVAS_DIMENSIONS, 20,
+MOVE_TO, 3.5f, 5,
+H_LINE_TO, 16.5f,
+V_LINE_TO, 6.5f,
+H_LINE_TO, 3.5f,
+CLOSE,
+MOVE_TO, 3.5f, 9.25f,
+H_LINE_TO, 16.5f,
+V_LINE_TO, 10.75f,
+H_LINE_TO, 3.5f,
+CLOSE,
+MOVE_TO, 3.5f, 13.5f,
+H_LINE_TO, 16.5f,
+V_LINE_TO, 15,
+H_LINE_TO, 3.5f,
+CLOSE

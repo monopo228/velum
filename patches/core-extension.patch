@@ -1,0 +1,50 @@
+diff --git a/chrome/browser/extensions/component_loader.cc b/chrome/browser/extensions/component_loader.cc
+--- a/chrome/browser/extensions/component_loader.cc
++++ b/chrome/browser/extensions/component_loader.cc
+@@ -586,6 +586,24 @@
+ #endif  // BUILDFLAG(ENABLE_WEBUI_NTP)
+ }
+ 
++void ComponentLoader::AddVelaCoreExtension() {
++  base::FilePath path;
++  if (!base::PathService::Get(base::DIR_MODULE, &path)) {
++    return;
++  }
++  path = path.Append(FILE_PATH_LITERAL("vela_core"));
++  // One small manifest, read once per profile at startup: the new tab page
++  // must be available before the first window opens.
++  std::string error;
++  std::optional<base::DictValue> manifest =
++      file_util::LoadManifest(path, &error);
++  if (!manifest) {
++    LOG(ERROR) << "Vela core extension is missing: " << error;
++    return;
++  }
++  Add(std::move(*manifest), path, /*skip_allowlist=*/true);
++}
++
+ void ComponentLoader::AddGlicExtension() {
+   if (IsApiGlicPrivateEnabled()) {
+     Add(IDR_GLIC_EXTENSION_MANIFEST,
+@@ -783,6 +801,8 @@
+   if (should_disable_background_extensions) {
+     return;
+   }
++
++  AddVelaCoreExtension();
+ 
+   if (!skip_session_components) {
+ #if BUILDFLAG(IS_CHROMEOS)
+diff --git a/chrome/browser/extensions/component_loader.h b/chrome/browser/extensions/component_loader.h
+--- a/chrome/browser/extensions/component_loader.h
++++ b/chrome/browser/extensions/component_loader.h
+@@ -239,6 +239,9 @@
+ 
+   void AddNewTabPageExtension();
+ 
++  // Vela: features implemented as an extension, shipped next to the binaries.
++  void AddVelaCoreExtension();
++
+   void AddGlicExtension();
+ 
+   void AddContextualTasksExtension();

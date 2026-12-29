@@ -1,0 +1,224 @@
+diff --git a/chrome/browser/download/chrome_download_manager_delegate.cc b/chrome/browser/download/chrome_download_manager_delegate.cc
+--- a/chrome/browser/download/chrome_download_manager_delegate.cc
++++ b/chrome/browser/download/chrome_download_manager_delegate.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/download/chrome_download_manager_delegate.h"
++
++#include "vela/ui/download_list.h"
+ 
+ #include <algorithm>
+ #include <memory>
+@@ -2591,6 +2593,10 @@
+ 
+ download::QuarantineConnectionCallback
+ ChromeDownloadManagerDelegate::GetQuarantineConnectionCallback() {
++  if (!profile_->GetPrefs()->GetBoolean(vela::kCheckDownloadsPref)) {
++    // The file still gets the mark of the internet.
++    return base::NullCallback();
++  }
+   return base::BindRepeating(
+       &ChromeDownloadManagerDelegate::ConnectToQuarantineService);
+ }
+diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+--- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
++++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/extensions/api/settings_private/prefs_util.h"
++
++#include "vela/ui/download_list.h"
+ 
+ #include <memory>
+ 
+@@ -365,6 +367,8 @@
+   // Downloads settings.
+   (*s_allowlist)[::prefs::kDownloadDefaultDirectory] =
+       settings_api::PrefType::kString;
++  (*s_allowlist)[vela::kCheckDownloadsPref] =
++      settings_api::PrefType::kBoolean;
+   (*s_allowlist)[::prefs::kPromptForDownload] =
+       settings_api::PrefType::kBoolean;
+   (*s_allowlist)[drive::prefs::kDisableDrive] =
+diff --git a/chrome/browser/resources/settings/downloads_page/downloads_page.html.ts b/chrome/browser/resources/settings/downloads_page/downloads_page.html.ts
+--- a/chrome/browser/resources/settings/downloads_page/downloads_page.html.ts
++++ b/chrome/browser/resources/settings/downloads_page/downloads_page.html.ts
+@@ -35,6 +35,10 @@
+   <settings-toggle-button class="hr" pref-key="download.prompt_for_download"
+       label="$i18n{promptForDownload}">
+   </settings-toggle-button>
++  <settings-toggle-button class="hr" pref-key="vela.downloads.antivirus_check"
++      label="Проверять скачанные файлы антивирусом"
++      sub-label="Без проверки файл открывается сразу. Защита Windows продолжит работать сама.">
++  </settings-toggle-button>
+   ${this.autoOpenDownloads_ ? html`
+     <div class="cr-row">
+       <div class="flex">$i18n{openFileTypesAutomatically}</div>
+diff --git a/components/download/internal/common/base_file.cc b/components/download/internal/common/base_file.cc
+--- a/components/download/internal/common/base_file.cc
++++ b/components/download/internal/common/base_file.cc
+@@ -689,6 +689,12 @@
+       .Run(QuarantineFileResultToReason(result));
+ }
+ 
++void BaseFile::SkipFileCheck() {
++  if (on_annotation_done_callback_ && skip_check_) {
++    std::move(skip_check_).Run();
++  }
++}
++
+ void BaseFile::OnQuarantineServiceError(const GURL& source_url,
+                                         const GURL& referrer_url) {
+ #if BUILDFLAG(IS_WIN)
+@@ -728,6 +734,9 @@
+         &BaseFile::OnQuarantineServiceError, weak_factory_.GetWeakPtr(),
+         authority_url, referrer_url));
+ 
++    skip_check_ = base::BindOnce(&BaseFile::OnQuarantineServiceError,
++                                 weak_factory_.GetWeakPtr(), authority_url,
++                                 referrer_url);
+     quarantine_service_->QuarantineFile(
+         full_path_, authority_url, referrer_url, request_initiator, client_guid,
+         base::BindOnce(&BaseFile::OnFileQuarantined,
+diff --git a/components/download/internal/common/download_file_impl.cc b/components/download/internal/common/download_file_impl.cc
+--- a/components/download/internal/common/download_file_impl.cc
++++ b/components/download/internal/common/download_file_impl.cc
+@@ -423,6 +423,10 @@
+   parameters->request_initiator = request_initiator;
+   parameters->remote_quarantine = std::move(remote_quarantine);
+   RenameWithRetryInternal(std::move(parameters));
++}
++
++void DownloadFileImpl::SkipFileCheck() {
++  file_.SkipFileCheck();
+ }
+ 
+ #if BUILDFLAG(IS_ANDROID)
+diff --git a/components/download/internal/common/download_item_impl.cc b/components/download/internal/common/download_item_impl.cc
+--- a/components/download/internal/common/download_item_impl.cc
++++ b/components/download/internal/common/download_item_impl.cc
+@@ -2063,6 +2063,16 @@
+   auto quarantine_callback = delegate_->GetQuarantineConnectionCallback();
+   if (quarantine_callback)
+     quarantine_callback.Run(quarantine.InitWithNewPipeAndPassReceiver());
++  if (quarantine) {
++    // A short check is not worth a word.
++    check_timer_.Start(FROM_HERE, base::Seconds(1),
++                       base::BindOnce(
++                           [](DownloadItemImpl* item) {
++                             item->checking_file_ = true;
++                             item->UpdateObservers();
++                           },
++                           base::Unretained(this)));
++  }
+ 
+   GetDownloadTaskRunner()->PostTask(
+       FROM_HERE,
+@@ -2076,9 +2086,23 @@
+           std::move(quarantine), std::move(rename_callback)));
+ }
+ 
++void DownloadItemImpl::SkipFileCheck() {
++  if (!checking_file_ || !download_file_) {
++    return;
++  }
++  checking_file_ = false;
++  GetDownloadTaskRunner()->PostTask(
++      FROM_HERE, base::BindOnce(&DownloadFile::SkipFileCheck,
++                                // Safe because we control download file
++                                // lifetime.
++                                base::Unretained(download_file_.get())));
++}
++
+ void DownloadItemImpl::OnRenameAndAnnotateDone(
+     DownloadInterruptReason reason,
+     const base::FilePath& full_path) {
++  check_timer_.Stop();
++  checking_file_ = false;
+   DownloadFile::RenameCompletionCallback rename_callback =
+       base::BindOnce(&DownloadItemImpl::OnDownloadRenamedToFinalName,
+                      weak_ptr_factory_.GetWeakPtr());
+diff --git a/components/download/public/common/base_file.h b/components/download/public/common/base_file.h
+--- a/components/download/public/common/base_file.h
++++ b/components/download/public/common/base_file.h
+@@ -197,6 +197,10 @@
+       mojo::PendingRemote<quarantine::mojom::Quarantine> remote_quarantine,
+       OnAnnotationDoneCallback on_annotation_done_callback);
+ 
++  // Vela: does not wait for the check of the file by the antivirus. The file is
++  // still marked as coming from the internet.
++  void SkipFileCheck();
++
+ #if BUILDFLAG(IS_ANDROID)
+   // Publishes the intermediate download to public download collection.
+   DownloadInterruptReason PublishDownload();
+@@ -322,6 +326,9 @@
+   // Mojo remote for quarantine service.
+   mojo::Remote<quarantine::mojom::Quarantine> quarantine_service_;
+ 
++  // Vela: ends the check without its result.
++  base::OnceClosure skip_check_;
++
+   // Callback invoked after quarantine service finishes.
+   OnAnnotationDoneCallback on_annotation_done_callback_;
+ 
+diff --git a/components/download/public/common/download_file.h b/components/download/public/common/download_file.h
+--- a/components/download/public/common/download_file.h
++++ b/components/download/public/common/download_file.h
+@@ -112,6 +112,9 @@
+   virtual const base::FilePath& FullPath() const = 0;
+   virtual bool InProgress() const = 0;
+ 
++  // Vela: see BaseFile.
++  virtual void SkipFileCheck() {}
++
+   virtual void Pause() = 0;
+   virtual void Resume() = 0;
+ 
+diff --git a/components/download/public/common/download_file_impl.h b/components/download/public/common/download_file_impl.h
+--- a/components/download/public/common/download_file_impl.h
++++ b/components/download/public/common/download_file_impl.h
+@@ -83,6 +83,7 @@
+   void SetPotentialFileLength(int64_t length) override;
+   const base::FilePath& FullPath() const override;
+   bool InProgress() const override;
++  void SkipFileCheck() override;
+   void Pause() override;
+   void Resume() override;
+ 
+diff --git a/components/download/public/common/download_item_impl.h b/components/download/public/common/download_item_impl.h
+--- a/components/download/public/common/download_item_impl.h
++++ b/components/download/public/common/download_item_impl.h
+@@ -21,6 +21,7 @@
+ #include "base/threading/thread_checker.h"
+ #include "base/threading/thread_checker_impl.h"
+ #include "base/time/time.h"
++#include "base/timer/timer.h"
+ #include "components/download/database/in_progress/download_entry.h"
+ #include "components/download/public/common/download_create_info.h"
+ #include "components/download/public/common/download_destination_observer.h"
+@@ -345,6 +346,11 @@
+   int64_t CurrentSpeed() const override;
+   int PercentComplete() const override;
+   bool AllDataSaved() const override;
++
++  // Vela: the antivirus has been checking the complete file for a while.
++  bool is_checking_file() const { return checking_file_; }
++  void SkipFileCheck();
++
+   int64_t GetTotalBytes() const override;
+   int64_t GetReceivedBytes() const override;
+   const std::vector<DownloadItem::ReceivedSlice>& GetReceivedSlices()
+@@ -930,6 +936,10 @@
+   // A handler for renaming and helping with displaying the item.
+   std::unique_ptr<DownloadItemRenameHandler> rename_handler_;
+ 
++  // Vela: see is_checking_file().
++  bool checking_file_ = false;
++  base::OneShotTimer check_timer_;
++
+   // Whether renaming is in progress.
+   bool renaming_ = false;
+ 

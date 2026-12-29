@@ -1,0 +1,104 @@
+diff --git a/chrome/browser/ui/views/extensions/extension_popup.cc b/chrome/browser/ui/views/extensions/extension_popup.cc
+--- a/chrome/browser/ui/views/extensions/extension_popup.cc
++++ b/chrome/browser/ui/views/extensions/extension_popup.cc
+@@ -29,6 +29,7 @@
+ #include "ui/views/style/platform_style.h"
+ #include "ui/views/widget/widget.h"
+ #include "ui/views/window/dialog_client_view.h"
++#include "vela/extensions/core_extension.h"
+ 
+ #if defined(USE_AURA)
+ #include "ui/aura/window.h"
+@@ -66,6 +67,8 @@
+   auto* popup = new ExtensionPopup(browser, std::move(host), anchor, arrow,
+                                    show_action, std::move(callback));
+   views::BubbleDialogDelegateView::CreateBubble(popup);
++  // Vela: hangs from its button.
++  popup->GetBubbleFrameView()->SetDisplayVisibleArrow(true);
+ 
+   // Check that the preferred adjustment is set to mirror to match
+   // the assumption in the logic to calculate max bounds.
+@@ -169,6 +172,10 @@
+           FROM_HERE,
+           base::BindOnce(&ExtensionPopup::CloseIfSecurityDialogPresent,
+                          deferred_close_weak_ptr_factory_.GetWeakPtr()));
++      return;
++    }
++    // Vela: our own window works together with the page, which stays in use.
++    if (host_ && host_->extension_id() == vela::kCoreExtensionId) {
+       return;
+     }
+     CloseUnlessBlockedByInspectionOrJSDialog();
+diff --git a/chrome/browser/ui/views/extensions/extensions_menu_coordinator.cc b/chrome/browser/ui/views/extensions/extensions_menu_coordinator.cc
+--- a/chrome/browser/ui/views/extensions/extensions_menu_coordinator.cc
++++ b/chrome/browser/ui/views/extensions/extensions_menu_coordinator.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/ui/views/extensions/extensions_menu_coordinator.h"
++
++#include "ui/views/bubble/bubble_frame_view.h"
+ 
+ #include <memory>
+ 
+@@ -48,10 +50,14 @@
+       CreateExtensionsMenuBubbleDialogDelegate(anchor,
+                                                extensions_container_views);
+ 
+-  views::BubbleDialogDelegate::CreateBubbleDeprecated(
+-      std::move(bubble_delegate),
+-      views::Widget::InitParams::NATIVE_WIDGET_OWNS_WIDGET)
+-      ->Show();
++  views::BubbleDialogDelegate* const bubble = bubble_delegate.get();
++  views::Widget* const widget =
++      views::BubbleDialogDelegate::CreateBubbleDeprecated(
++          std::move(bubble_delegate),
++          views::Widget::InitParams::NATIVE_WIDGET_OWNS_WIDGET);
++  // Vela: the menu hangs from its button.
++  bubble->GetBubbleFrameView()->SetDisplayVisibleArrow(true);
++  widget->Show();
+ }
+ 
+ void ExtensionsMenuCoordinator::Hide() {
+diff --git a/chrome/browser/ui/views/extensions/extensions_menu_view.cc b/chrome/browser/ui/views/extensions/extensions_menu_view.cc
+--- a/chrome/browser/ui/views/extensions/extensions_menu_view.cc
++++ b/chrome/browser/ui/views/extensions/extensions_menu_view.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/ui/views/extensions/extensions_menu_view.h"
++
++#include "ui/views/bubble/bubble_frame_view.h"
+ 
+ #include <algorithm>
+ 
+@@ -529,6 +531,8 @@
+       anchor, browser, extensions_container, extensions_container_views);
+   views::Widget* widget =
+       views::BubbleDialogDelegateView::CreateBubble(g_extensions_dialog);
++  // Vela: the menu hangs from its button.
++  g_extensions_dialog->GetBubbleFrameView()->SetDisplayVisibleArrow(true);
+   widget->Show();
+   return widget;
+ }
+diff --git a/ui/views/bubble/bubble_border.h b/ui/views/bubble/bubble_border.h
+--- a/ui/views/bubble/bubble_border.h
++++ b/ui/views/bubble/bubble_border.h
+@@ -100,14 +100,14 @@
+   static constexpr int kShadowBlur = 6;
+ 
+   // Space between the anchor view and a visible arrow if one is present.
+-  static constexpr int kVisibleArrowGap = 4;
++  static constexpr int kVisibleArrowGap = 1;  // Vela: was 4.
+ 
+   // Length of the visible arrow (distance from the bubble to the tip of the
+   // arrow) if one is present.
+-  static constexpr int kVisibleArrowLength = 8;
++  static constexpr int kVisibleArrowLength = 11;  // Vela: was 8.
+ 
+   // Radius (half-width) of the visible arrow, when one is present.
+-  static constexpr int kVisibleArrowRadius = 9;
++  static constexpr int kVisibleArrowRadius = 12;  // Vela: was 9.
+ 
+   // Distance between the edge of the bubble widget and the edge of the visible
+   // arrow if one is present.

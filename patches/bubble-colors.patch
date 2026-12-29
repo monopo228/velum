@@ -1,0 +1,122 @@
+diff --git a/chrome/browser/ui/views/frame/browser_widget.cc b/chrome/browser/ui/views/frame/browser_widget.cc
+--- a/chrome/browser/ui/views/frame/browser_widget.cc
++++ b/chrome/browser/ui/views/frame/browser_widget.cc
+@@ -505,6 +505,17 @@
+ }
+ 
+ ui::ColorProviderKey BrowserWidget::GetColorProviderKey() const {
++  return GetColorProviderKeyImpl(/*with_overrides=*/true);
++}
++
++ui::ColorProviderKey BrowserWidget::GetColorProviderKeyForBubbles() const {
++  // Vela: the start page paints the window after itself, but what opens over it
++  // looks the same on every tab.
++  return GetColorProviderKeyImpl(/*with_overrides=*/false);
++}
++
++ui::ColorProviderKey BrowserWidget::GetColorProviderKeyImpl(
++    bool with_overrides) const {
+   // Pass nullptr for `custom_theme` since `key.custom_theme` is populated
+   // below via `GetCustomTheme()`.
+   ui::ColorProviderKey key = GetNativeTheme()->GetColorProviderKey(nullptr);
+@@ -519,10 +530,10 @@
+ 
+   // Re-apply Widget overrides because GetColorProviderKey might have
+   // overwritten them.
+-  if (color_mode_override().has_value()) {
++  if (with_overrides && color_mode_override().has_value()) {
+     key.color_mode = color_mode_override().value();
+   }
+-  if (user_color_override().has_value()) {
++  if (with_overrides && user_color_override().has_value()) {
+     key.user_color = user_color_override().value();
+     key.user_color_source = ui::ColorProviderKey::UserColorSource::kAccent;
+   }
+diff --git a/chrome/browser/ui/views/frame/browser_widget.h b/chrome/browser/ui/views/frame/browser_widget.h
+--- a/chrome/browser/ui/views/frame/browser_widget.h
++++ b/chrome/browser/ui/views/frame/browser_widget.h
+@@ -144,8 +144,11 @@
+   // views::Widget:
+   void OnNativeThemeUpdated(ui::NativeTheme* observed_theme) override;
+   ui::ColorProviderKey GetColorProviderKey() const override;
++  ui::ColorProviderKey GetColorProviderKeyForBubbles() const override;
+ 
+  private:
++  ui::ColorProviderKey GetColorProviderKeyImpl(bool with_overrides) const;
++
+   const ui::ThemeProvider* GetBaseThemeProvider() const;
+ 
+   void OnTouchUiChanged();
+diff --git a/ui/views/bubble/bubble_dialog_delegate_view.cc b/ui/views/bubble/bubble_dialog_delegate_view.cc
+--- a/ui/views/bubble/bubble_dialog_delegate_view.cc
++++ b/ui/views/bubble/bubble_dialog_delegate_view.cc
+@@ -147,6 +147,10 @@
+   }
+ 
+   const ui::ColorProvider* GetColorProvider() const override {
++    // Vela: see GetColorProviderKeyForBubbles().
++    if (parent()) {
++      return Widget::GetColorProvider();
++    }
+     const Widget* const primary = GetPrimaryWindowWidget();
+     return (primary && primary != this) ? primary->GetColorProvider()
+                                         : Widget::GetColorProvider();
+diff --git a/ui/views/widget/widget.cc b/ui/views/widget/widget.cc
+--- a/ui/views/widget/widget.cc
++++ b/ui/views/widget/widget.cc
+@@ -521,6 +521,9 @@
+     }
+   }
+ 
++  has_bubble_colors_ = params.type == InitParams::TYPE_BUBBLE ||
++                       params.type == InitParams::TYPE_MENU ||
++                       params.type == InitParams::TYPE_TOOLTIP;
+   params.child |= (params.type == InitParams::TYPE_CONTROL);
+   is_top_level_ = !params.child;
+   is_autosized_ = params.autosize;
+@@ -2685,7 +2688,9 @@
+   // parent as expected here (e.g. bubbles). This should be addressed and the
+   // use of parent_ below replaced with something like GetLogicalParent().
+   ui::ColorProviderKey key =
+-      parent_ ? parent_->GetColorProviderKey()
++      parent_ && has_bubble_colors_
++          ? parent_->GetColorProviderKeyForBubbles()
++      : parent_ ? parent_->GetColorProviderKey()
+               : GetNativeTheme()->GetColorProviderKey(GetCustomTheme());
+ 
+   // Widgets may have specific overrides set on the Widget itself that should
+@@ -2701,6 +2706,10 @@
+   }
+ 
+   return key;
++}
++
++ui::ColorProviderKey Widget::GetColorProviderKeyForBubbles() const {
++  return GetColorProviderKey();
+ }
+ 
+ const ui::ColorProvider* Widget::GetColorProvider() const {
+diff --git a/ui/views/widget/widget.h b/ui/views/widget/widget.h
+--- a/ui/views/widget/widget.h
++++ b/ui/views/widget/widget.h
+@@ -1596,6 +1596,10 @@
+   // ui::ColorProviderSource:
+   ui::ColorProviderKey GetColorProviderKey() const override;
+ 
++  // Vela: the key for the bubbles, menus and tooltips of this widget, which may
++  // look different from the widget itself.
++  virtual ui::ColorProviderKey GetColorProviderKeyForBubbles() const;
++
+   void set_widget_closed() { widget_closed_ = true; }
+ 
+  private:
+@@ -1749,6 +1753,9 @@
+   // ColorProvider.
+   std::optional<SkColor> user_color_override_;
+ 
++  // Vela: see GetColorProviderKeyForBubbles().
++  bool has_bubble_colors_ = false;
++
+   // The current frame type in use by this window. Defaults to
+   // FrameType::kDefault.
+   FrameType frame_type_ = FrameType::kDefault;

@@ -1,0 +1,588 @@
+diff --git a/chrome/browser/ui/views/overlay/BUILD.gn b/chrome/browser/ui/views/overlay/BUILD.gn
+--- a/chrome/browser/ui/views/overlay/BUILD.gn
++++ b/chrome/browser/ui/views/overlay/BUILD.gn
+@@ -29,6 +29,8 @@
+   ]
+ 
+   public_deps = [
++    "//vela:browser",
++    "//vela:ui",
+     "//base",
+     "//chrome/browser/picture_in_picture",
+     "//components/global_media_controls",
+diff --git a/chrome/browser/ui/views/overlay/playback_image_button.cc b/chrome/browser/ui/views/overlay/playback_image_button.cc
+--- a/chrome/browser/ui/views/overlay/playback_image_button.cc
++++ b/chrome/browser/ui/views/overlay/playback_image_button.cc
+@@ -35,7 +35,7 @@
+       features::IsRoundedIconsEnabled()
+           ? vector_icons::kPlayArrowFilledFlippableIcon
+           : vector_icons::kPlayArrowOldIcon,
+-      ui::kColorSysOnSecondaryContainer, kPlaybackButtonIconSize);
++      kColorPipWindowForeground, kPlaybackButtonIconSize);
+   pause_image_ = ui::ImageModel::FromVectorIcon(
+       features::IsRoundedIconsEnabled() ? vector_icons::kPauseFilledIcon
+                                         : vector_icons::kPauseOldIcon,
+@@ -99,12 +99,12 @@
+ }
+ 
+ void PlaybackImageButton::SetPlayButtonBackground() {
+-  SetBackground(views::CreatePillBackground(ui::kColorSysSecondaryContainer));
++  // Vela: the button stands in the bottom row, like the others there.
++  SetBackground(nullptr);
+ }
+ 
+ void PlaybackImageButton::SetPauseButtonBackground() {
+-  SetBackground(
+-      views::CreatePillBackground(SkColorSetARGB(0x33, 0xFF, 0xFF, 0xFF)));
++  SetBackground(nullptr);
+ }
+ 
+ BEGIN_METADATA(PlaybackImageButton)
+diff --git a/chrome/browser/ui/views/overlay/video_overlay_window_views.cc b/chrome/browser/ui/views/overlay/video_overlay_window_views.cc
+--- a/chrome/browser/ui/views/overlay/video_overlay_window_views.cc
++++ b/chrome/browser/ui/views/overlay/video_overlay_window_views.cc
+@@ -76,6 +76,9 @@
+ #include "ui/views/controls/image_view.h"
+ #include "ui/views/controls/label.h"
+ #include "ui/views/widget/widget_delegate.h"
++#include "chrome/app/vector_icons/vector_icons.h"
++#include "components/prefs/pref_service.h"
++#include "vela/browser/pip_placement.h"
+ #include "ui/views/window/frame_view.h"
+ #include "url/origin.h"
+ 
+@@ -115,6 +118,9 @@
+ 
+ // Size for action buttons.
+ constexpr gfx::Size kActionButtonSize(28, 28);
++
++// Vela: seek buttons in the middle of the video.
++constexpr gfx::Size kVelaSeekButtonSize(40, 40);
+ 
+ // The amount of time the seek buttons next to the play button seek.
+ constexpr base::TimeDelta kSeekTime = base::Seconds(10);
+@@ -230,6 +236,10 @@
+     if (!bounds().Contains(point)) {
+       return HTNOWHERE;
+     }
++    // A full screen video can be neither moved nor resized.
++    if (static_cast<VideoOverlayWindowViews*>(widget_)->vela_fullscreen()) {
++      return HTCLIENT;
++    }
+ 
+     constexpr int kResizeAreaCornerSize = 16;
+     int window_component = GetHTComponentForFrame(
+@@ -260,6 +270,11 @@
+     }
+ 
+     // Allows for dragging and resizing the window.
++    // Vela: the video itself is moved by HandleVelaMouse(), as it is also
++    // clicked.
++    if (window_component == HTNOWHERE && window->IsVelaVideoPoint(point)) {
++      return HTCLIENT;
++    }
+     return (window_component == HTNOWHERE) ? HTCAPTION : window_component;
+   }
+ #if BUILDFLAG(IS_CHROMEOS)
+@@ -461,75 +476,68 @@
+ }
+ 
+ gfx::Rect VideoOverlayWindowViews::CalculateAndUpdateWindowBounds() {
+-  gfx::Rect work_area = GetWorkAreaForWindow();
+-
++  // Vela: size and place come from vela::PipPlacement.
++  const gfx::Rect work_area = GetWorkAreaForWindow();
+   UpdateMaxSize(work_area);
+-
++  if (vela_fullscreen_) {
++    return GetBounds();
++  }
++  if (!has_been_shown_ || !IsVisible()) {
++    vela_placement_ = vela::LoadPipPlacement(*GetPrefs());
++  } else {
++    vela_placement_.AnchorTo(GetBounds(), work_area);
++  }
++  const gfx::Size size =
++      vela_placement_.SizeFor(natural_size_, GetMinimumSize(), max_size_);
++  UpdateLayerBoundsWithLetterboxing(size);
++  return vela_placement_.BoundsFor(size, work_area);
++}
++
++PrefService* VideoOverlayWindowViews::GetPrefs() const {
++  return Profile::FromBrowserContext(
++             GetController()->GetWebContents()->GetBrowserContext())
++      ->GetPrefs();
++}
++
++void VideoOverlayWindowViews::OnNativeWidgetEndUserBoundsChange() {
++  views::Widget::OnNativeWidgetEndUserBoundsChange();
++  if (vela_fullscreen_ || natural_size_.IsEmpty()) {
++    return;
++  }
++  // Remember what the user chose. A move keeps the width.
++  const gfx::Size expected =
++      vela_placement_.SizeFor(natural_size_, GetMinimumSize(), max_size_);
+   const gfx::Rect bounds = GetBounds();
+-
+-  gfx::Size window_size = bounds.size();
+-  if (!has_been_shown_) {
+-    window_size = gfx::Size(work_area.width() / 5, work_area.height() / 5);
+-  }
+-
+-  // Even though we define the minimum and maximum sizes for our views::Widget,
+-  // it's possible for the current size to be outside of those bounds
+-  // transiently on some platforms, so we need to cap it.
+-  window_size.SetToMin(max_size_);
+-  window_size.SetToMax(GetMinimumSize());
+-
+-  // Determine the window size by fitting |natural_size_| within |window_size|,
+-  // keeping to |natural_size_|'s aspect ratio.
+-  if (!natural_size_.IsEmpty()) {
+-    float aspect_ratio = (float)natural_size_.width() / natural_size_.height();
+-
+-    WindowQuadrant quadrant = GetCurrentWindowQuadrant(bounds, GetController());
+-    gfx::ResizeEdge resize_edge;
+-    switch (quadrant) {
+-      case WindowQuadrant::kBottomRight:
+-        resize_edge = gfx::ResizeEdge::kTopLeft;
+-        break;
+-      case WindowQuadrant::kBottomLeft:
+-        resize_edge = gfx::ResizeEdge::kTopRight;
+-        break;
+-      case WindowQuadrant::kTopLeft:
+-        resize_edge = gfx::ResizeEdge::kBottomRight;
+-        break;
+-      case WindowQuadrant::kTopRight:
+-        resize_edge = gfx::ResizeEdge::kBottomLeft;
+-        break;
++  if (std::abs(bounds.width() - expected.width()) > 2) {
++    vela_placement_.WidthFrom(bounds.size());
++  }
++  vela_placement_.AnchorTo(bounds, GetWorkAreaForWindow());
++  vela::SavePipPlacement(*GetPrefs(), vela_placement_);
++}
++
++void VideoOverlayWindowViews::ToggleVelaFullscreen() {
++  if (!vela_fullscreen_) {
++    if (IsOverlayViewShown()) {
++      return;
+     }
+-
+-    // Update the window size to adhere to the aspect ratio.
+-    gfx::Rect window_rect(bounds.origin(), window_size);
+-    gfx::SizeRectToAspectRatio(resize_edge, aspect_ratio, GetMinimumSize(),
+-                               max_size_, &window_rect);
+-    window_size = window_rect.size();
+-
+-    UpdateLayerBoundsWithLetterboxing(window_size);
+-  }
+-
+-  // Use the previous window origin location, if exists.
+-  gfx::Point origin = bounds.origin();
+-
+-  int window_diff_width = work_area.right() - window_size.width();
+-  int window_diff_height = work_area.bottom() - window_size.height();
+-
+-  // Keep a margin distance of 2% the average of the two window size
+-  // differences, keeping the margins consistent.
+-  int buffer = (window_diff_width + window_diff_height) / 2 * 0.02;
+-
+-  gfx::Point default_origin =
+-      gfx::Point(window_diff_width - buffer, window_diff_height - buffer);
+-
+-  if (has_been_shown_) {
+-    // Make sure window is displayed entirely in the work area.
+-    origin.SetToMin(default_origin);
++    vela_placement_.AnchorTo(GetBounds(), GetWorkAreaForWindow());
++    vela_fullscreen_ = true;
++    UpdateMaxSize(GetWorkAreaForWindow());
++    SetBounds(display::Screen::Get()
++                  ->GetDisplayNearestWindow(GetNativeWindow())
++                  .bounds());
++    Activate();
+   } else {
+-    origin = default_origin;
+-  }
+-
+-  return gfx::Rect(origin, window_size);
++    const gfx::Rect work_area = GetWorkAreaForWindow();
++    vela_fullscreen_ = false;
++    const gfx::Size max(work_area.width() * 0.8, work_area.height() * 0.8);
++    SetBounds(vela_placement_.BoundsFor(
++        vela_placement_.SizeFor(natural_size_, GetMinimumSize(), max),
++        work_area));
++    UpdateMaxSize(work_area);
++  }
++  vela_fullscreen_button_->SetTooltipText(
++      vela_fullscreen_ ? u"Выйти из полноэкранного режима" : u"На весь экран");
+ }
+ 
+ void VideoOverlayWindowViews::OnNativeFocus() {
+@@ -613,6 +621,13 @@
+   if (event->type() == ui::EventType::kKeyPressed ||
+       event->key_code() == ui::VKEY_TAB) {
+     UpdateControlsVisibility(true);
++  }
++
++  if (vela_fullscreen_ && event->type() == ui::EventType::kKeyPressed &&
++      event->key_code() == ui::VKEY_ESCAPE) {
++    ToggleVelaFullscreen();
++    event->SetHandled();
++    return;
+   }
+ 
+ // On Windows, the Alt+F4 keyboard combination closes the window. Only handle
+@@ -640,6 +655,11 @@
+     } else if (event->key_code() == ui::VKEY_RIGHT &&
+                forward_10_seconds_button_->IsDrawn()) {
+       Forward10Seconds();
++      event->SetHandled();
++    } else if (vela_controls_ && (event->key_code() == ui::VKEY_UP ||
++                                  event->key_code() == ui::VKEY_DOWN)) {
++      vela_controls_->ChangeVolume(event->key_code() == ui::VKEY_UP ? 0.05
++                                                                    : -0.05);
+       event->SetHandled();
+     }
+   }
+@@ -696,7 +716,87 @@
+ 
+   MaybeUpdateMeetsUserInteraction(*event);
+ 
++  if (HandleVelaMouse(*event)) {
++    event->SetHandled();
++    return;
++  }
+   views::Widget::OnMouseEvent(event);
++}
++
++bool VideoOverlayWindowViews::IsVelaVideoPoint(const gfx::Point& point) {
++  return !IsOverlayViewShown() && GetLiveCaptionDialogBounds().IsEmpty() &&
++         !ControlsHitTestContainsPoint(point);
++}
++
++bool VideoOverlayWindowViews::HandleVelaMouse(const ui::MouseEvent& event) {
++  if (event.flags() & ui::EF_IS_NON_CLIENT) {
++    vela_press_.reset();
++    return false;
++  }
++  switch (event.type()) {
++    case ui::EventType::kMouseMoved:
++      if (vela_controls_) {
++        vela_controls_->OnMouseMoved(event.location());
++      }
++      return false;
++    case ui::EventType::kMousewheel:
++      if (vela_controls_ && event.AsMouseWheelEvent()->y_offset()) {
++        UpdateControlsVisibility(true);
++        vela_controls_->ChangeVolume(
++            event.AsMouseWheelEvent()->y_offset() > 0 ? 0.05 : -0.05);
++        return true;
++      }
++      return false;
++    case ui::EventType::kMousePressed:
++      vela_press_.reset();
++      if (!event.IsOnlyLeftMouseButton() ||
++          !IsVelaVideoPoint(event.location())) {
++        return false;
++      }
++      if (event.flags() & ui::EF_IS_DOUBLE_CLICK) {
++        // Take back what the first click did.
++        if (show_play_pause_button_) {
++          TogglePlayPause();
++        }
++        ToggleVelaFullscreen();
++      } else {
++        vela_press_ = event.location();
++      }
++      return true;
++    case ui::EventType::kMouseDragged:
++      if (!vela_press_) {
++        return false;
++      }
++      if (!vela_fullscreen_ &&
++          views::View::ExceededDragThreshold(event.location() - *vela_press_)) {
++        const gfx::Vector2d offset = vela_press_->OffsetFromOrigin();
++        vela_press_.reset();
++        RunMoveLoop(offset, MoveLoopSource::kMouse,
++                    MoveLoopEscapeBehavior::kDontHide);
++      }
++      return true;
++    case ui::EventType::kMouseReleased:
++      if (!vela_press_) {
++        return false;
++      }
++      vela_press_.reset();
++      if (show_play_pause_button_) {
++        TogglePlayPause();
++      }
++      return true;
++    default:
++      return false;
++  }
++}
++
++void VideoOverlayWindowViews::OnVelaMenu(bool is_open) {
++  if (is_open) {
++    force_controls_visible_ = true;
++    return;
++  }
++  force_controls_visible_.reset();
++  UpdateControlsVisibility(
++      GetBounds().Contains(display::Screen::Get()->GetCursorScreenPoint()));
+ }
+ 
+ bool VideoOverlayWindowViews::ShowControlsForGestureIfNecessary(
+@@ -802,6 +902,9 @@
+   // If the overlay view is shown, then the other controls are always hidden.
+   const bool wanted_visibility =
+       !IsOverlayViewShown() && force_controls_visible_.value_or(is_visible);
++  if (vela_controls_) {
++    vela_controls_->SetActive(wanted_visibility);
++  }
+ 
+   // The title and scrim can be hidden if the overlay window is trusted or meets
+   // the user interaction criteria.
+@@ -967,6 +1070,12 @@
+ 
+   auto new_max_size =
+       gfx::Size(work_area.width() * 0.8, work_area.height() * 0.8);
++  if (vela_fullscreen_) {
++    new_max_size = display::Screen::Get()
++                       ->GetDisplayNearestWindow(GetNativeWindow())
++                       .bounds()
++                       .size();
++  }
+ 
+   // Ensure |new_max_size| is not smaller than |min_size_|, or else we will
+   // crash.
+@@ -1026,6 +1135,8 @@
+       GetToggleCameraButtonBounds().Contains(point) ||
+       GetHangUpButtonBounds().Contains(point) ||
+       GetToggleMuteButtonBounds().Contains(point) ||
++      vela_fullscreen_button_->GetMirroredBounds().Contains(point) ||
++      (vela_controls_ && vela_controls_->Contains(point)) ||
+       GetProgressViewBounds().Contains(point) ||
+       GetLiveCaptionButtonBounds().Contains(point) ||
+       GetLiveCaptionDialogBounds().Contains(point)) {
+@@ -1081,7 +1192,7 @@
+       std::make_unique<PlaybackImageButton>(base::BindRepeating(
+           [](VideoOverlayWindowViews* overlay) { overlay->TogglePlayPause(); },
+           base::Unretained(this)));
+-  play_pause_controls_view->SetSize({kCenterButtonSize, kCenterButtonSize});
++  play_pause_controls_view->SetSize(kActionButtonSize);
+ 
+   auto playback_controls_container_view = std::make_unique<views::View>();
+ 
+@@ -1142,7 +1253,7 @@
+           features::IsRoundedIconsEnabled() ? vector_icons::kReplay10Icon
+                                             : vector_icons::kReplay10OldIcon,
+           l10n_util::GetStringUTF16(IDS_PICTURE_IN_PICTURE_REPLAY_10_TEXT));
+-  replay_10_seconds_button->SetSize(kActionButtonSize);
++  replay_10_seconds_button->SetSize(kVelaSeekButtonSize);
+ 
+   auto forward_10_seconds_button =
+       std::make_unique<SimpleOverlayWindowImageButton>(
+@@ -1154,7 +1265,7 @@
+           features::IsRoundedIconsEnabled() ? vector_icons::kForward10Icon
+                                             : vector_icons::kForward10OldIcon,
+           l10n_util::GetStringUTF16(IDS_PICTURE_IN_PICTURE_FORWARD_10_TEXT));
+-  forward_10_seconds_button->SetSize(kActionButtonSize);
++  forward_10_seconds_button->SetSize(kVelaSeekButtonSize);
+ 
+   auto previous_track_controls_view =
+       std::make_unique<SimpleOverlayWindowImageButton>(
+@@ -1273,12 +1384,21 @@
+   if (base::FeatureList::IsEnabled(media::kPictureInPictureMuteControl)) {
+     toggle_mute_button = std::make_unique<ToggleMuteButton>(base::BindRepeating(
+         [](VideoOverlayWindowViews* overlay) {
+-          bool new_mute = !overlay->controller_->GetMuteStatus();
+-          overlay->controller_->RequestMute(new_mute);
++          bool new_mute = !overlay->toggle_mute_button_->is_muted_for_testing();
++          if (!overlay->vela_controls_->SetMuted(new_mute)) {
++            overlay->controller_->RequestMute(new_mute);
++          }
+         },
+         base::Unretained(this)));
+     toggle_mute_button->SetSize(kActionButtonSize);
+   }
++
++  auto vela_fullscreen_button =
++      std::make_unique<SimpleOverlayWindowImageButton>(
++          base::BindRepeating(&VideoOverlayWindowViews::ToggleVelaFullscreen,
++                              base::Unretained(this)),
++          kFullscreenIcon, u"На весь экран");
++  vela_fullscreen_button->SetSize(kActionButtonSize);
+ 
+ #if BUILDFLAG(IS_CHROMEOS)
+   auto resize_handle_view =
+@@ -1393,10 +1513,21 @@
+   toggle_microphone_button_ = vc_controls_container_view_->AddChildView(
+       std::move(toggle_microphone_button));
+ 
++  vela_fullscreen_button_ = playback_controls_container_view_->AddChildView(
++      std::move(vela_fullscreen_button));
++
+   if (toggle_mute_button) {
+     toggle_mute_button_ = playback_controls_container_view_->AddChildView(
+         std::move(toggle_mute_button));
+   }
++  vela_controls_ = std::make_unique<vela::PipPlayerControls>(
++      playback_controls_container_view_, controller_->GetWebContents(),
++      base::BindRepeating(&VideoOverlayWindowViews::OnUpdateControlsBounds,
++                          base::Unretained(this)),
++      base::BindRepeating(&VideoOverlayWindowViews::SetMediaMuted,
++                          base::Unretained(this)),
++      base::BindRepeating(&VideoOverlayWindowViews::OnVelaMenu,
++                          base::Unretained(this)));
+ 
+ #if BUILDFLAG(IS_CHROMEOS)
+   resize_handle_view_ =
+@@ -1614,9 +1745,13 @@
+   playback_controls_container_view_->SetVisible(show_playback_controls_);
+   vc_controls_container_view_->SetVisible(false);
+ 
+-  play_pause_controls_view_->SetPosition(center_control_position);
+-  replay_10_seconds_button_->SetPosition(center_left_control_position);
+-  forward_10_seconds_button_->SetPosition(center_right_control_position);
++  // Vela: a click anywhere plays and pauses, so the button moved to the bottom.
++  const gfx::Point vela_center = effective_middle_controls_bounds.CenterPoint();
++  const int vela_seek_y =
++      vela_center.y() - kVelaSeekButtonSize.height() / 2;
++  replay_10_seconds_button_->SetPosition(
++      {vela_center.x() - 24 - kVelaSeekButtonSize.width(), vela_seek_y});
++  forward_10_seconds_button_->SetPosition({vela_center.x() + 24, vela_seek_y});
+ 
+   // The previous and next track buttons are placed on the top left/right
+   // edges of the bottom controls area.
+@@ -1657,7 +1792,10 @@
+        kProgressBarHeight});
+ 
+   gfx::Point timestamp_position(
+-      bottom_controls_bounds.x() + kTimestampHorizontalMargin,
++      show_play_pause_button_
++          ? bottom_controls_bounds.x() + kBottomControlsHorizontalMargin +
++                kActionButtonSize.width() + 8
++          : bottom_controls_bounds.x() + kTimestampHorizontalMargin,
+       bottom_controls_bounds.y() + bottom_controls_bounds.height() -
+           kTimestampVerticalMargin - kTimestampHeight);
+   const int max_timestamp_width =
+@@ -1683,10 +1821,27 @@
+ 
+   live_caption_button_->SetPosition(live_caption_button_bounds.origin());
+ 
++  // Vela, from the right: subtitles, full screen, speed, sound.
++  const int vela_row = live_caption_button_bounds.y();
++  play_pause_controls_view_->SetPosition(
++      {bottom_controls_bounds.x() + kBottomControlsHorizontalMargin, vela_row});
++  gfx::Rect vela_place({live_caption_button_bounds.x() -
++                            kActionButtonSize.width() - 4,
++                        vela_row},
++                       kActionButtonSize);
++  vela_fullscreen_button_->SetPosition(vela_place.origin());
++  gfx::Rect vela_speed(
++      vela_place.x() - vela::PipPlayerControls::kSpeedWidth - 4, vela_row,
++      vela::PipPlayerControls::kSpeedWidth, kActionButtonSize.height());
++  vela_place.set_x(vela_speed.x() - kActionButtonSize.width() - 4);
+   if (toggle_mute_button_) {
+-    toggle_mute_button_->SetPosition(
+-        {live_caption_button_bounds.x() - kActionButtonSize.width() - 4,
+-         live_caption_button_bounds.y()});
++    toggle_mute_button_->SetPosition(vela_place.origin());
++  }
++  if (vela_controls_) {
++    vela_controls_->Layout(vela_place, vela_speed);
++    const int room = vela_controls_->left() - 4 - timestamp_position.x();
++    timestamp_->SetVisible(!is_live_ &&
++                           timestamp_->GetPreferredSize().width() <= room);
+   }
+ 
+   live_caption_dialog_->SetPosition(
+@@ -1801,6 +1956,9 @@
+ }
+ 
+ void VideoOverlayWindowViews::Hide() {
++  if (vela_fullscreen_) {
++    ToggleVelaFullscreen();
++  }
+   // If there is an existing overlay view, remove it now.
+   RemoveOverlayViewIfExists();
+   views::Widget::Hide();
+@@ -2010,6 +2168,7 @@
+ }
+ 
+ void VideoOverlayWindowViews::OnNativeWidgetDestroying() {
++  vela_controls_.reset();
+   views::Widget::OnNativeWidgetDestroying();
+   MaybeUnregisterFrameSinkHierarchy();
+ }
+diff --git a/chrome/browser/ui/views/overlay/video_overlay_window_views.h b/chrome/browser/ui/views/overlay/video_overlay_window_views.h
+--- a/chrome/browser/ui/views/overlay/video_overlay_window_views.h
++++ b/chrome/browser/ui/views/overlay/video_overlay_window_views.h
+@@ -22,10 +22,14 @@
+ #include "ui/gfx/geometry/size.h"
+ #include "ui/views/view_observer.h"
+ #include "ui/views/widget/widget.h"
++#include "vela/browser/pip_placement.h"
++#include "vela/ui/pip_player_controls.h"
+ 
+ #if BUILDFLAG(IS_CHROMEOS)
+ #include "chromeos/ui/frame/highlight_border_overlay.h"
+ #endif
++
++class PrefService;
+ 
+ namespace views {
+ class ImageView;
+@@ -119,6 +123,7 @@
+   gfx::Size GetMinimumSize() const override;
+   gfx::Size GetMaximumSize() const override;
+   void OnNativeWidgetMove() override;
++  void OnNativeWidgetEndUserBoundsChange() override;
+   void OnNativeWidgetDestroying() override;
+   void OnNativeWidgetDestroyed() override;
+   void OnNativeWidgetAddedToCompositor() override;
+@@ -277,6 +282,10 @@
+ 
+   bool AreTitleAndScrimVisibleForTesting() const;
+ 
++  bool vela_fullscreen() const { return vela_fullscreen_; }
++  // Whether a click at `point` belongs to the video, not to a control.
++  bool IsVelaVideoPoint(const gfx::Point& point);
++
+  protected:
+   explicit VideoOverlayWindowViews(
+       content::VideoPictureInPictureWindowController* controller);
+@@ -422,6 +431,19 @@
+   // sizing and placement. This is different from checking whether the window
+   // components has been initialized.
+   bool has_been_shown_ = false;
++
++  // Vela: one window size for every video, remembered place, full screen.
++  PrefService* GetPrefs() const;
++  void ToggleVelaFullscreen();
++  vela::PipPlacement vela_placement_;
++  bool vela_fullscreen_ = false;
++  // A click on the video plays and pauses, a drag moves the window. Returns
++  // true if the event is dealt with; the window may be gone then.
++  bool HandleVelaMouse(const ui::MouseEvent& event);
++  void OnVelaMenu(bool is_open);
++  std::optional<gfx::Point> vela_press_;
++  std::unique_ptr<vela::PipPlayerControls> vela_controls_;
++  raw_ptr<SimpleOverlayWindowImageButton> vela_fullscreen_button_ = nullptr;
+ 
+   // The upper and lower bounds of |current_size_|. These are determined by the
+   // size of the primary display work area when Picture-in-Picture is initiated.
+diff --git a/third_party/blink/renderer/platform/media/web_media_player_impl.cc b/third_party/blink/renderer/platform/media/web_media_player_impl.cc
+--- a/third_party/blink/renderer/platform/media/web_media_player_impl.cc
++++ b/third_party/blink/renderer/platform/media/web_media_player_impl.cc
+@@ -3325,7 +3325,9 @@
+   // TODO(sandersd): Make the delegate suspend idle players immediately when
+   // hidden.
+   bool idle_suspended = can_auto_suspend && is_stale && paused_ && !seeking_ &&
+-                        !overlay_info_.is_fullscreen && !needs_first_frame_;
++                        !overlay_info_.is_fullscreen && !needs_first_frame_ &&
++                        // Vela: a paused video in its own window is in use.
++                        !is_in_picture_in_picture;
+ 
+   // If we're already suspended, see if we can wait for user interaction. Prior
+   // to kReadyStateHaveMetadata, we require `is_stale` to remain suspended.

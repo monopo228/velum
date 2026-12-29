@@ -1,0 +1,8 @@
+# Build output and local data
+node_modules/
+__pycache__/
+*.log
+/out/
+/tests/profiles/
+/tests/artifacts/
+voice-samples/

@@ -1,0 +1,10 @@
+onnxruntime-web 1.31.1
+source: https://registry.npmjs.org/onnxruntime-web/-/onnxruntime-web-1.31.1.tgz
+package sha256: bdccdb9fbb9ab537247c0c734e9b1d2b1b338b4f2a09faa58f0dc1cfa27c312c
+note: Two files of dist/, unchanged (JSPI build with WebGPU and WASM). Licence texts from github.com/microsoft/onnxruntime, tag v1.31.1. MIT.
+
+files (sha256):
+2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c  LICENSE
+143764b952fdb1a7c69ce653bfba74a7744d6a8a573bfb73e235fba356c83de3  ThirdPartyNotices.txt
+b89a3efceeb6df2ba29a66fef59f48fd7b7c22a62af54c3cfe05e63863a07fd5  ort-wasm-simd-threaded.jspi.wasm
+d00754f28680c3e6a7d2cdf71f88f6d751da28b22af5aa72009ba22accb15cc4  ort.jspi.bundle.min.mjs

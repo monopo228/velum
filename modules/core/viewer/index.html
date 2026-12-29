@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<!-- Documents are untrusted: no remote images, fonts, frames or form posts. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' blob: data:; media-src blob:; connect-src 'self' http: https: file: blob: data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width">
+<title>Просмотр документов</title>
+<link rel="icon" href="../icons/velum.svg">
+<link rel="stylesheet" href="viewer.css">
+<script type="module" src="viewer.js"></script>
+</head>
+<body>
+<header id="bar" role="toolbar" aria-label="Панель просмотра">
+  <button id="open" title="Открыть файл (Ctrl+O)">Открыть</button>
+  <button id="toc-toggle" title="Оглавление" aria-expanded="false" hidden>Оглавление</button>
+  <span id="name"></span>
+  <span class="group" id="pager" hidden>
+    <button id="prev" title="Предыдущая страница" aria-label="Предыдущая страница">‹</button>
+    <input id="page" inputmode="numeric" aria-label="Номер страницы" autocomplete="off"><span id="pages"></span>
+    <button id="next" title="Следующая страница" aria-label="Следующая страница">›</button>
+  </span>
+  <span class="group" id="zoomer" hidden>
+    <button id="out" title="Уменьшить (Ctrl+−)" aria-label="Уменьшить">−</button>
+    <button id="zoom" title="Исходный масштаб (Ctrl+0)">100%</button>
+    <button id="in" title="Увеличить (Ctrl++)" aria-label="Увеличить">+</button>
+    <button id="fit" title="По ширине окна">По ширине</button>
+  </span>
+  <select id="encoding" aria-label="Кодировка" title="Кодировка текста" hidden></select>
+  <button id="ocr" title="Распознать текст на изображении, локально" hidden>Распознать текст</button>
+  <button id="native" title="Открыть этот файл в стандартном просмотрщике PDF" hidden>Стандартный просмотр</button>
+  <button id="print" title="Печать (Ctrl+P)" hidden>Печать</button>
+  <button id="save" title="Скачать исходный файл (Ctrl+S)" hidden>Скачать</button>
+  <button id="settings" title="Настройки просмотра">Настройки</button>
+</header>
+<div id="notice" role="status" hidden><span></span><button hidden></button><button class="close" aria-label="Закрыть">×</button></div>
+<div id="body">
+  <nav id="toc" aria-label="Оглавление" hidden></nav>
+  <main id="content" tabindex="-1"></main>
+</div>
+<div id="tabs" role="tablist" aria-label="Листы" hidden></div>
+<div id="print-pages"></div>
+<div id="drop" hidden>Отпустите файл, чтобы открыть его</div>
+<input id="file" type="file" hidden>
+<dialog id="dialog"></dialog>
+</body>
+</html>

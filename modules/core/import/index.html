@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><title>Перенос из других браузеров — Velum</title>
+<link rel="icon" href="../icons/velum.svg">
+<meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark">
+<style>
+  body{font:14px/1.5 "Segoe UI",system-ui,sans-serif;max-width:620px;margin:32px auto;padding:0 20px 40px;
+    background:light-dark(#fff,#131d33);color:light-dark(#121b2c,#e9eef7)}
+  h1{font-size:22px;font-weight:600} h2{font-size:15px;font-weight:600;margin:0 0 6px}
+  section{padding:16px 18px;margin:18px 0;border-radius:14px;background:light-dark(#f1f6fb,#1c2842)}
+  label{display:flex;gap:12px;align-items:center;padding:6px 0} label:has(:disabled){opacity:.5}
+  select,button{font:inherit;padding:6px 14px;border-radius:8px;border:1px solid light-dark(#0003,#fff4);background:light-dark(#fff,#1c2740);color:inherit}
+  select{width:100%;margin:4px 0 8px} button{cursor:pointer} button.main{background:#0173d1;border-color:#0173d1;color:#fff} button:disabled{opacity:.5;cursor:default}
+  :focus-visible{outline:2px solid #0191fd;outline-offset:2px} [hidden]{display:none!important}
+  p{margin:6px 0} .dim{opacity:.72;font-size:13px} progress{width:100%;accent-color:#0191fd} a{color:light-dark(#0069c7,#4db5ff)}
+  ol{margin:6px 0 12px;padding-left:22px} li{margin:4px 0} code{font:13px/1.6 Consolas,monospace;padding:1px 6px;border-radius:5px;background:light-dark(#0000000d,#ffffff1a);user-select:all}
+</style>
+<h1>Перенос из других браузеров</h1>
+<p class="dim">Другой браузер останется как был: Velum только читает его файлы. Всё происходит на этом компьютере.</p>
+<section id="data">
+  <h2>Закладки, история и Табло</h2>
+  <p id="none" hidden>На этом компьютере не нашлось браузеров, из которых Velum умеет переносить сам.</p>
+  <form id="form" hidden>
+    <select id="from" aria-label="Откуда"></select>
+    <label><input type="checkbox" name="bookmarks" checked> Закладки</label>
+    <label><input type="checkbox" name="history" checked> История и значки сайтов за последние 90 дней</label>
+    <label><input type="checkbox" name="tiles" checked> <span id="tiles-name">Табло</span></label>
+    <p><button class="main" id="go">Перенести</button></p>
+  </form>
+  <progress id="progress" hidden></progress>
+  <p id="status" role="status"></p>
+  <p class="dim">Повторный перенос не создаёт копий. <a href="chrome://settings/importData">Firefox или файл HTML с закладками</a></p>
+</section>
+<section>
+  <h2>Пароли</h2>
+  <p>Браузеры не отдают пароли другим программам, поэтому их переносят файлом. Это пара минут.</p>
+  <select id="guide" aria-label="Из какого браузера пароли"></select>
+  <ol id="steps"></ol>
+  <p><button type="button" id="manager">Открыть пароли Velum</button></p>
+  <p class="dim">⚠️ В файле пароли видны любому, кто его откроет. Никому его не отправляйте и сразу после переноса удалите, в том числе из корзины.</p>
+</section>
+<script type="module" src="page.js"></script>
+</html>

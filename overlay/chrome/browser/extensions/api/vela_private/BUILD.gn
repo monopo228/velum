@@ -1,0 +1,34 @@
+# Part of Vela.
+
+source_set("vela_private") {
+  sources = [
+    "vela_private_api.cc",
+    "vela_private_api.h",
+  ]
+  public_deps = [ "//extensions/browser" ]
+  deps = [
+    "//base",
+    "//chrome/browser:browser_process",
+    "//chrome/browser/favicon",
+    "//chrome/browser/history",
+    "//chrome/browser/password_manager/factories",
+    "//chrome/browser/profiles:profile",
+    "//chrome/common",
+    "//components/favicon/core",
+    "//components/history/core/browser",
+    "//components/keyed_service/core",
+    "//components/os_crypt/async/browser",
+    "//components/os_crypt/async/common",
+    "//components/password_manager/core/browser/password_store:password_store_interface",
+    "//components/prefs",
+    "//components/user_prefs",
+    "//content/public/browser",
+    "//url",
+    "//vela:browser",
+    "//vela:extensions",
+    "//vela:import",
+    "//vela:media",
+    "//vela:sync",
+    "//vela:updates",
+  ]
+}

@@ -1,0 +1,9 @@
+@mozilla/readability 0.6.0
+source: https://registry.npmjs.org/@mozilla/readability/-/readability-0.6.0.tgz
+package sha256: 6d3c3cc50dad51b543925deadc66d5b58cd2262d1d585f2ae0a44975627ad919
+note: Readability.js, unchanged. Apache-2.0.
+
+files (sha256):
+a5b1e8181751ce05b85b7bfaa832b785e87086250a5148e679d17ca9bdcfa958  LICENSE
+cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30  LICENSE-2.0.txt
+34dcab3d0832d0019f02990eed6b6124e029e8c32b9f0c6f2550544ff8dff174  Readability.js

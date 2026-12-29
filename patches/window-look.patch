@@ -1,0 +1,299 @@
+diff --git a/chrome/browser/ui/color/chrome_color_mixers.cc b/chrome/browser/ui/color/chrome_color_mixers.cc
+--- a/chrome/browser/ui/color/chrome_color_mixers.cc
++++ b/chrome/browser/ui/color/chrome_color_mixers.cc
+@@ -11,6 +11,7 @@
+ #include "base/no_destructor.h"
+ #include "chrome/browser/ui/color/chrome_color_mixer.h"
+ #include "chrome/browser/ui/color/chrome_color_provider_utils.h"
++#include "chrome/browser/ui/color/chrome_color_id.h"
+ #include "chrome/browser/ui/color/material_chrome_color_mixer.h"
+ #include "chrome/browser/ui/color/material_new_tab_page_color_mixer.h"
+ #include "chrome/browser/ui/color/material_omnibox_color_mixer.h"
+@@ -21,7 +22,13 @@
+ #include "chrome/browser/ui/color/omnibox_color_mixer.h"
+ #include "chrome/browser/ui/color/product_specifications_color_mixer.h"
+ #include "chrome/browser/ui/color/tab_strip_color_mixer.h"
++#include "ui/color/color_mixer.h"
++#include "ui/color/color_provider.h"
+ #include "ui/color/color_provider_utils.h"
++#include "ui/color/color_recipe.h"
++#include "ui/color/color_transform.h"
++#include "ui/gfx/color_utils.h"
++#include "vela/ui/start_page_tint.h"
+ 
+ namespace {
+ 
+@@ -41,6 +48,92 @@
+     return true;
+   }
+   return false;
++}
++
++// Vela: tabs and toolbar are one surface, a shade away from the start page.
++void AddStartPageColorMixer(ui::ColorProvider* provider,
++                            const ui::ColorProviderKey& key) {
++  const std::optional<vela::StartPageTint> tint =
++      vela::GetStartPageTint(key.user_color);
++  if (!tint) {
++    return;
++  }
++  const bool dark = key.color_mode == ui::ColorProviderKey::ColorMode::kDark;
++  const SkColor panel = color_utils::AlphaBlend(
++      dark ? SK_ColorWHITE : SK_ColorBLACK, tint->page, SkAlpha{0x18});
++  ui::ColorMixer& mixer = provider->AddMixer();
++  for (const ui::ColorId id : std::initializer_list<ui::ColorId>{
++           ui::kColorFrameActive, ui::kColorFrameInactive, kColorToolbar,
++           kColorToolbarContentAreaSeparator,
++           kColorToolbarTopSeparatorFrameActive,
++           kColorToolbarTopSeparatorFrameInactive,
++           kColorTabBackgroundInactiveFrameActive,
++           kColorTabBackgroundInactiveFrameInactive}) {
++    mixer[id] = {panel};
++  }
++  const auto lighter = [&](SkAlpha light_alpha, SkAlpha dark_alpha) {
++    return ui::AlphaBlend({SK_ColorWHITE}, {panel},
++                          dark ? dark_alpha : light_alpha);
++  };
++  mixer[kColorTabBackgroundActiveFrameActive] = lighter(0x80, 0x24);
++  mixer[kColorTabBackgroundActiveFrameInactive] = lighter(0x80, 0x24);
++  mixer[kColorTabBackgroundInactiveHoverFrameActive] = lighter(0x40, 0x12);
++  mixer[kColorTabBackgroundInactiveHoverFrameInactive] = lighter(0x40, 0x12);
++  mixer[kColorToolbarBackgroundSubtleEmphasis] = lighter(0x59, 0x14);
++  mixer[kColorToolbarBackgroundSubtleEmphasisHovered] = lighter(0x73, 0x1F);
++  mixer[kColorLocationBarBackground] = lighter(0x59, 0x14);
++  mixer[kColorOmniboxIconBackground] = {SK_ColorTRANSPARENT};
++  for (const ui::ColorId id : std::initializer_list<ui::ColorId>{
++           kColorTabDividerFrameActive, kColorTabDividerFrameInactive,
++           kColorToolbarExtensionSeparatorEnabled,
++           kColorToolbarExtensionSeparatorDisabled}) {
++    mixer[id] = ui::AlphaBlend({dark ? SK_ColorWHITE : SK_ColorBLACK}, {panel},
++                               0x30);
++  }
++
++  // The list under the address bar keeps the usual colours of the browser.
++  if (tint->usual_dark == dark) {
++    return;
++  }
++  const bool list_dark = tint->usual_dark;
++  const SkColor list = list_dark ? SkColorSetRGB(0x2F, 0x3A, 0x4A)
++                                 : SK_ColorWHITE;
++  const SkColor text = list_dark ? SkColorSetRGB(0xE9, 0xEE, 0xF7)
++                                 : SkColorSetRGB(0x12, 0x1B, 0x2C);
++  const SkColor link = list_dark ? SkColorSetRGB(0x7C, 0xC0, 0xFF)
++                                 : SkColorSetRGB(0x00, 0x69, 0xC7);
++  const SkColor dimmed = color_utils::AlphaBlend(text, list, SkAlpha{0xB0});
++  const SkColor hovered = color_utils::AlphaBlend(text, list, SkAlpha{0x1C});
++  const auto paint = [&](SkColor color, std::initializer_list<ui::ColorId> ids) {
++    for (const ui::ColorId id : ids) {
++      mixer[id] = {color};
++    }
++  };
++  paint(list, {kColorOmniboxResultsBackground});
++  paint(hovered,
++        {kColorOmniboxResultsBackgroundHovered,
++         kColorOmniboxResultsBackgroundSelected,
++         kColorOmniboxResultsChipBackground,
++         kColorOmniboxResultsIconGM3Background});
++  paint(SkColorSetA(text, 0x1C),
++        {kColorOmniboxResultsBackgroundHoverOverlay,
++         kColorOmniboxResultsIconHovered,
++         kColorOmniboxResultsButtonInkDropRowHovered,
++         kColorOmniboxResultsButtonInkDropSelectedRowHovered,
++         kColorOmniboxResultsButtonInkDropRowSelected,
++         kColorOmniboxResultsButtonInkDropSelectedRowSelected});
++  paint(text, {kColorOmniboxText, kColorOmniboxResultsTextSelected,
++               kColorOmniboxResultsTextAnswer});
++  paint(dimmed,
++        {kColorOmniboxTextDimmed, kColorOmniboxResultsTextDimmed,
++         kColorOmniboxResultsTextDimmedSelected, kColorOmniboxResultsIcon,
++         kColorOmniboxResultsIconSelected, kColorOmniboxResultsButtonBorder,
++         kColorOmniboxKeywordSeparator, kColorOmniboxResultsStarterPackIcon});
++  paint(link, {kColorOmniboxResultsUrl, kColorOmniboxResultsUrlSelected,
++               kColorOmniboxKeywordSelected, kColorOmniboxResultsButtonIcon,
++               kColorOmniboxResultsButtonIconSelected,
++               kColorOmniboxResultsFocusIndicator});
++  mixer[kColorLocationBarBackgroundHovered] = lighter(0x73, 0x1F);
+ }
+ 
+ }  // namespace
+@@ -66,6 +159,8 @@
+   // Must be the last one in order to override other mixer colors.
+   AddNativeChromeColorMixer(provider, key);
+ 
++  AddStartPageColorMixer(provider, key);
++
+   if (key.custom_theme) {
+     key.custom_theme->AddColorMixers(provider, key);
+   }
+diff --git a/chrome/browser/ui/tabs/tab_style.cc b/chrome/browser/ui/tabs/tab_style.cc
+--- a/chrome/browser/ui/tabs/tab_style.cc
++++ b/chrome/browser/ui/tabs/tab_style.cc
+@@ -24,8 +24,8 @@
+ constexpr int kSeparatorHeight = 16;
+ 
+ 
+-// The standard tab width is 232 DIP, excluding separators and overlap.
+-constexpr int kTabWidth = 232;
++// The standard tab width, excluding separators and overlap. Vela: was 232.
++constexpr int kTabWidth = 200;
+ 
+ }  // namespace
+ 
+@@ -115,7 +115,8 @@
+ 
+ gfx::Size TabStyle::GetPreviewImageSize() const {
+   constexpr float kTabHoverCardPreviewImageAspectRatio = 16.0f / 9.0f;
+-  const int width = GetStandardWidth(/*is_split*/ false);
++  // Vela: the card with the preview stays as wide as it was.
++  const int width = 232 + 2 * GetBottomExtensionWidth();
+   return gfx::Size(width, width / kTabHoverCardPreviewImageAspectRatio);
+ }
+ 
+diff --git a/chrome/browser/ui/views/frame/windows_caption_button.cc b/chrome/browser/ui/views/frame/windows_caption_button.cc
+--- a/chrome/browser/ui/views/frame/windows_caption_button.cc
++++ b/chrome/browser/ui/views/frame/windows_caption_button.cc
+@@ -123,14 +123,14 @@
+   SkColor base_color;
+   SkAlpha hovered_alpha, pressed_alpha;
+   if (button_type_ == VIEW_ID_CLOSE_BUTTON) {
+-    base_color =
+-        GetColorProvider()->GetColor(kColorCaptionCloseButtonBackgroundHovered);
++    // Vela: softer than the red of Windows.
++    base_color = SkColorSetRGB(0xFF, 0x4D, 0x4D);
+     hovered_alpha = SK_AlphaOPAQUE;
+     pressed_alpha = 0x98;
+   } else {
+     // Match the native buttons.
+     base_color = GetBaseForegroundColor();
+-    hovered_alpha = 0x1A;
++    hovered_alpha = 0x24;
+     pressed_alpha = 0x33;
+ 
+     if (theme_alpha > 0) {
+@@ -149,7 +149,15 @@
+     alpha = gfx::Tween::IntValueBetween(hover_animation().GetCurrentValue(),
+                                         SK_AlphaTRANSPARENT, hovered_alpha);
+   }
+-  canvas->FillRect(bounds, SkColorSetA(base_color, alpha));
++  // Vela: a small rounded plate like under the other buttons. The whole button,
++  // up to the corner of the screen, still takes the click.
++  constexpr int kPlateSize = 28;
++  constexpr float kPlateRadius = 7;
++  bounds.ClampToCenteredSize(gfx::Size(kPlateSize, kPlateSize));
++  cc::PaintFlags plate;
++  plate.setAntiAlias(true);
++  plate.setColor(SkColorSetA(base_color, alpha));
++  canvas->DrawRoundRect(gfx::RectF(bounds), kPlateRadius, plate);
+ }
+ 
+ void WindowsCaptionButton::PaintButtonContents(gfx::Canvas* canvas) {
+@@ -193,9 +201,8 @@
+   SkColor symbol_color = GetBaseForegroundColor();
+   const SkColor hovered_color =
+       GetColorProvider()->GetColor(kColorCaptionCloseButtonForegroundHovered);
+-  if (!GetEnabled() ||
+-      (!GetWidget()->ShouldPaintAsActive() && GetState() != STATE_HOVERED &&
+-       GetState() != STATE_PRESSED)) {
++  // Vela: not dimmed in a window that is not in front, like its other buttons.
++  if (!GetEnabled()) {
+     symbol_color =
+         SkColorSetA(symbol_color, SkColorGetA(GetColorProvider()->GetColor(
+                                       kColorCaptionForegroundInactive)));
+diff --git a/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc b/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc
+--- a/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc
++++ b/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc
+@@ -114,7 +114,14 @@
+                 GetLayoutConstant(LayoutConstant::kTabStripPadding) * scale;
+ 
+     float right = aligned_bounds.right() - extension_corner_radius;
+-    const int bottom = top + tab_height;
++    int bottom = top + tab_height;
++
++    // Vela: the shape takes nearly the whole height of the strip.
++    if (path_type == TabStyle::PathType::kHighlight && !delegate_->IsSplit()) {
++      const float grow = 3 * scale;
++      top -= grow;
++      bottom += grow;
++    }
+ 
+     BrowserFrameView* const browser_frame_view =
+         delegate_->GetBrowserFrameView();
+@@ -768,7 +775,10 @@
+     std::optional<int> fill_id) const {
+   const TabStyle::TabSelectionState selection_state = GetSelectionState();
+   const SkPath fill_path =
+-      GetPath(selection_state == TabStyle::TabSelectionState::kActive
++      // Vela: the active tab floats like the others, the toolbar does not
++      // grow into it. Only the halves of a split tab keep the old shape.
++      GetPath(selection_state == TabStyle::TabSelectionState::kActive &&
++                      delegate_->IsSplit()
+                   ? TabStyle::PathType::kActiveTab
+                   : TabStyle::PathType::kHighlight,
+               canvas->image_scale(), {});
+@@ -842,7 +852,9 @@
+   }
+ 
+   SkPath outer_path =
+-      GetPath(TabStyle::PathType::kBorder, canvas->image_scale(),
++      GetPath(delegate_->IsSplit() ? TabStyle::PathType::kBorder
++                                   : TabStyle::PathType::kHighlight,
++              canvas->image_scale(),
+               {.should_paint_extension = false});
+   gfx::ScopedCanvas scoped_canvas(canvas);
+   float scale = canvas->UndoDeviceScaleFactor();
+diff --git a/chrome/browser/ui/views/tabs/tab/tab_icon.cc b/chrome/browser/ui/views/tabs/tab/tab_icon.cc
+--- a/chrome/browser/ui/views/tabs/tab/tab_icon.cc
++++ b/chrome/browser/ui/views/tabs/tab/tab_icon.cc
+@@ -377,21 +377,14 @@
+     return;
+   }
+ 
++  // Vela: a spinner alone while the page loads, then the whole favicon.
+   if (GetShowingLoadingAnimation()) {
+-    // Never paint the favicon during the waiting animation.
+-    if (network_state_ == tabs::TabNetworkState::kWaiting) {
+-      return;
+-    }
+-    // Don't paint the default favicon while we're still loading.
+-    if (!GetNonDefaultFavicon()) {
+-      return;
+-    }
++    return;
+   }
+ 
+   std::unique_ptr<gfx::ScopedCanvas> scoped_canvas;
+ 
+-  if (GetShowingLoadingAnimation() || favicon_size_animation_.is_animating() ||
+-      was_discard_indicator_shown_) {
++  if (favicon_size_animation_.is_animating() || was_discard_indicator_shown_) {
+     scoped_canvas = std::make_unique<gfx::ScopedCanvas>(canvas);
+     // The favicon is initially inset with the width of the loading-animation
+     // stroke + an additional dp to create some visual separation.
+@@ -503,14 +496,8 @@
+   const bool was_animated = NetworkStateIsAnimated(network_state_);
+   network_state_ = network_state;
+   const bool is_animated = NetworkStateIsAnimated(network_state_);
+-  if (was_animated != is_animated) {
+-    favicon_size_animation_.SetSlideDuration(
+-        gfx::Animation::RichAnimationDuration(base::Milliseconds(250)));
+-    if (was_animated && GetNonDefaultFavicon()) {
+-      favicon_size_animation_.Show();
+-    } else {
+-      favicon_size_animation_.Hide();
+-    }
++  if (was_animated != is_animated && !was_discard_indicator_shown_) {
++    favicon_size_animation_.Reset(1);
+   }
+ }
+ 
+diff --git a/chrome/browser/ui/views/tabs/tab/tab_title.cc b/chrome/browser/ui/views/tabs/tab/tab_title.cc
+--- a/chrome/browser/ui/views/tabs/tab/tab_title.cc
++++ b/chrome/browser/ui/views/tabs/tab/tab_title.cc
+@@ -11,6 +11,7 @@
+   SetHorizontalAlignment(gfx::ALIGN_TO_HEAD);
+   SetElideBehavior(gfx::FADE_TAIL);
+   SetHandlesTooltips(false);
++  SetFontList(font_list().DeriveWithSizeDelta(1));  // Vela: easier to read.
+   SetAutoColorReadabilityEnabled(false);
+   SetText(CoreTabHelper::GetDefaultTitle());
+   SetBackgroundColor(SK_ColorTRANSPARENT);

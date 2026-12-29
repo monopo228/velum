@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><title>Синхронизация — Velum</title>
+<link rel="icon" href="../icons/velum.svg">
+<meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark">
+<style>
+  body{font:14px/1.5 "Segoe UI",system-ui,sans-serif;max-width:620px;margin:32px auto;padding:0 20px;
+    background:light-dark(#fff,#131d33);color:light-dark(#121b2c,#e9eef7)}
+  h1{font-size:22px;font-weight:600} h2{font-size:16px;font-weight:600;margin:24px 0 8px}
+  label{display:flex;gap:12px;align-items:center;padding:7px 0} label>span{flex:0 0 130px}
+  button,input:not([type=checkbox],[type=radio]),select{font:inherit;padding:6px 12px;border-radius:8px;border:1px solid light-dark(#0003,#fff4);background:light-dark(#fff,#1c2740);color:inherit}
+  input:not([type=checkbox],[type=radio]){flex:1;min-width:0} button{cursor:pointer} button.main{background:#0173d1;border-color:#0173d1;color:#fff}
+  button:disabled{opacity:.5;cursor:default} :focus-visible{outline:2px solid #0191fd;outline-offset:2px} [hidden]{display:none!important}
+  p{margin:6px 0} .dim{opacity:.72;font-size:13px} .card{padding:16px 18px;margin:18px 0;border-radius:14px;background:light-dark(#f1f6fb,#1c2842)}
+  fieldset{border:0;padding:0;margin:0} fieldset label{align-items:start} fieldset label input{margin-top:4px}
+  fieldset b{font-weight:600;display:block} output{display:block;font:600 16px/1.7 Consolas,monospace;user-select:all;word-spacing:4px}
+  .error{color:light-dark(#b3261e,#ffb4a8)}
+</style>
+<h1>Синхронизация</h1>
+<p>Табло, закладки и пароли будут одинаковыми на ваших компьютерах. Данные шифруются здесь, до отправки: хранилище видит только зашифрованные файлы.</p>
+
+<form id="setup" hidden>
+  <h2>Где хранить</h2>
+  <fieldset id="types">
+    <label><input type="radio" name="type" value="folder" checked><div><b>Папка на компьютере</b><span class="dim">Выберите папку, которую уже синхронизирует ваша программа: Google Диск, Яндекс Диск, OneDrive, Dropbox, Syncthing. Подойдёт и сетевой диск или флешка.</span></div></label>
+    <label><input type="radio" name="type" value="webdav"><div><b>WebDAV</b><span class="dim">Яндекс Диск без программы, Nextcloud или свой сервер.</span></div></label>
+    <label id="googleOption"><input type="radio" name="type" value="google"><div><b>Google Диск</b><span class="dim" id="googleText">Вход через Google. Velum получит доступ только к своей скрытой папке.</span></div></label>
+  </fieldset>
+  <div data-type="folder"><p><button id="pick" type="button">Выбрать папку…</button> <span id="picked" class="dim"></span></p></div>
+  <div data-type="webdav" hidden>
+    <label><span>Адрес</span><input id="url" type="url" list="servers" value="https://webdav.yandex.ru/" spellcheck="false"></label>
+    <datalist id="servers"><option value="https://webdav.yandex.ru/">Яндекс Диск</option></datalist>
+    <label><span>Логин</span><input id="user" autocomplete="off" spellcheck="false"></label>
+    <label><span>Пароль приложения</span><input id="appPassword" type="password" autocomplete="new-password"></label>
+    <p class="dim">Для Яндекс Диска нужен не обычный пароль, а отдельный пароль приложения с типом «Файлы»: <a href="https://id.yandex.ru/security/app-passwords" target="_blank" rel="noreferrer">создать на странице Яндекс ID</a>.</p>
+  </div>
+  <p><button id="next" class="main">Продолжить</button></p>
+</form>
+
+<form id="secret" hidden>
+  <h2 id="secretTitle"></h2>
+  <p id="secretText" class="dim"></p>
+  <label><span id="passwordLabel">Пароль</span><input id="password" type="password" autocomplete="new-password"></label>
+  <label id="repeatRow"><span>Ещё раз</span><input id="repeat" type="password" autocomplete="new-password"></label>
+  <label id="recoveryRow" hidden><span>Резервный ключ</span><input id="recovery" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-…"></label>
+  <p id="recoveryLink" hidden><button id="useRecovery" type="button">Забыл пароль, есть резервный ключ</button></p>
+  <h2>Что синхронизировать</h2>
+  <div class="categories"></div>
+  <label><span>Этот компьютер</span><input id="device" maxlength="40"></label>
+  <p><button class="main" id="connect">Включить</button> <button id="back" type="button">Назад</button></p>
+</form>
+
+<div id="keyCard" class="card" hidden>
+  <h2 style="margin-top:0">Резервный ключ</h2>
+  <p>Сохраните его там, где не потеряете: распечатайте или положите в менеджер паролей. Он откроет данные, если вы забудете пароль. Больше Velum его не покажет, и восстановить его не сможет никто, в том числе мы.</p>
+  <output id="key"></output>
+  <p><button id="save" type="button">Сохранить в файл</button> <button id="saved" type="button" class="main">Я сохранил ключ</button></p>
+</div>
+
+<div id="connected" hidden>
+  <div class="card">
+    <p id="status" role="status"></p><p id="where" class="dim"></p>
+    <p><button id="now" class="main" type="button">Синхронизировать сейчас</button> <button id="allow" type="button" hidden></button> <button id="leave" type="button">Отключить на этом компьютере</button></p>
+  </div>
+  <h2>Что синхронизировать</h2>
+  <div class="categories"></div>
+  <h2>Устройства</h2>
+  <p id="devices" class="dim"></p>
+</div>
+<p id="message" role="alert" class="error"></p>
+<p class="dim">Изменения уходят через полминуты и приходят раз в 15 минут. История, открытые вкладки и вход на сайты не синхронизируются.</p>
+<script type="module" src="settings.js"></script>
+</html>

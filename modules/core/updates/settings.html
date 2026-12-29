@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><title>Обновления — Velum</title>
+<link rel="icon" href="../icons/velum.svg">
+<meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark">
+<style>
+  body{font:14px/1.5 "Segoe UI",system-ui,sans-serif;max-width:620px;margin:32px auto;padding:0 20px;
+    background:light-dark(#fff,#131d33);color:light-dark(#121b2c,#e9eef7)}
+  h1{font-size:22px;font-weight:600} label{display:flex;gap:12px;align-items:center;padding:7px 0}
+  button{font:inherit;padding:6px 14px;border-radius:8px;border:1px solid light-dark(#0003,#fff4);background:light-dark(#fff,#1c2740);color:inherit;cursor:pointer}
+  button.main{background:#0173d1;border-color:#0173d1;color:#fff} button:disabled{opacity:.5;cursor:default}
+  :focus-visible{outline:2px solid #0191fd;outline-offset:2px} [hidden]{display:none!important}
+  p{margin:6px 0} .dim{opacity:.72;font-size:13px} progress{width:100%;accent-color:#0191fd} a{color:light-dark(#0069c7,#4db5ff)}
+  #card{padding:16px 18px;margin:18px 0;border-radius:14px;background:light-dark(#f1f6fb,#1c2842)} #notes{white-space:pre-line}
+</style>
+<h1>Обновления</h1>
+<div id="card">
+  <p id="status" role="status"></p>
+  <progress id="progress" max="1" hidden></progress>
+  <p id="notes" class="dim"></p>
+  <p><button id="check" type="button">Проверить обновления</button>
+    <button id="restart" type="button" class="main" hidden>Перезапустить Velum</button>
+    <a id="page" target="_blank" rel="noreferrer" hidden>Скачать с GitHub</a></p>
+</div>
+<label><input id="automatic" type="checkbox"> Обновлять автоматически</label>
+<p class="dim">Velum сам проверяет новые версии несколько раз в день, скачивает их с GitHub и сверяет цифровую подпись. Новая версия включается после перезапуска, вкладки при этом восстановятся. О вас при проверке ничего не передаётся.</p>
+<p class="dim" id="version"></p>
+<script type="module" src="settings.js"></script>
+</html>

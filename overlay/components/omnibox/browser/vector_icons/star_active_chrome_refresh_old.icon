@@ -1,0 +1,12 @@
+// Part of Vela: a bookmark.
+
+CANVAS_DIMENSIONS, 20,
+FILL_RULE_NONZERO,
+MOVE_TO, 5, 17.5f,
+V_LINE_TO, 4,
+R_CUBIC_TO, 0, -0.83f, 0.67f, -1.5f, 1.5f, -1.5f,
+R_H_LINE_TO, 7,
+R_CUBIC_TO, 0.83f, 0, 1.5f, 0.67f, 1.5f, 1.5f,
+R_V_LINE_TO, 13.5f,
+R_LINE_TO, -5, -3.4f,
+CLOSE

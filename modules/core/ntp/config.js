@@ -1,0 +1,52 @@
+// Settings of the new tab page, stored under "settings.ntp".
+export const DEFAULTS = {
+  // Tiles keep their row and column in a window of any size; only their size
+  // follows the window.
+  columns: 6,
+  rows: 4,               // that fit the window without scrolling
+  scale: 0.85,           // part of the space available to a tile
+  fill: false,           // stretch the tiles over the whole page
+  aspect: 1.6,           // width / height
+  gap: 14,
+  radius: 14,
+  theme: 'soft',         // see TONES
+  palette: 'sea',        // see PALETTES
+  scene: 'wave',         // see SCENES; drawn on a background of type 'theme'
+  shuffle: 'open',       // 'off' or a new palette and scene with every 'start' of the browser, every 'open' page
+  background: {type: 'theme', color: '#20242c', asset: null, tone: null, dim: 0.15, blur: 0},
+  search: false,
+  engine: 'google',
+  customEngine: '',
+  clock: true,
+  addTile: true,
+  pinMarks: true,
+  captions: false,       // name under every tile
+  newTab: false,         // open sites in a new tab
+  learn: true,           // refine the look from pages the user opens
+};
+
+export const PALETTES = [['sea', 'Море'], ['night', 'Ночь'], ['aurora', 'Сияние'], ['lagoon', 'Лагуна'],
+  ['dusk', 'Закат'], ['sakura', 'Сакура'], ['rose', 'Роза'], ['flamingo', 'Фламинго'], ['dunes', 'Дюны'], ['storm', 'Шторм']];
+export const TONES = [['auto', 'Как в системе'], ['light', 'Светлая'], ['soft', 'Мягкая'], ['dim', 'Сумерки'], ['dark', 'Тёмная']];
+export const SCENES = [['wave', 'Волна'], ['current', 'Течение'], ['sail', 'Парус'], ['horizon', 'Горизонт'], ['depth', 'Глубина'], ['plain', 'Гладкий']];
+
+export const PRESETS = [
+  ['Крупно', {columns: 3, rows: 2, scale: 0.85, fill: false}],
+  ['Обычно', {columns: 6, rows: 4, scale: 0.85, fill: false}],
+  ['Много', {columns: 9, rows: 6, scale: 0.95, fill: false}],
+  ['Весь экран', {columns: 6, rows: 4, scale: 1, fill: true}],
+];
+
+export const ENGINES = {
+  google: ['Google', 'https://www.google.com/search?q=%s'],
+  yandex: ['Яндекс', 'https://yandex.ru/search/?text=%s'],
+  duckduckgo: ['DuckDuckGo', 'https://duckduckgo.com/?q=%s'],
+  bing: ['Bing', 'https://www.bing.com/search?q=%s'],
+  custom: ['Другая', ''],
+};
+
+export function searchUrl(settings, query) {
+  const template = settings.engine === 'custom' ? settings.customEngine : ENGINES[settings.engine]?.[1];
+  const usable = /^https?:\/\/.+%s/.test(template ?? '') ? template : ENGINES.google[1];
+  return usable.replace('%s', () => encodeURIComponent(query));
+}

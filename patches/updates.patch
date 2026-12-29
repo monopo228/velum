@@ -1,0 +1,114 @@
+diff --git a/chrome/VERSION b/chrome/VERSION
+--- a/chrome/VERSION
++++ b/chrome/VERSION
+@@ -1,4 +1,4 @@
+ MAJOR=159
+ MINOR=0
+ BUILD=8154
+-PATCH=113
++PATCH=11301
+diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
+--- a/chrome/browser/BUILD.gn
++++ b/chrome/browser/BUILD.gn
+@@ -1043,6 +1043,7 @@
+   }
+ 
+   deps = [
++    "//vela:updates",
+     ":active_use_util",
+     ":after_startup_task_utils",
+     ":bad_message",
+diff --git a/chrome/browser/chrome_browser_main.cc b/chrome/browser/chrome_browser_main.cc
+--- a/chrome/browser/chrome_browser_main.cc
++++ b/chrome/browser/chrome_browser_main.cc
+@@ -146,6 +146,7 @@
+ #include "ui/base/l10n/l10n_util.h"
+ #include "ui/color/color_provider_manager.h"
+ #include "ui/gl/gl_switches.h"
++#include "vela/updates/update_service.h"
+ 
+ // Per-platform #include blocks, in alphabetical order.
+ 
+@@ -1763,6 +1764,15 @@
+     chrome_extra_part->PostBrowserStart();
+   }
+ 
++  // Vela: new releases of the browser.
++  if (base::FilePath user_data;
++      base::PathService::Get(chrome::DIR_USER_DATA, &user_data)) {
++    vela::UpdateService::Get().Start(
++        browser_process_->local_state(),
++        browser_process_->shared_url_loader_factory(),
++        user_data.Append(FILE_PATH_LITERAL("Velum Update")));
++  }
++
+   browser_process_->browser_policy_connector()->OnBrowserStarted();
+ 
+ #if BUILDFLAG(ENABLE_PROCESS_SINGLETON)
+diff --git a/chrome/browser/upgrade_detector/upgrade_detector_impl.cc b/chrome/browser/upgrade_detector/upgrade_detector_impl.cc
+--- a/chrome/browser/upgrade_detector/upgrade_detector_impl.cc
++++ b/chrome/browser/upgrade_detector/upgrade_detector_impl.cc
+@@ -68,6 +68,10 @@
+ constexpr auto kOutdatedBuildAge = base::Days(7) * 8;
+ 
+ bool ShouldDetectOutdatedBuilds() {
++  // Vela: that window offers to download the browser of Google.
++  if (true) {
++    return false;
++  }
+ #if BUILDFLAG(ENABLE_UPDATE_NOTIFICATIONS) && !BUILDFLAG(IS_CHROMEOS)
+   // Don't show the bubble if we have a brand code that is NOT organic
+   std::string brand;
+diff --git a/components/embedder_support/user_agent_utils.cc b/components/embedder_support/user_agent_utils.cc
+--- a/components/embedder_support/user_agent_utils.cc
++++ b/components/embedder_support/user_agent_utils.cc
+@@ -23,6 +23,7 @@
+ #include "base/strings/string_util.h"
+ #include "base/strings/stringprintf.h"
+ #include "base/system/sys_info.h"
++#include "base/version.h"
+ #include "build/branding_buildflags.h"
+ #include "build/build_config.h"
+ #include "components/embedder_support/switches.h"
+@@ -173,6 +174,14 @@
+                                   additional_brand_version);
+ }
+ 
++// Vela: the last part of our version also counts our own builds. Sites are told
++// the version of Chromium: ours would set the user apart from everybody else.
++std::string GetChromiumVersionNumber() {
++  std::vector<uint32_t> parts = version_info::GetVersion().components();
++  parts.back() /= 100;
++  return base::Version(std::move(parts)).GetString();
++}
++
+ // Return UserAgentBrandList with the major version populated in the brand
+ // `version` value.
+ // TODO(crbug.com/1291612): Consolidate *MajorVersionList() methods by using
+@@ -180,7 +189,7 @@
+ const blink::UserAgentBrandList GetUserAgentBrandMajorVersionListInternal(
+     std::optional<blink::UserAgentBrandVersion> additional_brand_version) {
+   return GetUserAgentBrandList(version_info::GetMajorVersionNumber(),
+-                               std::string(version_info::GetVersionNumber()),
++                               GetChromiumVersionNumber(),
+                                blink::UserAgentBrandVersionType::kMajorVersion,
+                                additional_brand_version);
+ }
+@@ -202,7 +211,7 @@
+ const blink::UserAgentBrandList GetUserAgentBrandFullVersionListInternal(
+     std::optional<blink::UserAgentBrandVersion> additional_brand_version) {
+   return GetUserAgentBrandList(version_info::GetMajorVersionNumber(),
+-                               std::string(version_info::GetVersionNumber()),
++                               GetChromiumVersionNumber(),
+                                blink::UserAgentBrandVersionType::kFullVersion,
+                                additional_brand_version);
+ }
+@@ -661,7 +670,7 @@
+   // High entropy client hints.
+   metadata.brand_full_version_list =
+       GetUserAgentBrandFullVersionListInternal(std::nullopt);
+-  metadata.full_version = std::string(version_info::GetVersionNumber());
++  metadata.full_version = GetChromiumVersionNumber();
+   metadata.architecture = GetCpuArchitecture();
+   metadata.model = BuildModelInfo();
+   metadata.form_factors = GetFormFactorsClientHint(metadata, metadata.mobile);

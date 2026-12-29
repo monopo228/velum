@@ -1,0 +1,238 @@
+diff --git a/chrome/browser/extensions/BUILD.gn b/chrome/browser/extensions/BUILD.gn
+--- a/chrome/browser/extensions/BUILD.gn
++++ b/chrome/browser/extensions/BUILD.gn
+@@ -493,6 +493,7 @@
+     "//chrome/browser/ui/toolbar",
+   ]
+   deps = [
++    "//vela:extensions",
+     "//base",
+     "//chrome/app:command_ids",
+     "//chrome/app/theme:chrome_unscaled_resources",
+diff --git a/chrome/browser/extensions/api/BUILD.gn b/chrome/browser/extensions/api/BUILD.gn
+--- a/chrome/browser/extensions/api/BUILD.gn
++++ b/chrome/browser/extensions/api/BUILD.gn
+@@ -72,6 +72,7 @@
+       "//chrome/browser/extensions/api/braille_display_private",
+       "//chrome/browser/extensions/api/command_line_private",
+       "//chrome/browser/extensions/api/dictation_private",
++      "//chrome/browser/extensions/api/vela_private",
+       "//chrome/browser/extensions/api/experimental_actor",
+       "//chrome/browser/extensions/api/experimental_ai_data",
+       "//chrome/browser/extensions/api/networking_private",
+diff --git a/chrome/browser/extensions/context_menu_matcher.cc b/chrome/browser/extensions/context_menu_matcher.cc
+--- a/chrome/browser/extensions/context_menu_matcher.cc
++++ b/chrome/browser/extensions/context_menu_matcher.cc
+@@ -18,6 +18,7 @@
+ #include "extensions/browser/extension_util.h"
+ #include "extensions/buildflags/buildflags.h"
+ #include "ui/base/models/image_model.h"
++#include "vela/extensions/core_extension.h"
+ #include "ui/gfx/favicon_size.h"
+ #include "ui/gfx/image/image.h"
+ 
+@@ -107,7 +108,10 @@
+   // items from one extension, so they are not placed within a submenu.
+   // Otherwise, we automatically push them into a submenu if there is more than
+   // one top-level item.
+-  if ((extension && extension->is_platform_app()) || is_action_menu) {
++  // Vela's own items are part of the browser, not a submenu of an extension.
++  if ((extension && (extension->is_platform_app() ||
++                     extension->id() == vela::kCoreExtensionId)) ||
++      is_action_menu) {
+     if (prepend_separator)
+       menu_model_->AddSeparator(ui::NORMAL_SEPARATOR);
+     RecursivelyAppendExtensionItems(items,
+diff --git a/chrome/browser/renderer_context_menu/BUILD.gn b/chrome/browser/renderer_context_menu/BUILD.gn
+--- a/chrome/browser/renderer_context_menu/BUILD.gn
++++ b/chrome/browser/renderer_context_menu/BUILD.gn
+@@ -126,6 +126,7 @@
+       "//chrome/browser/contextual_tasks",
+       "//chrome/browser/custom_handlers",
+       "//chrome/browser/devtools",
++      "//vela:extensions",
+       "//chrome/browser/dictation",
+       "//chrome/browser/glic",
+       "//chrome/browser/glic/browser_ui",
+diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+--- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
++++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+@@ -306,6 +306,7 @@
+ #include "ui/strings/grit/ui_strings.h"
+ #include "url/origin.h"
+ #include "url/url_constants.h"
++#include "vela/extensions/translate_menu_observer.h"
+ 
+ #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
+     BUILDFLAG(IS_CHROMEOS)
+@@ -1661,6 +1662,11 @@
+       AppendReadAnythingItem();
+     }
+   }
++
++  vela_translate_observer_ =
++      std::make_unique<vela::TranslateMenuObserver>(this);
++  observers_.AddObserver(vela_translate_observer_.get());
++  vela_translate_observer_->InitMenu(params_);
+ }
+ 
+ Profile* RenderViewContextMenu::GetProfile() const {
+@@ -1728,6 +1734,10 @@
+ }
+ 
+ void RenderViewContextMenu::RecordUsedItem(int id) {
++  if (vela::IsVelaMenuCommand(id)) {
++    return;
++  }
++
+   // Log general ID.
+ 
+   int enum_id =
+diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.h b/chrome/browser/renderer_context_menu/render_view_context_menu.h
+--- a/chrome/browser/renderer_context_menu/render_view_context_menu.h
++++ b/chrome/browser/renderer_context_menu/render_view_context_menu.h
+@@ -116,6 +116,10 @@
+ }
+ #endif
+ 
++namespace vela {
++class TranslateMenuObserver;
++}
++
+ class RenderViewContextMenu
+     : public RenderViewContextMenuBase,
+       public custom_handlers::ProtocolHandlerRegistry::Observer {
+@@ -184,6 +188,8 @@
+   void RemoveObserverForTesting(RenderViewContextMenuObserver* observer);
+ 
+  protected:
++  std::unique_ptr<vela::TranslateMenuObserver> vela_translate_observer_;
++
+   Profile* GetProfile() const;
+ 
+   // This may return nullptr (e.g. for WebUI dialogs). Virtual to allow tests to
+diff --git a/chrome/browser/ui/views/renderer_context_menu/BUILD.gn b/chrome/browser/ui/views/renderer_context_menu/BUILD.gn
+--- a/chrome/browser/ui/views/renderer_context_menu/BUILD.gn
++++ b/chrome/browser/ui/views/renderer_context_menu/BUILD.gn
+@@ -21,6 +21,8 @@
+   sources = [ "render_view_context_menu_views.cc" ]
+ 
+   deps = [
++    "//vela:extensions",
++    "//vela:ui",
+     ":renderer_context_menu",
+     "//chrome/app:command_ids",
+     "//chrome/browser/ui/views/frame:browser_view_header",
+diff --git a/chrome/browser/ui/views/renderer_context_menu/render_view_context_menu_views.cc b/chrome/browser/ui/views/renderer_context_menu/render_view_context_menu_views.cc
+--- a/chrome/browser/ui/views/renderer_context_menu/render_view_context_menu_views.cc
++++ b/chrome/browser/ui/views/renderer_context_menu/render_view_context_menu_views.cc
+@@ -41,6 +41,8 @@
+ #include "ui/views/view.h"
+ #include "ui/views/view_observer.h"
+ #include "ui/views/widget/widget.h"
++#include "vela/extensions/translate_menu_observer.h"
++#include "vela/ui/translation_menu_view.h"
+ 
+ using content::WebContents;
+ 
+@@ -128,7 +130,16 @@
+                             is_paste_enabled,
+                             is_paste_and_match_style_enabled),
+       bidi_submenu_model_(this) {
+-  set_toolkit_delegate(std::make_unique<ToolkitDelegateViews>());
++  auto delegate = std::make_unique<ToolkitDelegateViews>();
++  delegate->set_menu_built_callback(base::BindRepeating(
++      [](RenderViewContextMenuViews* self) {
++        vela::AttachTranslationView(
++            static_cast<ToolkitDelegateViews*>(self->toolkit_delegate())
++                ->menu_view(),
++            self->vela_translate_observer_.get());
++      },
++      base::Unretained(this)));
++  set_toolkit_delegate(std::move(delegate));
+ }
+ 
+ RenderViewContextMenuViews::~RenderViewContextMenuViews() = default;
+diff --git a/chrome/common/extensions/api/_api_features.json b/chrome/common/extensions/api/_api_features.json
+--- a/chrome/common/extensions/api/_api_features.json
++++ b/chrome/common/extensions/api/_api_features.json
+@@ -867,6 +867,13 @@
+     "dependencies": ["permission:webrtcDesktopCapturePrivate"],
+     "contexts": ["privileged_extension"]
+   },
++  "velaPrivate": {
++    "channel": "stable",
++    "contexts": ["privileged_extension"],
++    "allowlist": [
++      "86C6DF98CD733B47F94232C2673267517621DA40"  // Vela Core
++    ]
++  },
+   "webrtcLoggingPrivate": {
+     "dependencies": ["permission:webrtcLoggingPrivate"],
+     "contexts": ["privileged_extension"]
+diff --git a/chrome/common/extensions/api/api_sources.gni b/chrome/common/extensions/api/api_sources.gni
+--- a/chrome/common/extensions/api/api_sources.gni
++++ b/chrome/common/extensions/api/api_sources.gni
+@@ -80,6 +80,7 @@
+     "bookmark_manager_private.json",
+     "braille_display_private.webidl",
+     "command_line_private.json",
++    "vela_private.json",
+     "crash_report_private.webidl",
+     "dictation_private.webidl",
+     "enterprise_reporting_private.webidl",
+diff --git a/components/renderer_context_menu/views/toolkit_delegate_views.cc b/components/renderer_context_menu/views/toolkit_delegate_views.cc
+--- a/components/renderer_context_menu/views/toolkit_delegate_views.cc
++++ b/components/renderer_context_menu/views/toolkit_delegate_views.cc
+@@ -38,6 +38,9 @@
+   menu_runner_ = std::make_unique<views::MenuRunner>(
+       std::move(menu_view),
+       views::MenuRunner::HAS_MNEMONICS | views::MenuRunner::CONTEXT_MENU);
++  if (menu_built_) {
++    menu_built_.Run();
++  }
+ }
+ 
+ void ToolkitDelegateViews::Cancel() {
+@@ -47,4 +50,7 @@
+ 
+ void ToolkitDelegateViews::RebuildMenu() {
+   menu_adapter_->BuildMenu(menu_view_);
++  if (menu_built_) {
++    menu_built_.Run();
++  }
+ }
+diff --git a/components/renderer_context_menu/views/toolkit_delegate_views.h b/components/renderer_context_menu/views/toolkit_delegate_views.h
+--- a/components/renderer_context_menu/views/toolkit_delegate_views.h
++++ b/components/renderer_context_menu/views/toolkit_delegate_views.h
+@@ -6,7 +6,9 @@
+ #define COMPONENTS_RENDERER_CONTEXT_MENU_VIEWS_TOOLKIT_DELEGATE_VIEWS_H_
+ 
+ #include <memory>
++#include <utility>
+ 
++#include "base/functional/callback.h"
+ #include "base/memory/raw_ptr.h"
+ #include "components/renderer_context_menu/render_view_context_menu_base.h"
+ #include "ui/base/mojom/menu_source_type.mojom-forward.h"
+@@ -40,6 +42,11 @@
+                  ui::mojom::MenuSourceType type);
+   views::MenuItemView* menu_view() { return menu_view_; }
+ 
++  // Runs after the menu's items were created or created anew.
++  void set_menu_built_callback(base::RepeatingClosure callback) {
++    menu_built_ = std::move(callback);
++  }
++
+  protected:
+   // ToolkitDelegate:
+   void Init(ui::SimpleMenuModel* menu_model) override;
+@@ -52,6 +59,8 @@
+   std::unique_ptr<views::MenuModelAdapter> menu_adapter_;
+   std::unique_ptr<views::MenuRunner> menu_runner_;
+ 
++  base::RepeatingClosure menu_built_;
++
+   // Weak. Owned by menu_runner_;
+   raw_ptr<views::MenuItemView> menu_view_ = nullptr;
+ };

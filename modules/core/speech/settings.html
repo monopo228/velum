@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><title>Озвучивание — Velum</title>
+<link rel="icon" href="../icons/velum.svg">
+<meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark">
+<style>
+  body{font:14px/1.5 "Segoe UI",system-ui,sans-serif;max-width:620px;margin:32px auto;padding:0 20px;
+    background:light-dark(#fff,#131d33);color:light-dark(#121b2c,#e9eef7)}
+  h1{font-size:22px;font-weight:600} h2{font-size:16px;font-weight:600;margin:28px 0 8px}
+  label{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:7px 0}
+  label.line{justify-content:start}
+  select,button,input[type=range]{font:inherit} select,button{padding:5px 10px;border-radius:8px;
+    border:1px solid light-dark(#0003,#fff4);background:light-dark(#fff,#1c2740);color:inherit}
+  button{cursor:pointer} button:disabled{opacity:.5;cursor:default}
+  :focus-visible{outline:2px solid #0191fd;outline-offset:2px}
+  p{margin:6px 0} .dim{opacity:.72;font-size:13px} progress{width:100%} a{color:light-dark(#0069c7,#4db5ff)}
+</style>
+<h1>Озвучивание</h1>
+<h2>Живой голос</h2>
+<p>Supertonic 3 читает на 31 языке, включая русский и английский. Сербский текст читается хорватским голосом: отдельного сербского в модели нет. Синтез идёт на этом компьютере, текст никуда не отправляется.</p>
+<p class="dim">Загрузка с huggingface.co, <span id="size"></span>. Модель распространяется по лицензии
+  <a id="license" target="_blank" rel="noreferrer">OpenRAIL-M</a>: ею нельзя пользоваться для обмана, выдачи себя за другого человека и иных перечисленных в ней целей.</p>
+<label class="line"><input id="accept" type="checkbox"> Принимаю условия лицензии и хочу живой голос</label>
+<p><button id="install">Загрузить</button> <button id="remove">Удалить модель</button></p>
+<progress id="progress" hidden></progress>
+<p id="status" role="status"></p>
+<label class="line"><input id="neural" type="checkbox"> Читать живым голосом</label>
+<div id="neuralVoices"></div>
+<h2>Чтение</h2>
+<label>Скорость <select id="rate"></select></label>
+<label>Громкость <input id="volume" type="range" min="0" max="1" step="0.05"></label>
+<label class="line"><input id="follow" type="checkbox"> Прокручивать страницу вслед за чтением</label>
+<h2>Стандартные голоса Windows</h2>
+<p class="dim">Читают, пока живой голос не включён.</p>
+<div id="voices"></div>
+<p class="dim" id="missing"></p>
+<script type="module" src="settings.js"></script>
+</html>

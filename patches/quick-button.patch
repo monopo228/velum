@@ -1,0 +1,139 @@
+diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
+--- a/chrome/browser/ui/BUILD.gn
++++ b/chrome/browser/ui/BUILD.gn
+@@ -1054,6 +1054,7 @@
+     "//components/prefs",
+     "//components/sharing_message",
+     "//components/translate/core/browser:translate_pref_names",
++    "//vela:browser",
+   ]
+   if (is_win && is_chrome_branded) {
+     deps += [ "//chrome/browser/win/installer_downloader:prefs" ]
+@@ -1656,6 +1657,7 @@
+       "//components/tab_groups",
+       "//components/tabs:public",
+       "//content/public/browser",
++      "//vela:browser",
+       "//content/public/common",
+       "//ui/base",
+       "//ui/base/mojom:ui_base_types",
+diff --git a/chrome/browser/ui/views/toolbar/BUILD.gn b/chrome/browser/ui/views/toolbar/BUILD.gn
+--- a/chrome/browser/ui/views/toolbar/BUILD.gn
++++ b/chrome/browser/ui/views/toolbar/BUILD.gn
+@@ -203,6 +203,15 @@
+     "toolbar_icon_container_view.cc",
+     "toolbar_ink_drop_util.cc",
+     "toolbar_view.cc",
++    "vela_address_buttons.cc",
++    "vela_address_buttons.h",
++    "vela_translate_button.cc",
++    "vela_translate_button.h",
++    "vela_window_tint.cc",
++    "vela_window_tint.h",
++    "vela_zoom_button.cc",
++    "vela_pill.h",
++    "vela_zoom_button.h",
+     "webui_app_menu_control.cc",
+     "webui_avatar_toolbar_button.cc",
+     "webui_back_forward_control.cc",
+@@ -228,6 +237,12 @@
+   }
+ 
+   deps = [
++    "//vela:browser",
++    "//vela:extensions",
++    "//chrome/browser/translate",
++    "//components/sessions",
++    "//components/translate/content/browser",
++    "//components/translate/core/browser",
+     ":toolbar",
+     "//base:i18n",
+     "//build:branding_buildflags",
+diff --git a/chrome/browser/ui/views/toolbar/home_button.cc b/chrome/browser/ui/views/toolbar/home_button.cc
+--- a/chrome/browser/ui/views/toolbar/home_button.cc
++++ b/chrome/browser/ui/views/toolbar/home_button.cc
+@@ -31,15 +31,18 @@
+ #include "ui/base/l10n/l10n_util.h"
+ #include "ui/base/metadata/metadata_header_macros.h"
+ #include "ui/base/metadata/metadata_impl_macros.h"
++#include "ui/base/models/image_model.h"
+ #include "ui/base/models/menu_model.h"
+ #include "ui/base/mojom/dialog_button.mojom.h"
+ #include "ui/base/ui_base_features.h"
++#include "ui/gfx/image/canvas_image_source.h"
+ #include "ui/views/accessibility/view_accessibility.h"
+ #include "ui/views/bubble/bubble_dialog_delegate_view.h"
+ #include "ui/views/controls/styled_label.h"
+ #include "ui/views/layout/fill_layout.h"
+ #include "ui/views/view_class_properties.h"
+ #include "ui/views/widget/widget.h"
++#include "vela/browser/quick_button.h"
+ 
+ // HomePageUndoBubble ---------------------------------------------------------
+ 
+@@ -161,9 +164,38 @@
+   GetViewAccessibility().SetName(l10n_util::GetStringUTF16(IDS_ACCNAME_HOME));
+   SetID(VIEW_ID_HOME_BUTTON);
+   SizeToPreferredSize();
++
++  pref_changes_.Init(prefs_);
++  const auto update = base::BindRepeating(&HomeButton::UpdateIcon,
++                                          base::Unretained(this));
++  pref_changes_.Add(prefs::kHomePage, update);
++  pref_changes_.Add(prefs::kHomePageIsNewTabPage, update);
++  pref_changes_.Add(vela::kQuickButtonPref, update);
+ }
+ 
+ HomeButton::~HomeButton() = default;
++
++void HomeButton::UpdateIcon() {
++  // The drawings of the buttons around have empty edges, a logo has none.
++  constexpr int kLookSize = 16;
++  vela::QuickButtonLook look;
++  if (!prefs_->GetBoolean(prefs::kHomePageIsNewTabPage)) {
++    look = vela::GetQuickButtonLook(
++        *prefs_, prefs_->GetString(prefs::kHomePage), kLookSize);
++  }
++  if (look.icon.isNull()) {
++    SetTooltipText(l10n_util::GetStringUTF16(IDS_TOOLTIP_HOME));
++    ToolbarButton::UpdateIcon();
++    return;
++  }
++  SetTooltipText(look.title);
++  const ui::ImageModel image =
++      ui::ImageModel::FromImageSkia(gfx::CanvasImageSource::CreatePadded(
++          look.icon, gfx::Insets((GetIconSize() - kLookSize) / 2)));
++  for (ButtonState state : {STATE_NORMAL, STATE_HOVERED, STATE_PRESSED}) {
++    SetImageModel(state, image);
++  }
++}
+ 
+ bool HomeButton::GetDropFormats(
+     int* formats,
+diff --git a/chrome/browser/ui/views/toolbar/home_button.h b/chrome/browser/ui/views/toolbar/home_button.h
+--- a/chrome/browser/ui/views/toolbar/home_button.h
++++ b/chrome/browser/ui/views/toolbar/home_button.h
+@@ -7,6 +7,7 @@
+ 
+ #include "base/memory/raw_ptr.h"
+ #include "chrome/browser/ui/views/toolbar/toolbar_button.h"
++#include "components/prefs/pref_change_registrar.h"
+ #include "ui/base/interaction/element_identifier.h"
+ #include "ui/base/metadata/metadata_header_macros.h"
+ #include "ui/compositor/layer_tree_owner.h"
+@@ -53,6 +54,7 @@
+   int OnDragUpdated(const ui::DropTargetEvent& event) override;
+   views::View::DropCallback GetDropCallback(
+       const ui::DropTargetEvent& event) override;
++  void UpdateIcon() override;
+ 
+  private:
+   void UpdateHomePage(
+@@ -61,6 +63,7 @@
+       std::unique_ptr<ui::LayerTreeOwner> drag_image_layer_owner);
+ 
+   const raw_ptr<PrefService> prefs_;
++  PrefChangeRegistrar pref_changes_;
+   HomePageUndoBubbleCoordinator coordinator_;
+ 
+   base::WeakPtrFactory<HomeButton> weak_ptr_factory_{this};

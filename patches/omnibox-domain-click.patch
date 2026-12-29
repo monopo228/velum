@@ -1,0 +1,672 @@
+diff --git a/chrome/browser/ui/color/chrome_color_mixer.cc b/chrome/browser/ui/color/chrome_color_mixer.cc
+--- a/chrome/browser/ui/color/chrome_color_mixer.cc
++++ b/chrome/browser/ui/color/chrome_color_mixer.cc
+@@ -126,10 +126,11 @@
+                                     const ui::ColorProviderKey& key) {
+   // Apply omnibox background color updates only to non-themed clients.
+   if (!key.custom_theme) {
+-    mixer[kColorLocationBarBackground] = {ui::kColorSysOmniboxContainer};
+-    mixer[kColorLocationBarBackgroundHovered] =
+-        ui::GetResultingPaintColor(ui::kColorSysStateHoverBrightBlendProtection,
+-                                   kColorLocationBarBackground);
++    // Vela: the shades are set in material_omnibox_color_mixer.cc.
++    mixer[kColorLocationBarBackground] = {
++        kColorToolbarBackgroundSubtleEmphasis};
++    mixer[kColorLocationBarBackgroundHovered] = {
++        kColorToolbarBackgroundSubtleEmphasisHovered};
+ 
+     // Update colors to account for "mismatched input/URL" in the omnibox.
+     mixer[kColorLocationBarBorderOnMismatch] = {ui::kColorSysNeutralOutline};
+diff --git a/chrome/browser/ui/color/material_omnibox_color_mixer.cc b/chrome/browser/ui/color/material_omnibox_color_mixer.cc
+--- a/chrome/browser/ui/color/material_omnibox_color_mixer.cc
++++ b/chrome/browser/ui/color/material_omnibox_color_mixer.cc
+@@ -27,9 +27,10 @@
+   mixer[kColorLocationBarClearAllButtonIconDisabled] =
+       ui::GetResultingPaintColor(ui::kColorSysStateDisabled,
+                                  kColorLocationBarClearAllButtonIcon);
+-  mixer[kColorToolbarBackgroundSubtleEmphasis] = {
+-      ui::kColorSysOmniboxContainer};
+-  mixer[kColorToolbarBackgroundSubtleEmphasisHovered] =
+-      ui::GetResultingPaintColor(ui::kColorSysStateHoverBrightBlendProtection,
+-                                 kColorToolbarBackgroundSubtleEmphasis);
++  // Vela: a little lighter at rest, darker under the mouse.
++  const bool dark = key.color_mode == ui::ColorProviderKey::ColorMode::kDark;
++  mixer[kColorToolbarBackgroundSubtleEmphasis] = ui::AlphaBlend(
++      {SK_ColorWHITE}, {ui::kColorSysOmniboxContainer}, dark ? 0x12 : 0x66);
++  mixer[kColorToolbarBackgroundSubtleEmphasisHovered] = ui::AlphaBlend(
++      {SK_ColorBLACK}, {ui::kColorSysOmniboxContainer}, dark ? 0x38 : 0x0C);
+ }
+diff --git a/chrome/browser/ui/omnibox/omnibox_edit_model.cc b/chrome/browser/ui/omnibox/omnibox_edit_model.cc
+--- a/chrome/browser/ui/omnibox/omnibox_edit_model.cc
++++ b/chrome/browser/ui/omnibox/omnibox_edit_model.cc
+@@ -1329,6 +1329,11 @@
+     return;
+   }
+ 
++  // Vela: focus alone does not open the list, typing and the arrows do.
++  if (!user_clobbered_permanent_text) {
++    return;
++  }
++
+   // Early exit if a query is already in progress or the popup is already open.
+   // This is what allows this method to be called multiple times in multiple
+   // code locations without harm.
+diff --git a/chrome/browser/ui/omnibox/omnibox_view.cc b/chrome/browser/ui/omnibox/omnibox_view.cc
+--- a/chrome/browser/ui/omnibox/omnibox_view.cc
++++ b/chrome/browser/ui/omnibox/omnibox_view.cc
+@@ -93,7 +93,17 @@
+           controller()->client()->GetSizedIcon(bitmap));
+     }
+   }
+-  if (AutocompleteMatch::IsSearchType(match.type) ||
++  // Vela: a search with the usual engine needs no logo, a magnifier is enough.
++  const TemplateURL* const usual_engine =
++      controller()->client()->GetTemplateURLService()
++          ->GetDefaultSearchProvider();
++  const bool usual_search =
++      AutocompleteMatch::IsSearchType(match.type) &&
++      (match.keyword.empty() ||
++       (usual_engine && match.keyword == usual_engine->keyword()));
++  if (usual_search) {
++    // The icon comes below.
++  } else if (AutocompleteMatch::IsSearchType(match.type) ||
+       match.enterprise_search_aggregator_type ==
+           AutocompleteMatch::EnterpriseSearchAggregatorType::PEOPLE) {
+     const TemplateURL* turl =
+diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/browser/ui/views/location_bar/location_bar_view.cc
+--- a/chrome/browser/ui/views/location_bar/location_bar_view.cc
++++ b/chrome/browser/ui/views/location_bar/location_bar_view.cc
+@@ -84,6 +84,8 @@
+ #include "chrome/browser/ui/views/omnibox/omnibox_view_views.h"
+ #include "chrome/browser/ui/views/page_action/page_action_container_view.h"
+ #include "chrome/browser/ui/views/page_action/page_action_view_params.h"
++#include "chrome/browser/ui/views/toolbar/vela_address_buttons.h"
++#include "vela/browser/start_page_tab.h"
+ #include "chrome/browser/ui/views/page_info/page_info_bubble_specification.h"
+ #include "chrome/browser/ui/views/page_info/page_info_bubble_view.h"
+ #include "chrome/browser/ui/views/permissions/chip/permission_chip_view.h"
+@@ -272,6 +274,9 @@
+                  !full_popup_completed_first_paint;
+         }));
+     views::FocusRing::Get(this)->SetOutsetFocusRingDisabled(true);
++    // Vela: a thin quiet line instead of a bright frame.
++    views::FocusRing::Get(this)->SetColorId(ui::kColorSysTonalOutline);
++    views::FocusRing::Get(this)->SetHaloThickness(1.0f);
+     views::InstallPillHighlightPathGenerator(this);
+ 
+ #if BUILDFLAG(OS_LEVEL_GEOLOCATION_PERMISSION_SUPPORTED)
+@@ -338,8 +343,11 @@
+           this, this, permission_dashboard_view_);
+ 
+   const auto& typography_provider = views::TypographyProvider::Get();
+-  const gfx::FontList& font_list = typography_provider.GetFont(
+-      CONTEXT_OMNIBOX_PRIMARY, views::style::STYLE_PRIMARY);
++  // Vela: the address and the page title are a size larger, like the tabs.
++  const gfx::FontList font_list =
++      typography_provider
++          .GetFont(CONTEXT_OMNIBOX_PRIMARY, views::style::STYLE_PRIMARY)
++          .DeriveWithSizeDelta(1);
+ 
+   const gfx::FontList& omnibox_chip_font_list = typography_provider.GetFont(
+       CONTEXT_OMNIBOX_PRIMARY, views::style::STYLE_BODY_4_EMPHASIS);
+@@ -497,6 +505,7 @@
+       std::u16string(), CONTEXT_OMNIBOX_PRIMARY, views::style::STYLE_PRIMARY);
+   omnibox_additional_text_view->SetHorizontalAlignment(gfx::ALIGN_LEFT);
+   omnibox_additional_text_view->SetVisible(false);
++  omnibox_additional_text_view->SetFontList(font_list);
+   omnibox_additional_text_view_ =
+       AddChildView(std::move(omnibox_additional_text_view));
+   omnibox_additional_text_view_->SetEnabledColor(kColorOmniboxResultsUrl);
+@@ -549,6 +558,16 @@
+       l10n_util::GetStringUTF16(IDS_OMNIBOX_CLEAR_ALL));
+   clear_all_button_ = AddChildView(std::move(clear_all_button));
+   RefreshClearAllButtonIcon();
++
++  if (browser_ &&
++      browser_->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL) {
++    vela_copy_address_ =
++        AddChildView(std::make_unique<VelaCopyAddressButton>(*browser_));
++    vela_page_menu_ =
++        AddChildView(std::make_unique<VelaPageMenuButton>(*browser_));
++    vela_copy_address_->SetVisible(false);
++    vela_page_menu_->SetVisible(false);
++  }
+ 
+   auto ai_mode_hint_label = std::make_unique<views::Label>(
+       std::u16string(), CONTEXT_OMNIBOX_PRIMARY, views::style::STYLE_PRIMARY);
+@@ -957,6 +976,17 @@
+                   LayoutConstant::kLocationBarTrailingDecorationAimEdgePadding)
+             : trailing_decorations_edge_padding);
+   }
++  if (vela_page_menu_) {
++    add_trailing_decoration(vela_page_menu_, /*intra_item_padding=*/0,
++                            trailing_decorations_edge_padding);
++  }
++  if (vela_copy_address_ && vela_copy_address_->GetVisible()) {
++    constexpr int kPillInset = 5;
++    trailing_decorations.AddDecoration(
++        kPillInset, std::max(height() - 2 * kPillInset, 0),
++        /*auto_collapse=*/false, /*max_fraction=*/0, /*intra_item_padding=*/6,
++        /*edge_padding=*/8, vela_copy_address_);
++  }
+   add_trailing_decoration(ai_mode_hint_label_, /*intra_item_padding=*/0,
+                           /*edge_padding=*/trailing_decorations_edge_padding);
+   for (ContentSettingImageView* view :
+@@ -1002,6 +1032,10 @@
+   // |omnibox_view_| has an opaque background, so ensure it doesn't paint atop
+   // the rounded ends.
+   location_bounds.Intersect(GetLocalBoundsWithoutEndcaps());
++  // A gap stays between the icon and the highlight behind the host.
++  constexpr int kHostShift = OmniboxViewViews::kHostHighlightPadding - 6;
++  location_bounds.set_x(location_bounds.x() - kHostShift);
++  location_bounds.set_width(location_bounds.width() + kHostShift);
+ 
+   if (!ime_inline_autocomplete_view_->GetVisible() &&
+       !omnibox_additional_text_view_->GetVisible()) {
+@@ -1524,8 +1558,14 @@
+   SkColor hovered =
+       color_provider->GetColor(kColorLocationBarBackgroundHovered);
+ 
++  // Vela: the look of the list comes with typing, not with focus.
++  const bool typing = input_in_progress || ShouldUsePopupOpenAppearance();
++  if (std::exchange(vela_typing_, typing) != typing) {
++    omnibox_view_->RefreshTextColors();
++  }
++
+   background_color_ = gfx::Tween::ColorValueBetween(opacity, normal, hovered);
+-  if (is_caret_visible) {
++  if (is_caret_visible && typing) {
+     // Match the background color to the popup if the Omnibox is visibly
+     // focused.
+     background_color_ =
+@@ -1628,7 +1668,29 @@
+   }
+ }
+ 
++void LocationBarView::RefreshVelaButtons() {
++  if (!vela_page_menu_ || !omnibox_view_) {
++    return;
++  }
++  content::WebContents* const contents = GetWebContents();
++  const bool page = contents && !vela::ShowsStartPage(contents) &&
++                    !contents->GetVisibleURL().is_empty() &&
++                    !GetOmniboxController()
++                         ->edit_model()
++                         ->user_input_in_progress();
++  const bool focused = omnibox_view_->HasFocus();
++  if (vela_copy_address_->GetVisible() == (page && focused) &&
++      vela_page_menu_->GetVisible() == (page && !focused)) {
++    return;
++  }
++  vela_copy_address_->SetVisible(page && focused);
++  vela_page_menu_->SetVisible(page && !focused);
++  InvalidateLayout();
++}
++
+ void LocationBarView::RefreshAiModePageAction() {
++  // Vela: called on every change of the focus or the text.
++  RefreshVelaButtons();
+   auto* aim_page_action_controller =
+       omnibox::AiModePageActionController::From(browser_);
+   if (aim_page_action_controller) {
+@@ -2362,8 +2424,10 @@
+ }
+ 
+ void LocationBarView::OnTouchUiChanged() {
+-  const gfx::FontList& font_list = views::TypographyProvider::Get().GetFont(
+-      CONTEXT_OMNIBOX_PRIMARY, views::style::STYLE_PRIMARY);
++  const gfx::FontList font_list =
++      views::TypographyProvider::Get()
++          .GetFont(CONTEXT_OMNIBOX_PRIMARY, views::style::STYLE_PRIMARY)
++          .DeriveWithSizeDelta(1);
+   location_icon_view_->SetFontList(font_list);
+   omnibox_view_->SetFontList(font_list);
+   ime_inline_autocomplete_view_->SetFontList(font_list);
+@@ -2520,7 +2584,8 @@
+ 
+ SkColor LocationBarView::GetSecurityChipColor(
+     security_state::SecurityLevel security_level) const {
+-  ui::ColorId id = kColorOmniboxText;
++  ui::ColorId id =
++      vela_typing_ ? ui::ColorId{kColorOmniboxText} : ui::kColorSysOnSurface;
+   if (security_level == security_state::DANGEROUS) {
+     id = kColorOmniboxSecurityChipDangerous;
+   }
+@@ -2580,7 +2645,9 @@
+   return omnibox_view_
+              ? omnibox_view_->GetIcon(
+                    dip_size, location_icon_view_->GetForegroundColor(),
+-                   View::GetColorProvider()->GetColor(kColorOmniboxResultsIcon),
++                   View::GetColorProvider()->GetColor(
++                       vela_typing_ ? ui::ColorId{kColorOmniboxResultsIcon}
++                                    : ui::kColorSysOnSurfaceSubtle),
+                    View::GetColorProvider()->GetColor(
+                        kColorOmniboxResultsStarterPackIcon),
+                    View::GetColorProvider()->GetColor(
+diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.h b/chrome/browser/ui/views/location_bar/location_bar_view.h
+--- a/chrome/browser/ui/views/location_bar/location_bar_view.h
++++ b/chrome/browser/ui/views/location_bar/location_bar_view.h
+@@ -107,6 +107,9 @@
+   METADATA_HEADER(LocationBarView, views::View)
+ 
+  public:
++  // Vela: whether the bar looks like the list under it.
++  bool vela_typing() const { return vela_typing_; }
++
+   class Delegate {
+    public:
+     // Should return the current web contents.
+@@ -376,6 +379,9 @@
+   // Updates the visibility state of the AIM page action.
+   void RefreshAiModePageAction();
+ 
++  // Vela: which of the two shows depends on the focus and on the page.
++  void RefreshVelaButtons();
++
+   // Updates PageActionContainerView's action controller to the active tab's
+   // controller. At the same time, the page actions visibility will be set based
+   // on the omnibox state.
+@@ -636,6 +642,11 @@
+   // user to clear all text.
+   raw_ptr<views::ImageButton> clear_all_button_ = nullptr;
+ 
++  // Vela: copies the selected address; the menu of the page.
++  raw_ptr<views::View> vela_copy_address_ = nullptr;
++  raw_ptr<views::View> vela_page_menu_ = nullptr;
++  bool vela_typing_ = false;
++
+   // A label to show the AI Mode hint text.
+   raw_ptr<views::Label> ai_mode_hint_label_ = nullptr;
+ 
+diff --git a/chrome/browser/ui/views/omnibox/BUILD.gn b/chrome/browser/ui/views/omnibox/BUILD.gn
+--- a/chrome/browser/ui/views/omnibox/BUILD.gn
++++ b/chrome/browser/ui/views/omnibox/BUILD.gn
+@@ -197,6 +197,7 @@
+     "//ui/base:data_exchange",
+     "//ui/content_accelerators",
+     "//ui/strings:ui_strings_grit",
++    "//vela:browser",
+   ]
+ 
+   if (is_chromeos) {
+diff --git a/chrome/browser/ui/views/omnibox/omnibox_placeholder_util.cc b/chrome/browser/ui/views/omnibox/omnibox_placeholder_util.cc
+--- a/chrome/browser/ui/views/omnibox/omnibox_placeholder_util.cc
++++ b/chrome/browser/ui/views/omnibox/omnibox_placeholder_util.cc
+@@ -76,15 +76,9 @@
+   } else if (ShouldInstallContextualTasksPlaceholderText(controller)) {
+     // For Contextual Tasks page, use the page title as placeholder text.
+     out_placeholder_text = client->GetTitle();
+-  } else if (const auto* default_provider =
+-                 client->GetTemplateURLService()->GetDefaultSearchProvider()) {
+-    // Otherwise, if a DSE is set, use the DSE placeholder text.
+-    out_placeholder_text = l10n_util::GetStringFUTF16(
+-        ShouldUseAskPlaceholderText(client->IsAimPopupEnabled(),
+-                                    client->GetTemplateURLService())
+-            ? IDS_WEBUI_OMNIBOX_PLACEHOLDER_TEXT
+-            : IDS_OMNIBOX_PLACEHOLDER_TEXT,
+-        default_provider->short_name());
++  } else {
++    // Vela: no name of a search engine.
++    out_placeholder_text = u"Введите запрос или адрес";
+   }
+ }
+ 
+@@ -112,15 +106,14 @@
+   }
+ 
+   // If the omnibox is blurred, only show the DSE placeholder if there is no
+-  // keyword selected.
+-  if (!controller.edit_model()->is_caret_visible()) {
++  // keyword selected. Vela: focus alone does not hide it either, typing does.
++  if (!controller.edit_model()->is_caret_visible() || !aim_button_visible) {
+     return !controller.edit_model()->is_keyword_selected();
+   }
+ 
+   // If the omnibox is focused, only show the AIM placeholder if its conditions
+   // are met:
+-  if (!aim_button_visible ||
+-      AreAimHintImpressionLimitsReached(controller, aim_hint_currently_shown)) {
++  if (AreAimHintImpressionLimitsReached(controller, aim_hint_currently_shown)) {
+     return false;
+   }
+ 
+diff --git a/chrome/browser/ui/views/omnibox/omnibox_view_views.cc b/chrome/browser/ui/views/omnibox/omnibox_view_views.cc
+--- a/chrome/browser/ui/views/omnibox/omnibox_view_views.cc
++++ b/chrome/browser/ui/views/omnibox/omnibox_view_views.cc
+@@ -146,6 +146,12 @@
+ #include "ui/views/view_class_properties.h"
+ #include "ui/views/widget/widget.h"
+ #include "url/gurl.h"
++#include "cc/paint/paint_flags.h"
++#include "ui/gfx/color_utils.h"
++#include "ui/gfx/geometry/rect_f.h"
++#include "ui/gfx/scoped_canvas.h"
++#include "vela/browser/site_root_url.h"
++#include "vela/browser/start_page_tab.h"
+ 
+ #if BUILDFLAG(IS_MAC)
+ #include "ui/base/cocoa/appkit_utils.h"
+@@ -261,7 +267,9 @@
+ 
+   // Override the default FocusableBorder from Textfield, since the
+   // LocationBarView will indicate the focus state.
+-  constexpr gfx::Insets kTextfieldInsets(0);
++  // Vela: room for the rounded end of the highlight behind the host.
++  constexpr auto kTextfieldInsets =
++      gfx::Insets::TLBR(0, kHostHighlightPadding, 0, 0);
+   SetBorder(views::CreateEmptyBorder(kTextfieldInsets));
+ 
+ #if BUILDFLAG(IS_CHROMEOS)
+@@ -738,7 +746,20 @@
+     if (IsFullWebUIOmnibox()) {
+       GetRenderText()->set_focused(HasFocus() || is_mouse_pressed_);
+     }
+-    Textfield::OnPaint(canvas);
++    const gfx::Rect host = GetHostBoundsForTitle();
++    if (host.IsEmpty()) {
++      Textfield::OnPaint(canvas);
++    } else {
++      // The highlight behind the host reaches past the clipped text.
++      OnPaintBackground(canvas);
++      {
++        gfx::ScopedCanvas scoped(canvas);
++        // The slash that follows leans into the last pixel.
++        canvas->ClipRect(gfx::Rect(0, 0, host.right() - 1, height()));
++        Textfield::OnPaint(canvas);
++      }
++      PaintPageTitle(canvas, host.right());
++    }
+   }
+ 
+   // Record an impression of the AIM hint text if it is being shown. With the
+@@ -1418,8 +1439,7 @@
+ }
+ 
+ void OmniboxViewViews::SetEmphasis(bool emphasize, const gfx::Range& range) {
+-  const SkColor color = GetColorProvider()->GetColor(
+-      emphasize ? kColorOmniboxText : kColorOmniboxTextDimmed);
++  const SkColor color = GetColorProvider()->GetColor(GetTextColorId(emphasize));
+   if (range.IsValid()) {
+     ApplyColor(color, range);
+   } else {
+@@ -1427,13 +1447,125 @@
+   }
+ }
+ 
++gfx::Range OmniboxViewViews::GetClickableHostRange(const gfx::Point& point) {
++  if (HasFocus() || !location_bar_view_ ||
++      controller()->edit_model()->user_input_in_progress() ||
++      !controller()->edit_model()->CurrentTextIsURL() ||
++      vela::GetSiteRootUrl(controller()->client()->GetNavigationEntryURL())
++          .is_empty()) {
++    return gfx::Range::InvalidRange();
++  }
++  url::Component scheme, host;
++  AutocompleteInput::ParseForEmphasizeComponents(
++      GetText(), controller()->client()->GetSchemeClassifier(), &scheme, &host);
++  if (!host.is_nonempty()) {
++    return gfx::Range::InvalidRange();
++  }
++  const gfx::Range range(host.begin, host.end());
++  for (gfx::Rect bounds : GetRenderText()->GetSubstringBounds(range)) {
++    // The full height of the address bar is clickable, not just the glyphs.
++    if (point.x() >= bounds.x() && point.x() < bounds.right()) {
++      return range;
++    }
++  }
++  return gfx::Range::InvalidRange();
++}
++
++gfx::Rect OmniboxViewViews::GetHostBoundsForTitle() {
++  if (HasFocus() || !location_bar_view_ || base::i18n::IsRTL() ||
++      controller()->edit_model()->user_input_in_progress() ||
++      !controller()->edit_model()->CurrentTextIsURL() ||
++      vela::GetSiteRootUrl(controller()->client()->GetNavigationEntryURL())
++          .is_empty()) {
++    return gfx::Rect();
++  }
++  title_watcher_.Watch(location_bar_view_->GetWebContents());
++  url::Component scheme, host;
++  AutocompleteInput::ParseForEmphasizeComponents(
++      GetText(), controller()->client()->GetSchemeClassifier(), &scheme, &host);
++  if (!host.is_nonempty()) {
++    return gfx::Rect();
++  }
++  // With the port, if there is one.
++  const std::u16string text(GetText());
++  const size_t end = std::min(text.find_first_of(u"/?#", host.end()),
++                              text.size());
++  gfx::Rect bounds;
++  for (const gfx::Rect& part : GetRenderText()->GetSubstringBounds(
++           gfx::Range(host.begin, end))) {
++    bounds.Union(part);
++  }
++  return bounds;
++}
++
++void OmniboxViewViews::OnPaintBackground(gfx::Canvas* canvas) {
++  Textfield::OnPaintBackground(canvas);
++  const gfx::Rect host =
++      hovered_host_.IsValid() ? GetHostBoundsForTitle() : gfx::Rect();
++  if (host.IsEmpty()) {
++    return;
++  }
++  gfx::RectF pill(host);
++  pill.Outset(gfx::OutsetsF::VH(3, kHostHighlightPadding));
++  pill.Intersect(gfx::RectF(GetLocalBounds()));
++  cc::PaintFlags flags;
++  flags.setAntiAlias(true);
++  flags.setStyle(cc::PaintFlags::kFill_Style);
++  // Lighter than the address bar around it, which darkens under the mouse.
++  flags.setColor(SkColorSetA(
++      SK_ColorWHITE,
++      color_utils::IsDark(GetBackgroundColor()) ? 0x2E : 0xE0));
++  canvas->DrawRoundRect(pill, pill.height() / 2, flags);
++}
++
++void OmniboxViewViews::PaintPageTitle(gfx::Canvas* canvas, int host_right) {
++  constexpr int kGap = 24;
++  const std::u16string& title = controller()->client()->GetTitle();
++  gfx::Rect space(host_right + kGap, 0, width() - host_right - kGap - 8,
++                  height());
++  // The title of the start page does not belong to the site being opened.
++  if (title.empty() || space.width() < 60 ||
++      (location_bar_view_ &&
++       vela::IsLeavingStartPage(location_bar_view_->GetWebContents()))) {
++    return;
++  }
++  // In the middle of the address bar, unless a long title or host is in the way.
++  const int wanted = gfx::GetStringWidth(title, GetFontList()) + 2;
++  if (wanted < space.width()) {
++    const int x = std::clamp((width() - wanted) / 2, space.x(),
++                             space.right() - wanted);
++    space.set_x(x);
++    space.set_width(wanted);
++  }
++  canvas->DrawStringRectWithFlags(
++      title, GetFontList(),
++      GetColorProvider()->GetColor(GetTextColorId(false)), space,
++      gfx::Canvas::TEXT_ALIGN_LEFT);
++}
++
++void OmniboxViewViews::SetHoveredHost(const gfx::Range& range) {
++  if (range == hovered_host_) {
++    return;
++  }
++  hovered_host_ = range;
++  SchedulePaint();
++}
++
++ui::Cursor OmniboxViewViews::GetCursor(const ui::MouseEvent& event) {
++  return GetClickableHostRange(event.location()).IsValid()
++             ? ui::Cursor(ui::mojom::CursorType::kHand)
++             : views::Textfield::GetCursor(event);
++}
++
+ void OmniboxViewViews::OnMouseMoved(const ui::MouseEvent& event) {
++  SetHoveredHost(GetClickableHostRange(event.location()));
+   if (location_bar_view_) {
+     location_bar_view_->OnOmniboxHovered(true);
+   }
+ }
+ 
+ void OmniboxViewViews::OnMouseExited(const ui::MouseEvent& event) {
++  SetHoveredHost(gfx::Range::InvalidRange());
+   if (location_bar_view_) {
+     location_bar_view_->OnOmniboxHovered(false);
+   }
+@@ -1450,6 +1582,18 @@
+ }
+ 
+ bool OmniboxViewViews::OnMousePressed(const ui::MouseEvent& event) {
++  const bool replaying_host_press = host_press_ && host_press_.get() == &event;
++  if (!replaying_host_press) {
++    host_press_.reset();
++    if (event.IsOnlyLeftMouseButton() && event.GetClickCount() == 1 &&
++        !event.IsShiftDown() && !event.IsAltDown() &&
++        GetClickableHostRange(event.location()).IsValid()) {
++      host_press_ = event.Clone();
++      return true;
++    }
++  }
++  SetHoveredHost(gfx::Range::InvalidRange());
++
+   PermitExternalProtocolHandler();
+ 
+   // Clear focus of buttons, but do not clear keyword mode.
+@@ -1606,6 +1750,14 @@
+ }
+ 
+ bool OmniboxViewViews::OnMouseDragged(const ui::MouseEvent& event) {
++  if (host_press_) {
++    const ui::MouseEvent& press = *host_press_->AsMouseEvent();
++    if (!ExceededDragThreshold(event.root_location() - press.root_location())) {
++      return true;
++    }
++    OnMousePressed(press);
++    host_press_.reset();
++  }
+   if (filter_drag_events_for_unelision_ &&
+       !ExceededDragThreshold(event.root_location() -
+                              GetLastClickRootLocation())) {
+@@ -1629,6 +1781,18 @@
+ }
+ 
+ void OmniboxViewViews::OnMouseReleased(const ui::MouseEvent& event) {
++  if (std::exchange(host_press_, nullptr)) {
++    SetHoveredHost(gfx::Range::InvalidRange());
++    const GURL root = vela::GetSiteRootUrl(
++        controller()->client()->GetNavigationEntryURL());
++    if (!root.is_empty() && GetClickableHostRange(event.location()).IsValid()) {
++      controller()->client()->OpenUrl(
++          root, event.IsControlDown()
++                    ? ui::mojom::WindowOpenDisposition::kNewBackgroundTab
++                    : ui::mojom::WindowOpenDisposition::kCurrentTab);
++    }
++    return;
++  }
+   PermitExternalProtocolHandler();
+ 
+   views::Textfield::OnMouseReleased(event);
+@@ -2717,7 +2881,21 @@
+ void OmniboxViewViews::UpdatePlaceholderTextColor() {
+   SetPlaceholderTextColorId(omnibox::ShouldUseDimPlaceholderColor(*controller())
+                                 ? kColorOmniboxForegroundDisabled
+-                                : kColorOmniboxText);
++                                : GetTextColorId(true));
++}
++
++ui::ColorId OmniboxViewViews::GetTextColorId(bool emphasize) const {
++  if (location_bar_view_ && !location_bar_view_->vela_typing()) {
++    return emphasize ? ui::kColorSysOnSurface : ui::kColorSysOnSurfaceSubtle;
++  }
++  return emphasize ? kColorOmniboxText : kColorOmniboxTextDimmed;
++}
++
++void OmniboxViewViews::RefreshTextColors() {
++  if (GetWidget()) {
++    EmphasizeURLComponents();
++    UpdatePlaceholderTextColor();
++  }
+ }
+ 
+ BEGIN_METADATA(OmniboxViewViews)
+diff --git a/chrome/browser/ui/views/omnibox/omnibox_view_views.h b/chrome/browser/ui/views/omnibox/omnibox_view_views.h
+--- a/chrome/browser/ui/views/omnibox/omnibox_view_views.h
++++ b/chrome/browser/ui/views/omnibox/omnibox_view_views.h
+@@ -32,11 +32,14 @@
+ #include "ui/compositor/compositor_observer.h"
+ #include "ui/compositor/layer_tree_owner.h"
+ #include "ui/gfx/animation/multi_animation.h"
++#include "ui/base/cursor/cursor.h"
++#include "ui/events/event.h"
+ #include "ui/gfx/range/range.h"
+ #include "ui/views/animation/animation_delegate_views.h"
+ #include "ui/views/controls/textfield/textfield.h"
+ #include "ui/views/controls/textfield/textfield_controller.h"
+ #include "ui/views/view.h"
++#include "vela/browser/page_title_watcher.h"
+ 
+ #if BUILDFLAG(IS_CHROMEOS)
+ #include "ui/base/ime/ash/input_method_manager.h"
+@@ -103,6 +106,14 @@
+   METADATA_HEADER(OmniboxViewViews, views::Textfield)
+ 
+  public:
++  // Vela: the highlight behind the host reaches this far past the text. The
++  // view starts this much further to the left, so the text stays in place.
++  static constexpr int kHostHighlightPadding = 8;
++
++  // Vela: the text follows the background of the address bar.
++  void RefreshTextColors();
++  ui::ColorId GetTextColorId(bool emphasize) const;
++
+   // Max width of the gradient mask used to smooth ElideAnimation edges.
+   static const int kSmoothingGradientMaxWidth = 15;
+ 
+@@ -355,6 +366,7 @@
+   // views::View
+   void OnMouseMoved(const ui::MouseEvent& event) override;
+   void OnMouseExited(const ui::MouseEvent& event) override;
++  ui::Cursor GetCursor(const ui::MouseEvent& event) override;
+ 
+   // views::Textfield:
+   void OnGestureEvent(ui::GestureEvent* event) override;
+@@ -490,6 +502,25 @@
+   // user made a selection via a click-drag gesture.
+   bool select_all_on_mouse_release_ = false;
+ 
++  // Vela: clicking the host part of the displayed URL opens the site's home
++  // page. Returns the host's range in the text if `point` is over it and the
++  // click would navigate; an invalid range otherwise.
++  gfx::Range GetClickableHostRange(const gfx::Point& point);
++  void SetHoveredHost(const gfx::Range& range);
++  // Vela: while the address is not being edited, only the host is drawn, with
++  // the page's title next to it. Returns the host's bounds, empty if the whole
++  // address must be visible.
++  gfx::Rect GetHostBoundsForTitle();
++  void PaintPageTitle(gfx::Canvas* canvas, int host_right);
++  void OnPaintBackground(gfx::Canvas* canvas) override;
++  vela::PageTitleWatcher title_watcher_{
++      base::BindRepeating(&OmniboxViewViews::SchedulePaint,
++                          base::Unretained(this))};
++  gfx::Range hovered_host_ = gfx::Range::InvalidRange();
++  // Set while a press on the host may still become a click. Holds the original
++  // event, replayed as an ordinary press if the user starts dragging instead.
++  std::unique_ptr<ui::Event> host_press_;
++
+   // In Full WebUI mode, whether the current click gesture requested zero-prefix
+   // suggestions on mouse release. This is set by the single click that opens
+   // the popup and is carried over to the later clicks of the same multi-click
+diff --git a/chrome/browser/ui/views/page_action/page_action_view.cc b/chrome/browser/ui/views/page_action/page_action_view.cc
+--- a/chrome/browser/ui/views/page_action/page_action_view.cc
++++ b/chrome/browser/ui/views/page_action/page_action_view.cc
+@@ -411,7 +411,7 @@
+   const SkColor icon_color = observation_.GetSource()->GetColorSource() ==
+                                      PageActionColorSource::kForeground
+                                  ? GetForegroundColor()
+-                                 : views::GetCascadingAccentColor(this);
++                                 : SkColorSetRGB(0x01, 0x91, 0xFD);  // Vela: the sail.
+ 
+   if (observation_.GetSource()->GetShouldAnimateImage()) {
+     std::optional<page_actions::PageActionAnimationParams> params =
