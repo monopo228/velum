@@ -14,4 +14,14 @@ export const family = code => {
 };
 // Inside a sentence. German and English write languages with a capital letter.
 export const languageInText = code => /^(ru|es)\b/.test($t.language) ? languageName(code).toLowerCase() : languageName(code);
-export const languageName = code => LANGUAGES[code] ?? OTHER[code?.toLowerCase()] ?? code ?? '';
+const listed = code => LANGUAGES[code] ?? OTHER[code?.toLowerCase()];
+/** The browser knows the names of the languages that are not in the lists; the code only if it does not. */
+export function languageName(code) {
+  try {
+    return listed(code) ?? new Intl.DisplayNames([$t.language], {type: 'language'}).of(code);
+  } catch {
+    return code ?? '';
+  }
+}
+/** Services take an address or a number for a rare language: such a guess is not worth showing. */
+export const isGuess = (code, text) => !listed(code) && /\d/.test(text);

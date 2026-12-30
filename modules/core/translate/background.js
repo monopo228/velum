@@ -6,7 +6,7 @@ import {DEFAULTS, SECRETS} from './defaults.js';
 import {detect} from '../speech/langdetect.js';
 import {openOffscreen} from '../shared/offscreen.js';
 import {fetchPicture} from '../qr/background.js';
-import {LANGUAGES, family, languageInText} from './languages.js';
+import {LANGUAGES, family, isGuess, languageInText} from './languages.js';
 import {byId} from './providers/index.js';
 import {Service} from './service.js';
 
@@ -51,7 +51,7 @@ export function init() {
     try {
       const result = await quick({text});
       native.setTranslation(requestId, result.text, true,
-        $t`Перевод: ${languageInText(result.from)} → ${languageInText(result.to)}`);
+        isGuess(result.from, text) ? $t('Перевод') : $t`Перевод: ${languageInText(result.from)} → ${languageInText(result.to)}`);
     } catch (error) {
       if (error.name !== 'AbortError') native.setTranslation(requestId, $t('Перевод не получен'), false);
     }

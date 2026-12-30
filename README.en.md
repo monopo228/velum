@@ -1,7 +1,7 @@
 <p align="center"><img src="branding/velum.svg" width="96" alt="Velum browser logo"></p>
 <h1 align="center">Velum: an open source Chromium browser for Windows, an alternative to Yandex Browser</h1>
 <p align="center">Tiles, translation, reading aloud, floating video and a document viewer.<br>No account, ads or telemetry of its own. Free.</p>
-<p align="center"><a href="https://github.com/monopo228/velum/releases/latest"><b>Download Velum for Windows 10 and 11</b></a> · <a href="README.md">Русский</a></p>
+<p align="center"><a href="https://github.com/monopo228/velum/releases/latest"><b>Download Velum for Windows 10 and 11</b></a> · <a href="https://monopo228.github.io/velum/en/">Site</a> · <a href="README.md">Русский</a></p>
 
 ![The start page of Velum with large tiles](docs/start.png)
 

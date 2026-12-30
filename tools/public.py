@@ -21,7 +21,7 @@ from build import REPO, WORK
 from version import constant
 
 # Everything else stays here. A new document has to be added on purpose.
-FOLDERS = ('branding/', 'legal/', 'modules/', 'overlay/', 'patches/', 'tests/', 'tools/')
+FOLDERS = ('branding/', 'legal/', 'modules/', 'overlay/', 'patches/', 'site/', 'tests/', 'tools/')
 FILES = {'.gitattributes', '.gitignore', 'ARCHITECTURE.md', 'BUILD.md', 'DECISIONS.md', 'KNOWN_ISSUES.md', 'UPDATE.md',
          'docs/MODULES.md', 'docs/SYNC.md'}
 PRIVATE = {'tests/ntp/grid.png'}

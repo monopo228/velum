@@ -1,7 +1,7 @@
 <p align="center"><img src="branding/velum.svg" width="96" alt="Логотип браузера Velum"></p>
 <h1 align="center">Velum: браузер для Windows, аналог Яндекс Браузера с открытым кодом</h1>
 <p align="center">Табло, перевод, озвучивание, видео поверх окон и документы, как в Яндекс Браузере.<br>Без Алисы, рекламы, учётной записи и сбора статистики. Бесплатно, на основе Chromium.</p>
-<p align="center"><a href="https://github.com/monopo228/velum/releases/latest"><b>Скачать Velum для Windows 10 и 11</b></a> · <a href="README.en.md">English</a></p>
+<p align="center"><a href="https://github.com/monopo228/velum/releases/latest"><b>Скачать Velum для Windows 10 и 11</b></a> · <a href="https://monopo228.github.io/velum/">Сайт</a> · <a href="README.en.md">English</a></p>
 
 ![Табло браузера Velum с крупными плитками сайтов](docs/start.png)
 
