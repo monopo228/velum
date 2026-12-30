@@ -38,6 +38,7 @@ file = releases[-1] / f'Velum-{version}-Setup.exe'
 values = dict(version=version, repo=REPOSITORY, sha=hashlib.file_digest(file.open('rb'), 'sha256').hexdigest(),
               size=round(file.stat().st_size / 1e6), setup=f'{REPOSITORY}/releases/download/v{version}/{file.name}')
 esc = html.escape
+STYLE = hashlib.sha256((REPO / 'site/style.css').read_bytes()).hexdigest()[:8]  # A changed style is not taken from the cache.
 
 
 def fill(text):
@@ -82,8 +83,10 @@ def make(page):
 <link rel="alternate" hreflang="en" href="{SITE}en/">
 <link rel="alternate" hreflang="x-default" href="{SITE}en/">
 <link rel="icon" href="{root}img/velum.svg" type="image/svg+xml">
-<link rel="stylesheet" href="{root}style.css">
-<meta name="theme-color" content="#121d33">
+<link rel="stylesheet" href="{root}style.css?{STYLE}">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#eef4fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121d33" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:url" content="{url}">
 <meta property="og:title" content="{esc(p['title'])}">
