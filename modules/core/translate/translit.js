@@ -21,7 +21,7 @@ export function toLatin(text) {
   }).join('');
 }
 
-const SPLIT_STEMS = /^(?:in|kon|van)(?:jekc|jug|jezi)|^(?:nad|od|pod|pred)(?:ž[aeiou])|^tanjug/i;
+const SPLIT_STEMS = /^(?:in|kon|van)(?:jekc|jug|jezi)|^(?:nad|od|pod|pred)ž(?:[eiou]|a[^ck])|^tanjug/i;
 // Kept in Latin: letters Serbian does not have, addresses, tags.
 const FOREIGN = /[qwxy]/i;
 

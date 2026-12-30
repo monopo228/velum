@@ -28,6 +28,7 @@ source_set("vela_private") {
     "//vela:extensions",
     "//vela:import",
     "//vela:media",
+    "//vela:selection_options",
     "//vela:sync",
     "//vela:updates",
   ]

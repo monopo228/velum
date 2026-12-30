@@ -38,6 +38,7 @@
 #include "vela/extensions/translate_menu_observer.h"
 #include "vela/import/browser_data.h"
 #include "vela/media/media_service.h"
+#include "vela/selection/options.h"
 #include "vela/sync/password_vault.h"
 #include "vela/updates/update_service.h"
 
@@ -149,6 +150,20 @@ ExtensionFunction::ResponseAction VelaPrivateSetQuickButtonFunction::Run() {
     prefs->SetString(prefs::kHomePage, url.spec());
     prefs->SetBoolean(prefs::kHomePageIsNewTabPage, false);
   }
+  return RespondNow(NoArguments());
+}
+
+ExtensionFunction::ResponseAction
+VelaPrivateGetSelectionOptionsFunction::Run() {
+  return RespondNow(WithArguments(vela::selection::DescribeOptions(
+      *user_prefs::UserPrefs::Get(browser_context()))));
+}
+
+ExtensionFunction::ResponseAction
+VelaPrivateSetSelectionOptionsFunction::Run() {
+  EXTENSION_FUNCTION_VALIDATE(args().size() >= 1 && args()[0].is_dict());
+  vela::selection::SaveOptions(*user_prefs::UserPrefs::Get(browser_context()),
+                               args()[0].GetDict());
   return RespondNow(NoArguments());
 }
 

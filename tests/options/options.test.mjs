@@ -24,7 +24,7 @@ const inFrame = async (path, expression) => {
 };
 
 const SECTIONS = {people: ['sync', 'import'], autofill: ['passwordsImport', 'passwordsSync'], privacy: ['blocker'], appearance: ['tablo', 'quick'], search: ['tabloSearch'],
-  languages: ['translate'], pages: ['speech', 'documents', 'pages'], downloads: ['media'], accessibility: ['speechLink'], help: ['hints', 'terms']};
+  languages: ['translate'], pages: ['speech', 'documents', 'selection', 'pages'], downloads: ['media'], accessibility: ['speechLink'], help: ['hints', 'terms']};
 test('the functions of Velum are in the sections of the settings', {skip}, async () => {
   // One by one: Chromium waits with some sections until the tab is in front.
   for (const [section, names] of Object.entries(SECTIONS)) {
@@ -36,7 +36,7 @@ test('the functions of Velum are in the sections of the settings', {skip}, async
 });
 test('a row opens its options in place, and an address opens the row', {skip}, async () => {
   for (const [section, name, path, field] of [['languages', 'translate', 'translate/settings.html', '#provider'], ['pages', 'speech', 'speech/settings.html', '#rate'],
-    ['pages', 'documents', 'viewer/settings.html', '#types input'], ['appearance', 'quick', 'quick/settings.html', '#site']]) {
+    ['pages', 'documents', 'viewer/settings.html', '#types input'], ['pages', 'selection', 'selection/settings.html', '[name=main] option'], ['appearance', 'quick', 'quick/settings.html', '#site']]) {
     const page = await browser.open(`chrome://settings/${section}?vela=${name}`);
     const height = await until(() => page.eval(`(() => { ${ALL} return all('vela-row').find(row => row.name === '${name}')?.shadowRoot.querySelector('iframe')?.offsetHeight; })()`), `${name} has a height`);
     assert.ok(height > 100, `${name}: ${height}`);

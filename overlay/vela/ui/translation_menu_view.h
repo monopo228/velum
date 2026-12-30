@@ -9,6 +9,7 @@ class MenuItemView;
 
 namespace vela {
 
+class SelectionMenuObserver;
 class TranslateMenuObserver;
 
 // Fills the translation item of a context menu with a heading and the text on
@@ -16,6 +17,13 @@ class TranslateMenuObserver;
 // after the menu was rebuilt.
 void AttachTranslationView(views::MenuItemView* menu,
                            TranslateMenuObserver* observer);
+
+// Makes the item of the search with the selected text stand out.
+void AttachSearchView(views::MenuItemView* menu, int command_id);
+
+// The same for the rows about the selected text.
+void AttachResultViews(views::MenuItemView* menu,
+                       SelectionMenuObserver* observer);
 
 }  // namespace vela
 

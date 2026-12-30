@@ -48,6 +48,9 @@ class TranslateMenuObserver : public RenderViewContextMenuObserver,
                             bool success,
                             const std::u16string& caption);
 
+  // Adds one item to translate instead of the translation. Before InitMenu().
+  void set_on_demand(bool on_demand) { on_demand_ = on_demand; }
+
   // Runs `renderer` now and on every change.
   void SetRenderer(Renderer renderer);
 
@@ -67,6 +70,7 @@ class TranslateMenuObserver : public RenderViewContextMenuObserver,
             const std::u16string& caption);
 
   const raw_ptr<RenderViewContextMenuProxy> proxy_;
+  bool on_demand_ = false;
   int request_id_ = 0;
   std::string source_;
   MenuTranslation translation_;

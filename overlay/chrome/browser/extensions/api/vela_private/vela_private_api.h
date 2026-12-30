@@ -37,6 +37,26 @@ class VelaPrivateSetQuickButtonFunction : public ExtensionFunction {
   ResponseAction Run() override;
 };
 
+class VelaPrivateGetSelectionOptionsFunction : public ExtensionFunction {
+ public:
+  DECLARE_EXTENSION_FUNCTION("velaPrivate.getSelectionOptions", UNKNOWN)
+
+ private:
+  ~VelaPrivateGetSelectionOptionsFunction() override = default;
+
+  ResponseAction Run() override;
+};
+
+class VelaPrivateSetSelectionOptionsFunction : public ExtensionFunction {
+ public:
+  DECLARE_EXTENSION_FUNCTION("velaPrivate.setSelectionOptions", UNKNOWN)
+
+ private:
+  ~VelaPrivateSetSelectionOptionsFunction() override = default;
+
+  ResponseAction Run() override;
+};
+
 class VelaPrivateSetPageTranslatedFunction : public ExtensionFunction {
  public:
   DECLARE_EXTENSION_FUNCTION("velaPrivate.setPageTranslated", UNKNOWN)

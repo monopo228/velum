@@ -208,6 +208,27 @@ export const ROWS: Record<string, Row> = {
     ],
     page: 'viewer/settings.html',
   },
+  selection: {
+    label: [
+      'Выделенный текст',
+      'Selected text',
+      'Markierter Text',
+      'Texto seleccionado',
+    ],
+    hint: [
+      'Валюты, единицы, время, вычисления и карта в меню правой кнопки',
+      'Currencies, units, time, calculations and maps in the right-click menu',
+      'Währungen, Einheiten, Zeit, Rechnen und Karte im Kontextmenü',
+      'Monedas, unidades, hora, cálculos y mapa en el menú contextual',
+    ],
+    find: [
+      'курс конвертер калькулятор часовой пояс телефон адрес сербский',
+      'exchange rate converter calculator time zone phone address Serbian',
+      'Wechselkurs Umrechner Rechner Zeitzone Telefon Adresse Serbisch',
+      'cambio conversor calculadora zona horaria teléfono dirección serbio',
+    ],
+    page: 'selection/settings.html',
+  },
   pages: {
     hint: [
       'Помощь на страницах сайтов',

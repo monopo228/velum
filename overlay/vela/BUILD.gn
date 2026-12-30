@@ -61,16 +61,25 @@ source_set("extensions") {
     "extensions/core_events.cc",
     "extensions/core_events.h",
     "extensions/core_extension.h",
+    "extensions/selection_menu_observer.cc",
+    "extensions/selection_menu_observer.h",
     "extensions/translate_menu_observer.cc",
     "extensions/translate_menu_observer.h",
   ]
   deps = [
+    ":selection_options",
     ":text",
     "//base",
+    "//base:i18n",
+    "//components/prefs",
+    "//components/user_prefs",
     "//content/public/browser",
+    "//ui/base",
     "//ui/base/clipboard",
+    "//url",
   ]
   public_deps = [
+    ":selection",
     "//components/renderer_context_menu",
     "//extensions/browser",
     "//ui/menus",
@@ -171,10 +180,71 @@ source_set("ui") {
   deps = [
     ":extensions",
     "//base",
+    "//components/vector_icons",
     "//ui/base",
     "//ui/color",
+    "//ui/compositor",
     "//ui/gfx",
     "//ui/menus",
     "//ui/views",
+  ]
+}
+
+# What the selected text is: money, a calculation, a time and so on.
+source_set("selection") {
+  sources = [
+    "selection/calculator.cc",
+    "selection/clock.cc",
+    "selection/contacts.cc",
+    "selection/money.cc",
+    "selection/recognizer.cc",
+    "selection/recognizer.h",
+    "selection/scan.cc",
+    "selection/scan.h",
+    "selection/serbian.cc",
+    "selection/units.cc",
+  ]
+  public_deps = [
+    "//base",
+    "//url",
+  ]
+  deps = [
+    "//base:i18n",
+    "//third_party/icu",
+    "//third_party/libphonenumber",
+    "//third_party/re2",
+  ]
+}
+
+# What the user chose for it, and the rates of currencies.
+source_set("selection_options") {
+  sources = [
+    "selection/options.cc",
+    "selection/options.h",
+    "selection/rates.cc",
+    "selection/rates.h",
+  ]
+  public_deps = [
+    ":selection",
+    "//base",
+    "//url",
+  ]
+  deps = [
+    "//components/prefs",
+    "//net",
+    "//services/network/public/cpp",
+  ]
+}
+
+# Not a part of the browser, see tests/selection.
+executable("selection_test") {
+  testonly = true
+  sources = [ "selection/selection_test.cc" ]
+  deps = [
+    ":selection",
+    "//base",
+    "//base:i18n",
+    "//build/win:default_exe_manifest",
+    "//third_party/icu",
   ]
 }

@@ -17,6 +17,7 @@
 #include "ui/base/clipboard/scoped_clipboard_writer.h"
 #include "vela/extensions/core_events.h"
 #include "vela/extensions/core_extension.h"
+#include "vela/extensions/selection_menu_observer.h"
 #include "vela/text/text.h"
 
 namespace vela {
@@ -25,6 +26,7 @@ namespace {
 // All ids are unused in chrome/app/chrome_command_ids.h, and below 0xE000, the
 // limit for menu commands on Windows.
 constexpr int kLanguagesItem = 56902;
+constexpr int kTranslateItem = 56903;
 constexpr int kFirstLanguage = 56910;
 
 struct Language {
@@ -46,6 +48,8 @@ constexpr Language kLanguages[] = {
 constexpr int kLastLanguage =
     kFirstLanguage + static_cast<int>(std::size(kLanguages)) - 1;
 
+static_assert(kLastLanguage < kFirstResultItem);
+
 constexpr size_t kMaxSourceLength = 5000;
 constexpr base::TimeDelta kTimeout = base::Seconds(12);
 
@@ -56,7 +60,7 @@ TranslateMenuObserver* g_current = nullptr;
 }  // namespace
 
 bool IsVelaMenuCommand(int command_id) {
-  return command_id >= kTranslationItem && command_id <= kLastLanguage;
+  return command_id >= kTranslationItem && command_id <= kLastResultItem;
 }
 
 TranslateMenuObserver::TranslateMenuObserver(RenderViewContextMenuProxy* proxy)
@@ -96,6 +100,10 @@ void TranslateMenuObserver::InitMenu(const content::ContextMenuParams& params) {
     return;
   }
   source_ = base::UTF16ToUTF8(text);
+  if (on_demand_) {
+    proxy_->AddMenuItem(kTranslateItem, Text(u"Перевести"));
+    return;
+  }
   request_id_ = ++g_last_request_id;
   translation_ = {Text(u"Перевод"), Text(u"Перевожу…"), false};
   g_current = this;
@@ -111,11 +119,10 @@ void TranslateMenuObserver::InitMenu(const content::ContextMenuParams& params) {
   proxy_->AddSubMenu(kLanguagesItem, Text(u"Перевести на другой язык"),
                      languages_.get());
 
-  timeout_.Start(FROM_HERE, kTimeout,
-                 base::BindOnce(&TranslateMenuObserver::Show,
-                                base::Unretained(this),
-                                Text(u"Перевод не получен"), false,
-                                Text(u"Перевод")));
+  timeout_.Start(
+      FROM_HERE, kTimeout,
+      base::BindOnce(&TranslateMenuObserver::Show, base::Unretained(this),
+                     Text(u"Перевод не получен"), false, Text(u"Перевод")));
   DispatchToCore(context, kTranslationRequested,
                  base::ListValue().Append(request_id_).Append(source_));
 }
@@ -131,7 +138,7 @@ void TranslateMenuObserver::Show(const std::u16string& text,
 }
 
 bool TranslateMenuObserver::IsCommandIdSupported(int command_id) {
-  return IsVelaMenuCommand(command_id);
+  return command_id >= kTranslationItem && command_id <= kLastLanguage;
 }
 
 bool TranslateMenuObserver::IsCommandIdEnabled(int command_id) {

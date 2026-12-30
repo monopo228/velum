@@ -80,6 +80,27 @@
         }
       },
       {
+        "name": "getSelectionOptions",
+        "type": "function",
+        "description": "What the context menu says about the selected text, see vela/selection/options.cc.",
+        "parameters": [],
+        "returns_async": {
+          "name": "callback",
+          "parameters": [{"name": "options", "type": "object", "additionalProperties": {"type": "any"}}]
+        }
+      },
+      {
+        "name": "setSelectionOptions",
+        "type": "function",
+        "description": "Changes only what is given.",
+        "parameters": [{"name": "options", "type": "object", "additionalProperties": {"type": "any"}}],
+        "returns_async": {
+          "name": "callback",
+          "optional": true,
+          "parameters": []
+        }
+      },
+      {
         "name": "describeMedia",
         "type": "function",
         "description": "Asks yt-dlp what can be downloaded from an address.",

@@ -29,13 +29,14 @@ function copyTree(from, to) {
   }
 }
 
-export async function launch(name, {extension = true, args = [], prefs} = {}) {
+export async function launch(name, {extension = true, args = [], prefs, localState, headed = false} = {}) {
   const base = `E:/BrowserSSD/profiles/test-${name}`;
   rmSync(base, {recursive: true, force: true});
   mkdirSync(`${base}/profile/Default`, {recursive: true});
+  if (localState) writeFileSync(`${base}/profile/Local State`, JSON.stringify(localState));
   if (prefs) writeFileSync(`${base}/profile/Default/Preferences`, JSON.stringify(prefs));
   const flags = [`--user-data-dir=${base}/profile`, '--remote-debugging-port=0',
-    '--headless=new', '--no-first-run', '--mute-audio', '--window-size=1280,900',
+    ...(headed ? [] : ['--headless=new']), '--no-first-run', '--mute-audio', '--window-size=1280,900',
     '--disable-features=DisableLoadExtensionCommandLineSwitch',
     // Not the browsers of this computer; a test may give another folder.
     ...(args.some(each => each.startsWith('--velum-import-root')) ? [] : ['--velum-import-root=E:\\BrowserSSD\\profiles\\test-none']), ...args];

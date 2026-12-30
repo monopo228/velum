@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><title>Выделенный текст — Velum</title>
+<link rel="icon" href="../icons/velum.svg">
+<meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark">
+<style>
+  body{font:14px/1.5 "Segoe UI",system-ui,sans-serif;max-width:620px;margin:32px auto;padding:0 20px;
+    background:light-dark(#fff,#131d33);color:light-dark(#121b2c,#e9eef7)}
+  h1{font-size:22px;font-weight:600} h2{font-size:16px;font-weight:600;margin:26px 0 4px} label{display:flex;gap:12px;align-items:center;padding:7px 0}
+  select{font:inherit;max-width:260px;padding:5px 10px;border-radius:8px;border:1px solid light-dark(#0003,#fff4);background:light-dark(#fff,#1c2740);color:inherit}
+  fieldset{border:0;margin:0;padding:0} fieldset:disabled{opacity:.5}
+  :focus-visible{outline:2px solid #0191fd;outline-offset:2px} .dim,small{opacity:.72;font-size:13px} small{display:block}
+</style>
+<h1>Выделенный текст</h1>
+<label><input name="enabled" type="checkbox"><span>Подсказывать в меню правой кнопки<small>Текст разбирается на этом компьютере. Адрес попадёт на сайт карт, только если нажать на пункт меню</small></span></label>
+<fieldset>
+<label><input name="money" type="checkbox"><span>Валюты<small>100 $, 49,90 €, 3 тыс. динаров</small></span></label>
+<label><input name="units" type="checkbox"><span>Единицы измерения<small>5 футов, 75 °F, 30 psi, 100 Мбит/с</small></span></label>
+<label><input name="time" type="checkbox"><span>Время в других городах<small>10 AM EST, 15:00 по Москве</small></span></label>
+<label><input name="math" type="checkbox"><span>Вычисления<small>1250 × 12, 200 + 15 %</small></span></label>
+<label><input name="contacts" type="checkbox"><span>Адреса, телефоны и почта<small>Открыть карту, скопировать номер, написать письмо</small></span></label>
+<label><input name="script" type="checkbox"><span>Сербский: кириллица и латиница<small>Скопировать другими буквами или заменить в поле ввода</small></span></label>
+<h2>Как показывать</h2>
+<label><span>Основная валюта</span><select name="main"></select></label>
+<label><span>Дополнительная</span><select name="second"></select></label>
+<label><span>Ещё одна<small>Если выделена сумма в одной из первых двух</small></span><select name="third"></select></label>
+<label><span>Единицы</span><select name="system"></select></label>
+<label><span>Карта</span><select name="map"></select></label>
+</fieldset>
+<p class="dim">Курсы центральных банков собирает <a href="https://frankfurter.dev/" target="_blank" rel="noreferrer">Frankfurter</a>. Velum скачивает общую таблицу, только когда вы открыли меню на сумме, и хранит её для работы без интернета. Курс банка или обменника может отличаться.</p>
+<script type="module" src="settings.js"></script>
+</html>

@@ -57,27 +57,39 @@ diff --git a/chrome/browser/renderer_context_menu/BUILD.gn b/chrome/browser/rend
 diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
 --- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
 +++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
-@@ -306,6 +306,7 @@
+@@ -306,6 +306,8 @@
  #include "ui/strings/grit/ui_strings.h"
  #include "url/origin.h"
  #include "url/url_constants.h"
++#include "vela/extensions/selection_menu_observer.h"
 +#include "vela/extensions/translate_menu_observer.h"
  
  #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
      BUILDFLAG(IS_CHROMEOS)
-@@ -1661,6 +1662,11 @@
+@@ -1661,6 +1663,22 @@
        AppendReadAnythingItem();
      }
    }
 +
++  vela_selection_observer_ =
++      std::make_unique<vela::SelectionMenuObserver>(this);
++  observers_.AddObserver(vela_selection_observer_.get());
++  if (auto* translate_client =
++          ChromeTranslateClient::FromWebContents(embedder_web_contents_)) {
++    vela_selection_observer_->set_page_language(
++        translate_client->GetLanguageState().source_language());
++  }
++  vela_selection_observer_->InitMenu(params_);
++
 +  vela_translate_observer_ =
 +      std::make_unique<vela::TranslateMenuObserver>(this);
 +  observers_.AddObserver(vela_translate_observer_.get());
++  vela_translate_observer_->set_on_demand(vela_selection_observer_->is_value());
 +  vela_translate_observer_->InitMenu(params_);
  }
  
  Profile* RenderViewContextMenu::GetProfile() const {
-@@ -1728,6 +1734,10 @@
+@@ -1728,6 +1746,10 @@
  }
  
  void RenderViewContextMenu::RecordUsedItem(int id) {
@@ -91,21 +103,23 @@ diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/
 diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.h b/chrome/browser/renderer_context_menu/render_view_context_menu.h
 --- a/chrome/browser/renderer_context_menu/render_view_context_menu.h
 +++ b/chrome/browser/renderer_context_menu/render_view_context_menu.h
-@@ -116,6 +116,10 @@
+@@ -116,6 +116,11 @@
  }
  #endif
  
 +namespace vela {
++class SelectionMenuObserver;
 +class TranslateMenuObserver;
 +}
 +
  class RenderViewContextMenu
      : public RenderViewContextMenuBase,
        public custom_handlers::ProtocolHandlerRegistry::Observer {
-@@ -184,6 +188,8 @@
+@@ -184,6 +189,9 @@
    void RemoveObserverForTesting(RenderViewContextMenuObserver* observer);
  
   protected:
++  std::unique_ptr<vela::SelectionMenuObserver> vela_selection_observer_;
 +  std::unique_ptr<vela::TranslateMenuObserver> vela_translate_observer_;
 +
    Profile* GetProfile() const;
@@ -126,16 +140,17 @@ diff --git a/chrome/browser/ui/views/renderer_context_menu/BUILD.gn b/chrome/bro
 diff --git a/chrome/browser/ui/views/renderer_context_menu/render_view_context_menu_views.cc b/chrome/browser/ui/views/renderer_context_menu/render_view_context_menu_views.cc
 --- a/chrome/browser/ui/views/renderer_context_menu/render_view_context_menu_views.cc
 +++ b/chrome/browser/ui/views/renderer_context_menu/render_view_context_menu_views.cc
-@@ -41,6 +41,8 @@
+@@ -41,6 +41,9 @@
  #include "ui/views/view.h"
  #include "ui/views/view_observer.h"
  #include "ui/views/widget/widget.h"
++#include "vela/extensions/selection_menu_observer.h"
 +#include "vela/extensions/translate_menu_observer.h"
 +#include "vela/ui/translation_menu_view.h"
  
  using content::WebContents;
  
-@@ -128,7 +130,16 @@
+@@ -128,7 +131,18 @@
                              is_paste_enabled,
                              is_paste_and_match_style_enabled),
        bidi_submenu_model_(this) {
@@ -143,10 +158,12 @@ diff --git a/chrome/browser/ui/views/renderer_context_menu/render_view_context_m
 +  auto delegate = std::make_unique<ToolkitDelegateViews>();
 +  delegate->set_menu_built_callback(base::BindRepeating(
 +      [](RenderViewContextMenuViews* self) {
-+        vela::AttachTranslationView(
++        views::MenuItemView* menu =
 +            static_cast<ToolkitDelegateViews*>(self->toolkit_delegate())
-+                ->menu_view(),
-+            self->vela_translate_observer_.get());
++                ->menu_view();
++        vela::AttachSearchView(menu, IDC_CONTENT_CONTEXT_SEARCHWEBFOR);
++        vela::AttachResultViews(menu, self->vela_selection_observer_.get());
++        vela::AttachTranslationView(menu, self->vela_translate_observer_.get());
 +      },
 +      base::Unretained(this)));
 +  set_toolkit_delegate(std::move(delegate));

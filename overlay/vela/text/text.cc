@@ -21,6 +21,31 @@ struct Entry {
 };
 
 constexpr Entry kEntries[] = {
+    // What the context menu says about the selected text.
+    {u"Валюта", u"Currency", u"Währung", u"Moneda"},
+    {u"курс на", u"rate of", u"Kurs vom", u"cambio del"},
+    {u"Узнаю курс…", u"Looking up the rate…", u"Kurs wird abgerufen…",
+     u"Consultando el cambio…"},
+    {u"Курс не получен", u"No rate available", u"Kein Kurs verfügbar",
+     u"Cambio no disponible"},
+    {u"Другие единицы", u"Other units", u"Andere Einheiten",
+     u"Otras unidades"},
+    {u"По вашему времени", u"Your time", u"Ihre Zeit", u"Tu hora"},
+    {u"Результат", u"Result", u"Ergebnis", u"Resultado"},
+    {u"Копировать номер", u"Copy number", u"Nummer kopieren",
+     u"Copiar número"},
+    {u"Написать письмо", u"Write an email", u"E-Mail schreiben",
+     u"Escribir un correo"},
+    {u"Показать на карте", u"Show on the map", u"Auf der Karte zeigen",
+     u"Mostrar en el mapa"},
+    {u"Заменить на кириллицу", u"Change to Cyrillic",
+     u"In Kyrillisch umwandeln", u"Cambiar a cirílico"},
+    {u"Заменить на латиницу", u"Change to Latin letters",
+     u"In Lateinschrift umwandeln", u"Cambiar a alfabeto latino"},
+    {u"Копировать кириллицей", u"Copy in Cyrillic", u"Kyrillisch kopieren",
+     u"Copiar en cirílico"},
+    {u"Копировать латиницей", u"Copy in Latin letters",
+     u"In Lateinschrift kopieren", u"Copiar en alfabeto latino"},
     // The menu and the buttons of the address bar.
     {u"Показать оригинал", u"Show original", u"Original anzeigen",
      u"Mostrar original"},

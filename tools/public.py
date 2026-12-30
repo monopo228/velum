@@ -25,7 +25,7 @@ FOLDERS = ('branding/', 'legal/', 'modules/', 'overlay/', 'patches/', 'tests/', 
 FILES = {'.gitattributes', '.gitignore', 'ARCHITECTURE.md', 'BUILD.md', 'DECISIONS.md', 'KNOWN_ISSUES.md', 'UPDATE.md',
          'docs/MODULES.md', 'docs/SYNC.md'}
 PRIVATE = {'tests/ntp/grid.png'}
-RENAMED = {'docs/public/README.md': 'README.md', 'docs/public/start.png': 'docs/start.png', 'legal/LICENSE.txt': 'LICENSE'}
+RENAMED = {'docs/public/README.md': 'README.md', 'docs/public/start.png': 'docs/start.png', 'docs/public/README.en.md': 'README.en.md', 'legal/LICENSE.txt': 'LICENSE'}
 SECRETS = re.compile(rb'-----BEGIN [A-Z ]*PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{30}|github_pat_\w{20}|AIza[\w-]{35}|GOCSPX-[\w-]{20}|sk-[A-Za-z0-9-]{24}|(?<![\w+/])AKIA[A-Z0-9]{16}(?![\w+/])')
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -42,6 +42,7 @@ if git('status', '--porcelain'):
 tracked = git('ls-files', '-z').split('\0')[:-1]
 files = {name: name for name in tracked if (name.startswith(FOLDERS) or name in FILES) and name not in PRIVATE}
 files |= {target: name for name, target in RENAMED.items() if name in tracked}
+files |= {name.replace('docs/public/', 'docs/'): name for name in tracked if name.startswith('docs/public/shots/')}
 
 # Names that must not go out are taken from this computer, not written here.
 owner = [git('config', 'user.email').strip(), *git('config', 'user.name').split(), getpass.getuser(), REPO.parent.name]

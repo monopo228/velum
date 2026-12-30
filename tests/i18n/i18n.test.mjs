@@ -52,7 +52,7 @@ test('every page with words loads the translator', () => {
 
 const ID = 'chrome-extension://licifohjoibdhepofcjkfeopmfemedmi';
 const PAGES = {pages: 'options/pages.html', tablo: 'ntp/index.html', hints: 'hints/index.html', sync: 'sync/settings.html', translate: 'translate/settings.html',
-  speech: 'speech/settings.html', import: 'import/index.html', viewer: 'viewer/index.html', documents: 'viewer/settings.html', quick: 'quick/settings.html'};
+  speech: 'speech/settings.html', import: 'import/index.html', viewer: 'viewer/index.html', documents: 'viewer/settings.html', quick: 'quick/settings.html', selection: 'selection/settings.html'};
 for (const [language, title, menu] of [['en', 'What Velum can do', 'Translate page'], ['de', 'Was Velum kann', 'Seite übersetzen'], ['es', 'Qué puede hacer Velum', 'Traducir página'], ['fr', 'What Velum can do']]) {
   test(`the pages in ${language}`, {skip: !BUILT_IN}, async () => {
     const browser = await launch(`i18n-${language}`, {args: [`--lang=${language}`]});

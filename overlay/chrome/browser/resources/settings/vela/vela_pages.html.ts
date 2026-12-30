@@ -10,6 +10,7 @@ export function getHtml(this: VelaPagesElement) {
     page-title="$i18n{velaPages}">
   <vela-row name="speech" first></vela-row>
   <vela-row name="documents"></vela-row>
+  <vela-row name="selection"></vela-row>
 </settings-section>
 <settings-section class="cr-centered-card-container"
     page-title="$i18n{velaPagesHelp}">
