@@ -729,5 +729,7 @@
  "метрические": "metric",
  "американские": "US",
  "Метрические": "Metric",
- "Американские": "US"
+ "Американские": "US",
+ "Прозрачное окно и меню": "See-through window and menus",
+ "За вкладками, адресной строкой и меню видно то, что под ними. Включается в оформлении, нужна Windows 11.": "Tabs, the address bar and menus let through what is behind them. Switch it on in the appearance settings; needs Windows 11."
 }

@@ -76,16 +76,17 @@ diff --git a/chrome/browser/ui/omnibox/omnibox_view.cc b/chrome/browser/ui/omnib
 diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/browser/ui/views/location_bar/location_bar_view.cc
 --- a/chrome/browser/ui/views/location_bar/location_bar_view.cc
 +++ b/chrome/browser/ui/views/location_bar/location_bar_view.cc
-@@ -84,6 +84,8 @@
+@@ -84,6 +84,9 @@
  #include "chrome/browser/ui/views/omnibox/omnibox_view_views.h"
  #include "chrome/browser/ui/views/page_action/page_action_container_view.h"
  #include "chrome/browser/ui/views/page_action/page_action_view_params.h"
 +#include "chrome/browser/ui/views/toolbar/vela_address_buttons.h"
 +#include "vela/browser/start_page_tab.h"
++#include "vela/ui/glass.h"
  #include "chrome/browser/ui/views/page_info/page_info_bubble_specification.h"
  #include "chrome/browser/ui/views/page_info/page_info_bubble_view.h"
  #include "chrome/browser/ui/views/permissions/chip/permission_chip_view.h"
-@@ -272,6 +274,9 @@
+@@ -272,6 +275,9 @@
                   !full_popup_completed_first_paint;
          }));
      views::FocusRing::Get(this)->SetOutsetFocusRingDisabled(true);
@@ -95,7 +96,7 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/
      views::InstallPillHighlightPathGenerator(this);
  
  #if BUILDFLAG(OS_LEVEL_GEOLOCATION_PERMISSION_SUPPORTED)
-@@ -338,8 +343,11 @@
+@@ -338,8 +344,11 @@
            this, this, permission_dashboard_view_);
  
    const auto& typography_provider = views::TypographyProvider::Get();
@@ -109,7 +110,7 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/
  
    const gfx::FontList& omnibox_chip_font_list = typography_provider.GetFont(
        CONTEXT_OMNIBOX_PRIMARY, views::style::STYLE_BODY_4_EMPHASIS);
-@@ -497,6 +505,7 @@
+@@ -497,6 +506,7 @@
        std::u16string(), CONTEXT_OMNIBOX_PRIMARY, views::style::STYLE_PRIMARY);
    omnibox_additional_text_view->SetHorizontalAlignment(gfx::ALIGN_LEFT);
    omnibox_additional_text_view->SetVisible(false);
@@ -117,7 +118,7 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/
    omnibox_additional_text_view_ =
        AddChildView(std::move(omnibox_additional_text_view));
    omnibox_additional_text_view_->SetEnabledColor(kColorOmniboxResultsUrl);
-@@ -549,6 +558,16 @@
+@@ -549,6 +559,16 @@
        l10n_util::GetStringUTF16(IDS_OMNIBOX_CLEAR_ALL));
    clear_all_button_ = AddChildView(std::move(clear_all_button));
    RefreshClearAllButtonIcon();
@@ -134,7 +135,7 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/
  
    auto ai_mode_hint_label = std::make_unique<views::Label>(
        std::u16string(), CONTEXT_OMNIBOX_PRIMARY, views::style::STYLE_PRIMARY);
-@@ -957,6 +976,17 @@
+@@ -957,6 +977,17 @@
                    LayoutConstant::kLocationBarTrailingDecorationAimEdgePadding)
              : trailing_decorations_edge_padding);
    }
@@ -152,7 +153,7 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/
    add_trailing_decoration(ai_mode_hint_label_, /*intra_item_padding=*/0,
                            /*edge_padding=*/trailing_decorations_edge_padding);
    for (ContentSettingImageView* view :
-@@ -1002,6 +1032,10 @@
+@@ -1002,6 +1033,10 @@
    // |omnibox_view_| has an opaque background, so ensure it doesn't paint atop
    // the rounded ends.
    location_bounds.Intersect(GetLocalBoundsWithoutEndcaps());
@@ -163,7 +164,7 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/
  
    if (!ime_inline_autocomplete_view_->GetVisible() &&
        !omnibox_additional_text_view_->GetVisible()) {
-@@ -1524,8 +1558,14 @@
+@@ -1524,8 +1559,14 @@
    SkColor hovered =
        color_provider->GetColor(kColorLocationBarBackgroundHovered);
  
@@ -179,7 +180,18 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/
      // Match the background color to the popup if the Omnibox is visibly
      // focused.
      background_color_ =
-@@ -1628,7 +1668,29 @@
+@@ -1564,7 +1605,9 @@
+ 
+   // Keep the views::Textfield in sync. It needs an opaque background to
+   // correctly enable subpixel AA.
+-  omnibox_view_->SetBackgroundColor(background_color_);
++  // Vela: with glass the same colour twice would be a patch in the field.
++  omnibox_view_->SetBackgroundColor(vela::IsGlassOn() ? SK_ColorTRANSPARENT
++                                                      : background_color_);
+ 
+   // The divider between indicators and request chips should have the same color
+   // as the omnibox.
+@@ -1628,7 +1671,29 @@
    }
  }
  
@@ -209,7 +221,7 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/
    auto* aim_page_action_controller =
        omnibox::AiModePageActionController::From(browser_);
    if (aim_page_action_controller) {
-@@ -2362,8 +2424,10 @@
+@@ -2362,8 +2427,10 @@
  }
  
  void LocationBarView::OnTouchUiChanged() {
@@ -222,7 +234,7 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/
    location_icon_view_->SetFontList(font_list);
    omnibox_view_->SetFontList(font_list);
    ime_inline_autocomplete_view_->SetFontList(font_list);
-@@ -2520,7 +2584,8 @@
+@@ -2520,7 +2587,8 @@
  
  SkColor LocationBarView::GetSecurityChipColor(
      security_state::SecurityLevel security_level) const {
@@ -232,7 +244,7 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/
    if (security_level == security_state::DANGEROUS) {
      id = kColorOmniboxSecurityChipDangerous;
    }
-@@ -2580,7 +2645,9 @@
+@@ -2580,7 +2648,9 @@
    return omnibox_view_
               ? omnibox_view_->GetIcon(
                     dip_size, location_icon_view_->GetForegroundColor(),
@@ -281,11 +293,12 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.h b/chrome/b
 diff --git a/chrome/browser/ui/views/omnibox/BUILD.gn b/chrome/browser/ui/views/omnibox/BUILD.gn
 --- a/chrome/browser/ui/views/omnibox/BUILD.gn
 +++ b/chrome/browser/ui/views/omnibox/BUILD.gn
-@@ -197,6 +197,7 @@
+@@ -197,6 +197,8 @@
      "//ui/base:data_exchange",
      "//ui/content_accelerators",
      "//ui/strings:ui_strings_grit",
 +    "//vela:browser",
++    "//vela:glass",
    ]
  
    if (is_chromeos) {

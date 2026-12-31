@@ -1,7 +1,16 @@
 diff --git a/chrome/browser/ui/color/chrome_color_mixers.cc b/chrome/browser/ui/color/chrome_color_mixers.cc
 --- a/chrome/browser/ui/color/chrome_color_mixers.cc
 +++ b/chrome/browser/ui/color/chrome_color_mixers.cc
-@@ -11,6 +11,7 @@
+@@ -4,6 +4,8 @@
+ 
+ #include "chrome/browser/ui/color/chrome_color_mixers.h"
+ 
++#include <algorithm>
++#include <initializer_list>
+ #include <memory>
+ #include <string_view>
+ 
+@@ -11,6 +13,7 @@
  #include "base/no_destructor.h"
  #include "chrome/browser/ui/color/chrome_color_mixer.h"
  #include "chrome/browser/ui/color/chrome_color_provider_utils.h"
@@ -9,7 +18,7 @@ diff --git a/chrome/browser/ui/color/chrome_color_mixers.cc b/chrome/browser/ui/
  #include "chrome/browser/ui/color/material_chrome_color_mixer.h"
  #include "chrome/browser/ui/color/material_new_tab_page_color_mixer.h"
  #include "chrome/browser/ui/color/material_omnibox_color_mixer.h"
-@@ -21,7 +22,13 @@
+@@ -21,7 +24,14 @@
  #include "chrome/browser/ui/color/omnibox_color_mixer.h"
  #include "chrome/browser/ui/color/product_specifications_color_mixer.h"
  #include "chrome/browser/ui/color/tab_strip_color_mixer.h"
@@ -19,11 +28,12 @@ diff --git a/chrome/browser/ui/color/chrome_color_mixers.cc b/chrome/browser/ui/
 +#include "ui/color/color_recipe.h"
 +#include "ui/color/color_transform.h"
 +#include "ui/gfx/color_utils.h"
++#include "vela/ui/glass.h"
 +#include "vela/ui/start_page_tint.h"
  
  namespace {
  
-@@ -41,6 +48,92 @@
+@@ -41,6 +51,131 @@
      return true;
    }
    return false;
@@ -113,14 +123,57 @@ diff --git a/chrome/browser/ui/color/chrome_color_mixers.cc b/chrome/browser/ui/
 +               kColorOmniboxResultsButtonIconSelected,
 +               kColorOmniboxResultsFocusIndicator});
 +  mixer[kColorLocationBarBackgroundHovered] = lighter(0x73, 0x1F);
++}
++
++// Vela: the same colours, but what is behind the window shines through.
++void AddGlassColorMixer(ui::ColorProvider* provider,
++                        const ui::ColorProviderKey& key) {
++  ui::ColorMixer& mixer = provider->AddMixer();
++  const auto paint = [&](int percent, std::initializer_list<ui::ColorId> ids) {
++    for (const ui::ColorId id : ids) {
++      mixer[id] += ui::SetAlpha(ui::FromTransformInput(),
++                                static_cast<SkAlpha>(255 * percent / 100));
++    }
++  };
++  const int tint = key.color_mode == ui::ColorProviderKey::ColorMode::kDark
++                       ? vela::kGlassTintDark
++                       : vela::kGlassTintLight;
++  paint(tint, {ui::kColorFrameActive, ui::kColorFrameInactive, kColorToolbar});
++  // These lie on the panel, so together they are more solid than it.
++  paint(tint, {kColorTabBackgroundActiveFrameActive,
++               kColorTabBackgroundActiveFrameInactive,
++               kColorToolbarBackgroundSubtleEmphasis,
++               kColorToolbarBackgroundSubtleEmphasisHovered,
++               kColorLocationBarBackground, kColorLocationBarBackgroundHovered});
++  paint(0, {kColorTabBackgroundInactiveFrameActive,
++            kColorTabBackgroundInactiveFrameInactive,
++            // The bubble has the same colour already.
++            kColorProfileMenuBackground,
++            kColorToolbarTopSeparatorFrameActive,
++            kColorToolbarTopSeparatorFrameInactive});
++  paint(tint, {kColorNewTabButtonBackgroundFrameActive,
++               kColorNewTabButtonBackgroundFrameInactive,
++               kColorNewTabButtonCRBackgroundFrameActive,
++               kColorNewTabButtonCRBackgroundFrameInactive});
++  for (const ui::ColorId id : std::initializer_list<ui::ColorId>{
++           ui::kColorMenuBackground, kColorOmniboxResultsBackground,
++           kColorExtensionsMenuContainerBackground,
++           kColorProfileMenuIdentityInfoBackground}) {
++    mixer[id] +=
++        ui::SetAlpha(ui::FromTransformInput(), vela::GetGlassMenuAlpha());
++  }
  }
  
  }  // namespace
-@@ -66,6 +159,8 @@
+@@ -66,6 +201,12 @@
    // Must be the last one in order to override other mixer colors.
    AddNativeChromeColorMixer(provider, key);
  
 +  AddStartPageColorMixer(provider, key);
++
++  if (vela::IsGlassOn()) {
++    AddGlassColorMixer(provider, key);
++  }
 +
    if (key.custom_theme) {
      key.custom_theme->AddColorMixers(provider, key);

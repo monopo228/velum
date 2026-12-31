@@ -185,6 +185,17 @@ constexpr Entry kEntries[] = {
      u"idiomas las funciones de Velum aparecen en inglés."},
     {u"Как в Windows", u"Same as Windows", u"Wie Windows",
      u"Como en Windows"},
+    {u"Прозрачное окно и меню", u"See-through window and menus",
+     u"Durchscheinende Fenster und Menüs",
+     u"Ventana y menús translúcidos"},
+    {u"За вкладками, адресной строкой и меню видно то, что под ними. Включится "
+     u"после перезапуска, вкладки восстановятся.",
+     u"Tabs, the address bar and menus let through what is behind them. Works "
+     u"after a restart, and your tabs come back.",
+     u"Tabs, Adressleiste und Menüs lassen durchscheinen, was dahinter liegt. "
+     u"Nach einem Neustart aktiv, Ihre Tabs werden wiederhergestellt.",
+     u"Las pestañas, la barra de direcciones y los menús dejan ver lo que hay "
+     u"detrás. Se activa al reiniciar y las pestañas se recuperan."},
     {u"Обновлять автоматически", u"Update automatically",
      u"Automatisch aktualisieren", u"Actualizar automáticamente"},
     {u"Velum сам находит новые версии на GitHub и проверяет их подпись. Новая "

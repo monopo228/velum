@@ -167,6 +167,17 @@ source_set("import") {
   ]
 }
 
+# The see-through look of windows; also for code below //chrome.
+component("glass") {
+  sources = [
+    "ui/glass.cc",
+    "ui/glass.h",
+  ]
+  defines = [ "IS_VELA_GLASS_IMPL" ]
+  public_deps = [ "//base" ]
+  libs = [ "dwmapi.lib" ]
+}
+
 source_set("ui") {
   public_deps = [ ":browser" ]
   sources = [

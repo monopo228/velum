@@ -56,6 +56,24 @@ diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.h
      <div id="colorSchemeModeRow" class="cr-row"
          ?hidden="${!this.showColorSchemeMode_()}">
        <div id="colorSchemeModeLabel" class="flex cr-padded-text"
+@@ -78,6 +80,17 @@
+         `)}
+       </select>
+     </div>
++    ${this.velaGlassPossible_ ? html`
++      <settings-toggle-button id="velaGlass" class="hr"
++          pref-key="vela.glass" label="$i18n{velaGlass}"
++          sub-label="$i18n{velaGlassHint}">
++        ${this.showGlassRestart_() ? html`
++          <cr-button @click="${this.onGlassRestartClick_}" slot="more-actions">
++            $i18n{restart}
++          </cr-button>
++        ` : ''}
++      </settings-toggle-button>
++    ` : ''}
+     <div class="hr"
+         ?hidden="${!this.showHr_(
+             this.pageVisibility_.setTheme, this.pageVisibility_.homeButton)}">
 diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
 --- a/chrome/browser/resources/settings/appearance_page/appearance_page.ts
 +++ b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
@@ -67,6 +85,55 @@ diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.t
  import './home_url_input.js';
  import '../controls/settings_dropdown_menu.js';
  
+@@ -30,7 +31,7 @@
+ import {MetricsBrowserProxyImpl} from '../metrics_browser_proxy.js';
+ import {pageVisibility} from '../page_visibility.js';
+ import type {AppearancePageVisibility} from '../page_visibility.js';
+-import {RelaunchMixinLit} from '../relaunch_mixin_lit.js';
++import {RelaunchMixinLit, RestartType} from '../relaunch_mixin_lit.js';
+ import {routes} from '../route.js';
+ import {Router} from '../router.js';
+ import {SettingsViewMixinLit} from '../settings_page/settings_view_mixin_lit.js';
+@@ -147,6 +148,8 @@
+       pinSplitTabButtonPref_: {type: Object},
+       showForwardButtonPref_: {type: Object},
+       showHomeButtonPref_: {type: Object},
++      velaGlassPref_: {type: Object},
++      velaGlassPossible_: {type: Boolean},
+       sidePanelAlignmentOverridesPref_: {type: Object},
+       sidePanelIsRightAlignedPref_: {type: Object},
+       themeIdPref_: {type: Object},
+@@ -345,6 +348,7 @@
+       'browser.pin_split_tab_button': 'pinSplitTabButtonPref_',
+       'browser.show_forward_button': 'showForwardButtonPref_',
+       'browser.show_home_button': 'showHomeButtonPref_',
++      'vela.glass': 'velaGlassPref_',
+       'extensions.theme.id': 'themeIdPref_',
+       // <if expr="is_linux">
+       'extensions.theme.system_theme': 'themeSystemThemePref_',
+@@ -482,6 +486,22 @@
+ 
+   protected onThemeClick_() {
+     this.appearanceBrowserProxy_.openCustomizeChrome();
++  }
++
++  protected accessor velaGlassPref_: PrefObject<boolean>|undefined = undefined;
++  protected accessor velaGlassPossible_: boolean =
++      loadTimeData.getBoolean('velaGlassPossible');
++
++  // The windows of this start of the browser are made already.
++  protected showGlassRestart_(): boolean {
++    return !!this.velaGlassPref_ &&
++        this.velaGlassPref_.value !== loadTimeData.getBoolean('velaGlassOn');
++  }
++
++  protected onGlassRestartClick_(e: Event) {
++    // Not a click on the toggle too.
++    e.stopPropagation();
++    this.performRestart(RestartType.RESTART);
+   }
+ 
+   protected onCustomizeToolbarClick_() {
 diff --git a/chrome/browser/resources/settings/autofill_page/autofill_page.html.ts b/chrome/browser/resources/settings/autofill_page/autofill_page.html.ts
 --- a/chrome/browser/resources/settings/autofill_page/autofill_page.html.ts
 +++ b/chrome/browser/resources/settings/autofill_page/autofill_page.html.ts

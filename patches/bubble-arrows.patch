@@ -102,3 +102,22 @@ diff --git a/ui/views/bubble/bubble_border.h b/ui/views/bubble/bubble_border.h
  
    // Distance between the edge of the bubble widget and the edge of the visible
    // arrow if one is present.
+@@ -169,6 +169,10 @@
+   // `BubbleFrameView` keeps this in sync with the frame's background color and
+   // repaints after changing it.
+   void set_background_color(ui::ColorVariant color) { set_color(color); }
++
++  // Vela: how solid the background is; less with glass behind the bubble.
++  void set_background_alpha(SkAlpha alpha) { background_alpha_ = alpha; }
++  SkColor GetBackgroundColor(const ui::ColorProvider* provider) const;
+ 
+   void set_rounded_corners(const gfx::RoundedCornersF& radii) {
+     rounded_corners_ = radii;
+@@ -311,6 +315,7 @@
+   // Paint a visible arrow pointing to the anchor region.
+   void PaintVisibleArrow(const View& view, gfx::Canvas* canvas);
+ 
++  SkAlpha background_alpha_ = SK_AlphaOPAQUE;
+   Arrow arrow_;
+   int arrow_offset_ = 0;
+ 

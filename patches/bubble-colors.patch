@@ -50,7 +50,18 @@ diff --git a/chrome/browser/ui/views/frame/browser_widget.h b/chrome/browser/ui/
 diff --git a/ui/views/bubble/bubble_dialog_delegate_view.cc b/ui/views/bubble/bubble_dialog_delegate_view.cc
 --- a/ui/views/bubble/bubble_dialog_delegate_view.cc
 +++ b/ui/views/bubble/bubble_dialog_delegate_view.cc
-@@ -147,6 +147,10 @@
+@@ -66,6 +66,10 @@
+ #include "ui/views/window/dialog_client_view.h"
+ 
+ #if BUILDFLAG(IS_WIN)
++#include "ui/views/bubble/vela_bubble_glass.h"
++#endif
++
++#if BUILDFLAG(IS_WIN)
+ #include "ui/base/win/shell.h"
+ #endif
+ 
+@@ -147,6 +151,10 @@
    }
  
    const ui::ColorProvider* GetColorProvider() const override {
@@ -61,6 +72,28 @@ diff --git a/ui/views/bubble/bubble_dialog_delegate_view.cc b/ui/views/bubble/bu
      const Widget* const primary = GetPrimaryWindowWidget();
      return (primary && primary != this) ? primary->GetColorProvider()
                                          : Widget::GetColorProvider();
+@@ -221,6 +229,9 @@
+   // confident it won't be triggered.
+   DCHECK(bubble_params.parent || !bubble->has_parent());
+   bubble_widget->Init(std::move(bubble_params));
++#if BUILDFLAG(IS_WIN)
++  VelaBubbleGlass::PutBehind(bubble_widget.get());
++#endif
+   return bubble_widget.release();
+ }
+ 
+@@ -648,6 +659,11 @@
+   std::unique_ptr<BubbleBorder> border =
+       std::make_unique<BubbleBorder>(arrow(), GetShadow());
+   border->set_background_color(background_color());
++#if BUILDFLAG(IS_WIN)
++  if (VelaBubbleGlass::IsPossibleFor(widget)) {
++    border->set_background_alpha(vela::GetGlassMenuAlpha());
++  }
++#endif
+   if (shadow_config_.elevation.has_value()) {
+     border->set_md_shadow_elevation(shadow_config_.elevation.value());
+   }
 diff --git a/ui/views/widget/widget.cc b/ui/views/widget/widget.cc
 --- a/ui/views/widget/widget.cc
 +++ b/ui/views/widget/widget.cc

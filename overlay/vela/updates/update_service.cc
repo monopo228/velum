@@ -33,6 +33,7 @@
 #include "crypto/sign.h"
 #include "net/base/load_flags.h"
 #include "net/base/network_change_notifier.h"
+#include "net/base/request_priority.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
 #include "services/network/public/cpp/resource_request.h"
 #include "services/network/public/cpp/shared_url_loader_factory.h"
@@ -84,6 +85,8 @@ std::unique_ptr<network::SimpleURLLoader> Load(const GURL& url) {
   request->url = url;
   request->credentials_mode = network::mojom::CredentialsMode::kOmit;
   request->load_flags = net::LOAD_BYPASS_CACHE | net::LOAD_DISABLE_CACHE;
+  // Else the file is written by a task that a busy computer puts off.
+  request->priority = net::LOW;
   auto loader = network::SimpleURLLoader::Create(std::move(request), kTraffic);
   loader->SetRetryOptions(2, network::SimpleURLLoader::RETRY_ON_5XX |
                                  network::SimpleURLLoader::RETRY_ON_NETWORK_CHANGE);
@@ -234,22 +237,19 @@ void UpdateService::Start(
     keys_ = {line.GetSwitchValueASCII(kTestKey)};
   }
 #endif
-  // What was left by a browser that was closed in the middle of it.
+  // Also removes what was left by a browser that was closed in the middle of an
+  // update. Not of the lowest priority: on a busy computer such a task waits for
+  // minutes, and a new release would only be offered as a link.
   base::ThreadPool::PostTaskAndReplyWithResult(
-      FROM_HERE, {base::MayBlock(), base::TaskPriority::BEST_EFFORT},
+      FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
       base::BindOnce(
           [](const base::FilePath& directory, bool test) {
             base::DeletePathRecursively(directory);
             return test || IsInstalled();
           },
           directory_, test),
-      base::BindOnce(
-          [](base::WeakPtr<UpdateService> self, bool installable) {
-            if (self) {
-              self->installable_ = installable;
-            }
-          },
-          weak_factory_.GetWeakPtr()));
+      base::BindOnce(&UpdateService::OnInstallableKnown,
+                     weak_factory_.GetWeakPtr()));
   if (feed_.is_valid() && !test) {
     timer_.Start(FROM_HERE, kFirstLook,
                  base::BindRepeating(&UpdateService::OnTimer,
@@ -283,6 +283,7 @@ void UpdateService::Check(bool by_user) {
     return;
   }
   stage_ = Stage::kChecking;
+  release_.reset();
   loader_ = Load(feed_);
   loader_->SetTimeoutDuration(base::Seconds(30));
   loader_->DownloadToString(
@@ -311,11 +312,27 @@ void UpdateService::OnManifest(bool by_user, std::optional<std::string> text) {
     return;
   }
   release_ = std::move(release);
+  if (!installable_) {
+    // OnInstallableKnown() goes on.
+    by_user_ = by_user;
+    return;
+  }
+  Offer(by_user);
+}
+
+void UpdateService::OnInstallableKnown(bool installable) {
+  installable_ = installable;
+  if (stage_ == Stage::kChecking && release_) {
+    Offer(by_user_);
+  }
+}
+
+void UpdateService::Offer(bool by_user) {
   const bool wait =
       prefs_->GetString(kBrokenPref) == release_->build.GetString() ||
       net::NetworkChangeNotifier::GetConnectionCost() ==
           net::NetworkChangeNotifier::CONNECTION_COST_METERED;
-  if (!installable_ || (wait && !by_user)) {
+  if (!*installable_ || (wait && !by_user)) {
     stage_ = Stage::kAvailable;
     return;
   }
@@ -397,7 +414,7 @@ base::DictValue UpdateService::GetState() const {
   state.Set("chromium", version_info::GetVersionNumber());
   state.Set("stage",
             feed_.is_valid() ? kNames[static_cast<size_t>(stage_)] : "off");
-  state.Set("installable", installable_);
+  state.Set("installable", installable_.value_or(false));
   state.Set("automatic", prefs_ && prefs_->GetBoolean(kAutomaticUpdatesPref));
   state.Set("checked", prefs_ ? prefs_->GetTime(kCheckedPref)
                                     .InMillisecondsFSinceUnixEpochIgnoringNull()

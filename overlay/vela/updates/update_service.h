@@ -90,6 +90,8 @@ class UpdateService {
 
   void OnTimer();
   void OnManifest(bool by_user, std::optional<std::string> text);
+  void OnInstallableKnown(bool installable);
+  void Offer(bool by_user);
   void Download();
   void OnDownloaded(base::FilePath file);
   void OnInstalled(int exit_code);
@@ -101,7 +103,9 @@ class UpdateService {
   GURL feed_;
   std::string prefix_;
   std::vector<std::string> keys_;
-  bool installable_ = false;
+  // Not known for a moment after the start.
+  std::optional<bool> installable_;
+  bool by_user_ = false;
 
   Stage stage_ = Stage::kIdle;
   std::string reason_;

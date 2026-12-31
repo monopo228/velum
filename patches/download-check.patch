@@ -24,24 +24,26 @@ diff --git a/chrome/browser/download/chrome_download_manager_delegate.cc b/chrom
 diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
 --- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
 +++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
-@@ -3,6 +3,10 @@
+@@ -3,6 +3,11 @@
  // found in the LICENSE file.
  
  #include "chrome/browser/extensions/api/settings_private/prefs_util.h"
 +
 +#include "vela/sync/password_vault.h"
 +#include "vela/ui/download_list.h"
++#include "vela/ui/glass.h"
 +#include "vela/updates/release.h"
  
  #include <memory>
  
-@@ -365,6 +369,11 @@
+@@ -365,6 +370,12 @@
    // Downloads settings.
    (*s_allowlist)[::prefs::kDownloadDefaultDirectory] =
        settings_api::PrefType::kString;
 +  (*s_allowlist)[vela::kCheckDownloadsPref] =
 +      settings_api::PrefType::kBoolean;
 +  (*s_allowlist)[vela::kSyncStatePref] = settings_api::PrefType::kString;
++  (*s_allowlist)[vela::kGlassPref] = settings_api::PrefType::kBoolean;
 +  (*s_allowlist)[vela::kAutomaticUpdatesPref] =
 +      settings_api::PrefType::kBoolean;
    (*s_allowlist)[::prefs::kPromptForDownload] =

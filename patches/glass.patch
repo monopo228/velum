@@ -1,0 +1,355 @@
+diff --git a/chrome/browser/ui/color/BUILD.gn b/chrome/browser/ui/color/BUILD.gn
+--- a/chrome/browser/ui/color/BUILD.gn
++++ b/chrome/browser/ui/color/BUILD.gn
+@@ -63,6 +63,7 @@
+     "//ui/color",
+     "//ui/color:color_provider_utils_internal",
+     "//ui/color:mixers",
++    "//vela:glass",
+   ]
+ 
+   if (is_android) {
+diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
+--- a/chrome/browser/ui/views/frame/BUILD.gn
++++ b/chrome/browser/ui/views/frame/BUILD.gn
+@@ -1194,6 +1194,7 @@
+   sources = [ "custom_corners_background.cc" ]
+   public_deps = [ ":custom_corners_background" ]
+   deps = [
++    "//vela:glass",
+     ":browser_frame_view",
+     ":browser_widget",
+     ":custom_corners",
+@@ -1291,6 +1292,7 @@
+     sources = [ "browser_desktop_window_tree_host_win.cc" ]
+     public_deps = [ ":browser_desktop_window_tree_host_win" ]
+     deps = [
++      "//vela:glass",
+       ":browser_frame_view",
+       ":browser_frame_view_win",
+       ":browser_widget",
+diff --git a/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.cc b/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.cc
+--- a/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.cc
++++ b/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.cc
+@@ -51,6 +51,7 @@
+ #include "ui/gfx/win/icon_util.h"
+ #include "ui/gfx/win/msg_util.h"
+ #include "ui/views/controls/menu/native_menu_win.h"
++#include "vela/ui/glass.h"
+ 
+ class VirtualDesktopHelper
+     : public base::RefCountedDeleteOnSequence<VirtualDesktopHelper> {
+@@ -544,7 +545,8 @@
+ bool BrowserDesktopWindowTreeHostWin::ShouldWindowContentsBeTransparent()
+     const {
+   CHECK(browser_view_);
+-  return false;
++  // Vela: the page itself stays solid.
++  return vela::IsGlassOn() && !IsFullscreen();
+ }
+ 
+ void BrowserDesktopWindowTreeHostWin::ClientDestroyedWidget() {
+diff --git a/chrome/browser/ui/views/frame/custom_corners_background.cc b/chrome/browser/ui/views/frame/custom_corners_background.cc
+--- a/chrome/browser/ui/views/frame/custom_corners_background.cc
++++ b/chrome/browser/ui/views/frame/custom_corners_background.cc
+@@ -36,6 +36,7 @@
+ #include "ui/views/controls/separator.h"
+ #include "ui/views/view.h"
+ #include "ui/views/view_utils.h"
++#include "vela/ui/glass.h"
+ #include "ui/views/widget/widget.h"
+ 
+ namespace {
+@@ -547,7 +548,13 @@
+   VisualCorners corners;
+   for (auto i = 0; i < 4; ++i) {
+     const CornerOrientation orientation = static_cast<CornerOrientation>(i);
+-    corners[ToVisualCorner(orientation)] = corners_[orientation];
++    Corner& corner = corners[ToVisualCorner(orientation)];
++    corner = corners_[orientation];
++    if (vela::IsGlassOn() &&
++        corner.type == CornerType::kRoundedWithBackground) {
++      // Vela: two see-through colours would add up there.
++      corner.type = CornerType::kSquare;
++    }
+   }
+   return corners;
+ }
+diff --git a/chrome/browser/ui/views/location_bar/BUILD.gn b/chrome/browser/ui/views/location_bar/BUILD.gn
+--- a/chrome/browser/ui/views/location_bar/BUILD.gn
++++ b/chrome/browser/ui/views/location_bar/BUILD.gn
+@@ -223,6 +223,7 @@
+     ]
+ 
+     public_deps = [
++      "//vela:glass",
+       "//base",
+       "//chrome/browser/ui/color:color_headers",
+       "//skia:skia_core_public_headers",
+diff --git a/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.cc b/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.cc
+--- a/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.cc
++++ b/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.cc
+@@ -28,10 +28,12 @@
+ #include "ui/base/pointer/touch_ui_controller.h"
+ #include "ui/compositor/layer.h"
+ #include "ui/gfx/geometry/rounded_corners_f.h"
++#include "ui/gfx/geometry/rrect_f.h"
+ #include "ui/views/bubble/bubble_border.h"
+ #include "ui/views/layout/layout_provider.h"
+ #include "ui/views/metadata/view_factory.h"
+ #include "ui/views/view_utils.h"
++#include "vela/ui/glass.h"
+ 
+ #if defined(USE_AURA)
+ #include "ui/aura/window.h"
+@@ -269,6 +271,10 @@
+                 if (masks_to_bounds) {
+                   view->layer()->SetMasksToBounds(true);
+                 }
++                if (vela::IsGlassOn()) {
++                  // Vela: this is a layer of the window itself.
++                  view->layer()->SetBackgroundBlur(30);
++                }
+                 // Use rounded corners.
+                 view->layer()->SetRoundedCornerRadius(
+                     gfx::RoundedCornersF(corner_radius));
+@@ -406,6 +412,18 @@
+     return;
+   }
+ 
++  if (vela::IsGlassOn()) {
++    // Vela: the address itself stays sharp.
++    gfx::Rect blurred(contents_host_->GetLocalBounds());
++    if (top_background_->GetVisible()) {
++      blurred.Inset(gfx::Insets().set_top(GetNonResultSectionHeight(true)));
++    }
++    const float radius = views::LayoutProvider::Get()->GetCornerRadiusMetric(
++        ChromeShapeContextTokens::kOmniboxExpandedRadius);
++    contents_host_->layer()->SetBackdropFilterBounds(gfx::RRectF(
++        gfx::RectF(blurred), gfx::RoundedCornersF(0, 0, radius, radius)));
++  }
++
+   gfx::Rect results_bounds(contents_host_->GetContentsBounds());
+   if (draw_shadow_in_webui_) {
+     // The WebUI paints the shadow, so the WebView must cover the whole widget,
+diff --git a/chrome/browser/ui/views/profiles/profile_menu_view_base.cc b/chrome/browser/ui/views/profiles/profile_menu_view_base.cc
+--- a/chrome/browser/ui/views/profiles/profile_menu_view_base.cc
++++ b/chrome/browser/ui/views/profiles/profile_menu_view_base.cc
+@@ -501,6 +501,8 @@
+   // draw outside of the rounded corners, even if they use layers. This is
+   // needed in particular for the HoverButton highlight.
+   identity_info_container_->SetPaintToLayer();
++  // Vela: the colour may be see-through.
++  identity_info_container_->layer()->SetFillsBoundsOpaquely(false);
+   identity_info_container_->layer()->SetRoundedCornerRadius(
+       gfx::RoundedCornersF(views::LayoutProvider::Get()->GetCornerRadiusMetric(
+           views::Emphasis::kHigh)));
+diff --git a/ui/views/BUILD.gn b/ui/views/BUILD.gn
+--- a/ui/views/BUILD.gn
++++ b/ui/views/BUILD.gn
+@@ -833,6 +833,11 @@
+       "win/scoped_fullscreen_visibility.cc",
+       "win/user_resize_move_detector.cc",
+     ]
++    sources += [
++      "bubble/vela_bubble_glass.cc",
++      "bubble/vela_bubble_glass.h",
++    ]
++    deps += [ "//vela:glass" ]
+     libs = [
+       "dwmapi.lib",
+       "imm32.lib",
+diff --git a/ui/views/bubble/bubble_border.cc b/ui/views/bubble/bubble_border.cc
+--- a/ui/views/bubble/bubble_border.cc
++++ b/ui/views/bubble/bubble_border.cc
+@@ -765,7 +765,7 @@
+         flags);
+   }
+ 
+-  flags.setColor(color().ResolveToSkColor(view.GetColorProvider()));
++  flags.setColor(GetBackgroundColor(view.GetColorProvider()));
+   flags.setStyle(cc::PaintFlags::kFill_Style);
+   flags.setStrokeWidth(1.0);
+   flags.setAntiAlias(true);
+@@ -775,12 +775,20 @@
+       GetVisibleArrowPath(arrow_, arrow_bounds, BubbleArrowPart::kFill), flags);
+ }
+ 
++SkColor BubbleBorder::GetBackgroundColor(
++    const ui::ColorProvider* provider) const {
++  const SkColor solid = color().ResolveToSkColor(provider);
++  return background_alpha_ == SK_AlphaOPAQUE
++             ? solid
++             : SkColorSetA(solid, background_alpha_);
++}
++
+ void BubbleBackground::Paint(gfx::Canvas* canvas, views::View* view) const {
+   // Fill the contents with a round-rect region to match the border images.
+   cc::PaintFlags flags;
+   flags.setAntiAlias(true);
+   flags.setStyle(cc::PaintFlags::kFill_Style);
+-  flags.setColor(border_->color().ResolveToSkColor(view->GetColorProvider()));
++  flags.setColor(border_->GetBackgroundColor(view->GetColorProvider()));
+   gfx::RectF bounds(view->GetLocalBounds());
+   bounds.Inset(gfx::InsetsF(border_->GetInsets()));
+ 
+diff --git a/ui/views/bubble/bubble_frame_view.cc b/ui/views/bubble/bubble_frame_view.cc
+--- a/ui/views/bubble/bubble_frame_view.cc
++++ b/ui/views/bubble/bubble_frame_view.cc
+@@ -925,7 +925,7 @@
+   // color is opaque.
+   if (client_view->layer()) {
+     const SkColor color =
+-        background_color().ResolveToSkColor(GetWidget()->GetColorProvider());
++        bubble_border()->GetBackgroundColor(GetWidget()->GetColorProvider());
+     const bool is_opaque = SkColor4f::FromColor(color).isOpaque();
+     client_view->layer()->SetFillsBoundsOpaquely(is_opaque);
+ 
+diff --git a/ui/views/controls/label.cc b/ui/views/controls/label.cc
+--- a/ui/views/controls/label.cc
++++ b/ui/views/controls/label.cc
+@@ -46,6 +46,10 @@
+ #include "ui/views/style/typography_provider.h"
+ #include "ui/views/views_features.h"
+ 
++#if BUILDFLAG(IS_WIN)
++#include "vela/ui/glass.h"
++#endif
++
+ namespace {
+ 
+ // An enum giving different RenderText properties unique keys for the
+@@ -983,6 +987,12 @@
+       skip_subpixel_rendering_opacity_check_) {
+     return;
+   }
++#if BUILDFLAG(IS_WIN)
++  // The compositor smooths text without colours where the layer is not opaque.
++  if (vela::IsGlassOn()) {
++    return;
++  }
++#endif
+ 
+   // Ensure that, if we're using subpixel rendering, we're painted to an opaque
+   // region. Subpixel rendering will sample from the r,g,b color channels of the
+diff --git a/ui/views/controls/menu/menu_config_win.cc b/ui/views/controls/menu/menu_config_win.cc
+--- a/ui/views/controls/menu/menu_config_win.cc
++++ b/ui/views/controls/menu/menu_config_win.cc
+@@ -9,6 +9,7 @@
+ #include <Vssym32.h>
+ 
+ #include "ui/gfx/system_fonts_win.h"
++#include "vela/ui/glass.h"
+ 
+ namespace views {
+ 
+@@ -25,7 +26,9 @@
+   separator_upper_height = 5;
+   separator_lower_height = 7;
+ 
+-  use_bubble_border = corner_radius > 0;
++  // Vela: the glass fills the whole window, so there it has the shadow and the
++  // corners Windows gives.
++  use_bubble_border = corner_radius > 0 && !vela::IsGlassOn();
+ }
+ 
+ }  // namespace views
+diff --git a/ui/views/controls/scroll_view.cc b/ui/views/controls/scroll_view.cc
+--- a/ui/views/controls/scroll_view.cc
++++ b/ui/views/controls/scroll_view.cc
+@@ -41,6 +41,10 @@
+ #include "ui/views/view_utils.h"
+ #include "ui/views/widget/widget.h"
+ 
++#if BUILDFLAG(IS_WIN)
++#include "vela/ui/glass.h"
++#endif
++
+ namespace views {
+ 
+ namespace {
+@@ -318,6 +322,12 @@
+       scroll_with_layers_enabled_(scroll_with_layers ==
+                                   ScrollWithLayers::kEnabled) {
+   SetNotifyEnterExitOnChild(true);
++#if BUILDFLAG(IS_WIN)
++  // Vela: the bubble around it has the same colour already.
++  if (vela::IsGlassOn()) {
++    background_color_ = std::nullopt;
++  }
++#endif
+ 
+   // Since |contents_viewport_| is accessed during the AddChildView call, make
+   // sure the field is initialized.
+diff --git a/ui/views/widget/desktop_aura/desktop_native_widget_aura.cc b/ui/views/widget/desktop_aura/desktop_native_widget_aura.cc
+--- a/ui/views/widget/desktop_aura/desktop_native_widget_aura.cc
++++ b/ui/views/widget/desktop_aura/desktop_native_widget_aura.cc
+@@ -587,7 +587,9 @@
+   window_tree_host->compositor()->SetBackgroundColor(
+       transparent
+           ? SK_ColorTRANSPARENT
+-          : GetWidget()->GetColorProvider()->GetColor(ui::kColorFrameActive));
++          : SkColorSetA(
++                GetWidget()->GetColorProvider()->GetColor(ui::kColorFrameActive),
++                SK_AlphaOPAQUE));
+   window_tree_host->window()->SetTransparent(transparent);
+ 
+   content_window_->SetTransparent(transparent);
+diff --git a/ui/views/widget/desktop_aura/desktop_window_tree_host_win.cc b/ui/views/widget/desktop_aura/desktop_window_tree_host_win.cc
+--- a/ui/views/widget/desktop_aura/desktop_window_tree_host_win.cc
++++ b/ui/views/widget/desktop_aura/desktop_window_tree_host_win.cc
+@@ -42,6 +42,7 @@
+ #include "ui/base/mojom/ui_base_types.mojom-shared.h"
+ #include "ui/base/mojom/window_show_state.mojom.h"
+ #include "ui/base/ui_base_features.h"
++#include "vela/ui/glass.h"
+ #include "ui/base/win/event_creation_utils.h"
+ #include "ui/base/win/hwnd_metrics.h"
+ #include "ui/base/win/win_cursor.h"
+@@ -305,7 +306,8 @@
+   message_handler_->Init(parent_hwnd, pixel_bounds);
+ 
+   if (ShouldAddDWMBackdrop()) {
+-    DWM_SYSTEMBACKDROP_TYPE backdrop = DWMSBT_MAINWINDOW;
++    DWM_SYSTEMBACKDROP_TYPE backdrop =
++        vela::IsGlassOn() ? DWMSBT_TRANSIENTWINDOW : DWMSBT_MAINWINDOW;
+     HRESULT hr = DwmSetWindowAttribute(GetHWND(), DWMWA_SYSTEMBACKDROP_TYPE,
+                                        &backdrop, sizeof(backdrop));
+     if (FAILED(hr)) {
+@@ -320,6 +322,13 @@
+   }
+ 
+   UpdateBackdropColorMode();
++  if (vela::IsGlassOn() &&
++      (ShouldAddDWMBackdrop() ||
++       (params.type == Widget::InitParams::TYPE_MENU &&
++        params.rounded_corners))) {
++    vela::PutGlassBehind(GetHWND(), GetWidget()->GetColorMode() ==
++                                        ui::ColorProviderKey::ColorMode::kDark);
++  }
+ 
+   CreateCompositor();
+   OnAcceleratedWidgetAvailable();
+diff --git a/ui/views/win/hwnd_message_handler.cc b/ui/views/win/hwnd_message_handler.cc
+--- a/ui/views/win/hwnd_message_handler.cc
++++ b/ui/views/win/hwnd_message_handler.cc
+@@ -82,6 +82,7 @@
+ #include "ui/views/widget/widget_hwnd_utils.h"
+ #include "ui/views/win/fullscreen_handler.h"
+ #include "ui/views/win/hwnd_message_handler_delegate.h"
++#include "vela/ui/glass.h"
+ #include "ui/views/win/hwnd_message_handler_headless.h"
+ #include "ui/views/win/hwnd_util.h"
+ #include "ui/views/win/pen_event_handler_util.h"
+@@ -2012,6 +2013,11 @@
+ LRESULT HWNDMessageHandler::DefWindowProcWithRedrawLock(UINT message,
+                                                         WPARAM w_param,
+                                                         LPARAM l_param) {
++  if (message == WM_NCACTIVATE && vela::IsGlassOn()) {
++    // Vela: Windows shows a plain colour behind windows that are not active. It
++    // does not hear of it from a window that is locked; -1 paints nothing.
++    return ::DefWindowProc(hwnd(), message, TRUE, -1);
++  }
+   ScopedRedrawLock lock(this);
+   LRESULT result = ::DefWindowProc(hwnd(), message, w_param, l_param);
+   if (IsDestroyed()) {

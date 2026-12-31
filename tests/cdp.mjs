@@ -57,7 +57,8 @@ export async function launch(name, {extension = true, args = [], prefs, localSta
   ws.onmessage = ({data}) => {
     const m = JSON.parse(data);
     if (m.id) {
-      const {ok, no} = waiting.get(m.id);
+      const {ok, no} = waiting.get(m.id) ?? {};
+      if (!ok) return;  // Later than its time was up.
       waiting.delete(m.id);
       m.error ? no(new Error(m.error.message)) : ok(m.result);
     } else {

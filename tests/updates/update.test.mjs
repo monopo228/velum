@@ -106,6 +106,16 @@ test('a good release is installed and asks for a restart', async () => {
   assert.ok(!existsSync('E:/BrowserSSD/profiles/test-updates/profile/Velum Update'));
   if (process.env.SHOT) writeFileSync(`${process.env.SHOT}-updates.png`, Buffer.from((await about.cdp('Page.captureScreenshot')).data, 'base64'));
 });
+test('a busy computer does not turn an update into a link', async () => {
+  // Tasks of the lowest priority never run here, as when something else takes all of the processor.
+  const busy = await launch('updates-busy', {args: ['--disable-best-effort-tasks', `--velum-update-feed=${origin}/velum.json`, `--velum-update-key=${publicOf(key)}`]});
+  try {
+    const own = await busy.open(page('hints/index.html')), now = () => own.eval('chrome.velaPrivate.getUpdateState()');
+    answer = release(); rmSync(MARK, {force: true});
+    await own.eval('chrome.velaPrivate.checkForUpdate()');
+    await until(async () => (await now()).stage === 'ready', 'installed', 8000).catch(async () => assert.deepEqual(await now(), 'ready'));
+  } finally { await busy.close(); }
+});
 test('sites are told the version of Chromium, not ours', async () => {
   const [full, own] = await view.eval(`Promise.all([navigator.userAgentData.getHighEntropyValues(['uaFullVersion']).then(v => v.uaFullVersion), chrome.velaPrivate.getUpdateState().then(s => s.chromium)])`);
   assert.equal(full, own.replace(/\d+$/, part => Math.floor(part / 100)));
