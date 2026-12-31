@@ -263,23 +263,36 @@ diff --git a/chrome/browser/ui/views/tabs/tab/tab_icon.cc b/chrome/browser/ui/vi
    has_tab_data_ = true;
  
    UpdateThrobber();
-@@ -243,6 +248,9 @@
+@@ -239,6 +244,14 @@
+       std::min(gfx::kFaviconSize, contents_bounds.width()),
+       std::min(gfx::kFaviconSize, contents_bounds.height()));
+ 
++  // The mark of attention has the same place and matters more.
++  const bool unseen =
++      unseen_ && !is_active_tab_ && !should_display_crashed_favicon_ &&
++      (GetShowingLoadingAnimation() || !GetShowingAttentionIndicator());
++  if (unseen) {
++    canvas->SaveLayerAlpha(0xff);
++  }
++
+   // Don't paint the attention indicator during the loading animation.
    if (!GetShowingLoadingAnimation() && GetShowingAttentionIndicator() &&
        !should_display_crashed_favicon_) {
-     PaintAttentionIndicatorAndIcon(canvas, GetIconToPaint(), icon_bounds);
-+  } else if (unseen_ && !is_active_tab_ && !GetShowingLoadingAnimation() &&
-+             !should_display_crashed_favicon_) {
-+    PaintUnseenDotAndIcon(canvas, GetIconToPaint(), icon_bounds);
-   } else if (was_discard_indicator_shown_) {
-     PaintDiscardRingAndIcon(canvas, GetIconToPaint(), icon_bounds);
-   } else {
-@@ -311,6 +319,31 @@
+@@ -251,6 +264,9 @@
+ 
+   if (GetShowingLoadingAnimation()) {
+     PaintLoadingAnimation(canvas, icon_bounds);
++  }
++  if (unseen) {
++    PaintUnseenDot(canvas, icon_bounds);
+   }
+ }
+ 
+@@ -311,6 +327,27 @@
    canvas->DrawCircle(circle_center, kAttentionIndicatorRadius, indicator_flags);
  }
  
-+void TabIcon::PaintUnseenDotAndIcon(gfx::Canvas* canvas,
-+                                    const gfx::ImageSkia& icon,
-+                                    const gfx::Rect& bounds) {
++void TabIcon::PaintUnseenDot(gfx::Canvas* canvas, const gfx::Rect& bounds) {
 +  // The dot reaches exactly to the edge of the padding of this view.
 +  constexpr float kRadius = 4;
 +  constexpr float kGap = 1.5f;
@@ -288,8 +301,6 @@ diff --git a/chrome/browser/ui/views/tabs/tab/tab_icon.cc b/chrome/browser/ui/vi
 +      base::i18n::IsRTL() ? bounds.x() + kInset : bounds.right() - kInset,
 +      bounds.bottom() - kInset);
 +
-+  canvas->SaveLayerAlpha(0xff);
-+  MaybePaintFavicon(canvas, icon, bounds);
 +  cc::PaintFlags flags;
 +  flags.setAntiAlias(true);
 +  flags.setBlendMode(SkBlendMode::kClear);
@@ -305,7 +316,7 @@ diff --git a/chrome/browser/ui/views/tabs/tab/tab_icon.cc b/chrome/browser/ui/vi
  void TabIcon::PaintDiscardRingAndIcon(gfx::Canvas* canvas,
                                        const gfx::ImageSkia& icon,
                                        const gfx::Rect& icon_bounds) {
-@@ -377,21 +410,14 @@
+@@ -377,21 +414,14 @@
      return;
    }
  
@@ -330,7 +341,7 @@ diff --git a/chrome/browser/ui/views/tabs/tab/tab_icon.cc b/chrome/browser/ui/vi
      scoped_canvas = std::make_unique<gfx::ScopedCanvas>(canvas);
      // The favicon is initially inset with the width of the loading-animation
      // stroke + an additional dp to create some visual separation.
-@@ -503,14 +529,8 @@
+@@ -503,14 +533,8 @@
    const bool was_animated = NetworkStateIsAnimated(network_state_);
    network_state_ = network_state;
    const bool is_animated = NetworkStateIsAnimated(network_state_);

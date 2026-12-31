@@ -74,6 +74,11 @@ export async function launch(name, {extension = true, args = [], prefs, localSta
                        no: e => { clearTimeout(timer); no(e); }});
     ws.send(JSON.stringify({id: call, method, params, sessionId}));
   });
+  // A tab asked for before the first window is ready gets a window of its own.
+  await until(async () => {
+    const first = (await send('Target.getTargets')).targetInfos.find(each => each.type === 'page');
+    return first && send('Browser.getWindowForTarget', {targetId: first.targetId}).then(() => true, () => false);
+  }, 'first window');
   async function attach(targetId) {
     const {sessionId} = await send('Target.attachToTarget', {targetId, flatten: true});
     const cdp = (method, params) => send(method, params, sessionId);
