@@ -246,7 +246,7 @@ diff --git a/chrome/browser/ui/tabs/tab_strip_model.cc b/chrome/browser/ui/tabs/
    index = GetIndexOfTab(tab_ptr);
 +
 +  // Vela: marks a link or a bookmark opened in the background until it is seen.
-+  if (!(add_types & ADD_ACTIVE) &&
++  if (!tab_ptr->IsActivated() &&
 +      (ui::PageTransitionCoreTypeIs(transition, ui::PAGE_TRANSITION_LINK) ||
 +       ui::PageTransitionCoreTypeIs(transition,
 +                                    ui::PAGE_TRANSITION_AUTO_BOOKMARK))) {

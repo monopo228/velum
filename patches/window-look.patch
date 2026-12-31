@@ -267,7 +267,7 @@ diff --git a/chrome/browser/ui/views/tabs/tab/tab_icon.cc b/chrome/browser/ui/vi
    if (!GetShowingLoadingAnimation() && GetShowingAttentionIndicator() &&
        !should_display_crashed_favicon_) {
      PaintAttentionIndicatorAndIcon(canvas, GetIconToPaint(), icon_bounds);
-+  } else if (unseen_ && !GetShowingLoadingAnimation() &&
++  } else if (unseen_ && !is_active_tab_ && !GetShowingLoadingAnimation() &&
 +             !should_display_crashed_favicon_) {
 +    PaintUnseenDotAndIcon(canvas, GetIconToPaint(), icon_bounds);
    } else if (was_discard_indicator_shown_) {

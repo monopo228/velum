@@ -2,6 +2,7 @@
 // the browser itself; tests/native/ui.py can take a picture of it.
 import {test, before, after} from 'node:test';
 import assert from 'node:assert/strict';
+import {readdirSync, readFileSync, statSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {BUILT_IN, launch, sleep, until} from '../cdp.mjs';
 
@@ -18,11 +19,15 @@ before(async () => {
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   root = `http://127.0.0.1:${server.address().port}/`;
-  browser = await launch('links', {extension: false});
-  const found = await until(async () => (await browser.targets()).find(t => t.type === 'service_worker' && t.url.includes('licifohjoibdhepofcjkfeopmfemedmi')), 'worker');
-  worker = await browser.attach(found.targetId);
+  await start();
   for (const name of ['a', 'b', 'c']) await browser.open(root + name);
 });
+async function start(more) {
+  browser = await launch('links', {extension: false, ...more});
+  const found = await until(async () => (await browser.targets()).find(t => t.type === 'service_worker' && t.url.includes('licifohjoibdhepofcjkfeopmfemedmi')), 'worker');
+  worker = await browser.attach(found.targetId);
+  await until(() => worker.eval('!!chrome.tabs').catch(() => false), 'worker is ready');
+}
 after(async () => { await browser?.close(); server?.close(); });
 
 const order = async () => (await worker.eval('chrome.tabs.query({}).then(all => all.map(tab => tab.pendingUrl || tab.url))'))
@@ -68,4 +73,35 @@ test('a link that opens in front goes next to its page too', options, async () =
   await show('b');
   await click('b', 5, {});
   await becomes('a a3 a4 a41 a1 a2 b bw c c1');
+});
+
+// How many tabs the closed browser left written down as not looked at.
+function unseen() {
+  const folder = 'E:/BrowserSSD/profiles/test-links/profile/Default/Sessions/';
+  const [last] = readdirSync(folder).filter(name => name.startsWith('Session_')).sort((a, b) => statSync(folder + b).mtimeMs - statSync(folder + a).mtimeMs);
+  const tabs = new Map();
+  for (const [, tab, value] of readFileSync(folder + last, 'latin1').matchAll(/([^]{4})\x0b\0\0\0vela\.unseen\0([\0\x01])\0\0\0/g)) tabs.set(tab, value === '\x01');
+  return [...tabs.values()].filter(Boolean).length;
+}
+
+test('the browser remembers after a restart which tabs were not looked at', options, async () => {
+  await until(() => worker.eval("chrome.tabs.query({status: 'loading'}).then(all => !all.length)"), 'everything is loaded');
+  const restart = async () => {
+    await start({keep: true, args: ['--restore-last-session']});
+    await until(async () => await order() === 'a a3 a4 a41 a1 a2 b bw c c1', 'the tabs are back');
+  };
+  // a3, a41 and c1 have been waiting since the tests above.
+  await browser.close();
+  assert.equal(unseen(), 3);
+  // Every start writes a new file, so the marks in it are those of the restored tabs.
+  await restart();
+  await browser.close();
+  assert.equal(unseen(), 3, 'after a restart');
+  await restart();
+  await show('c1');
+  await browser.close();
+  assert.equal(unseen(), 2, 'one of them was seen');
+  await restart();
+  await browser.close();
+  assert.equal(unseen(), 2, 'and it stays seen');
 });

@@ -1,22 +1,151 @@
+diff --git a/chrome/browser/sessions/session_service_base.cc b/chrome/browser/sessions/session_service_base.cc
+--- a/chrome/browser/sessions/session_service_base.cc
++++ b/chrome/browser/sessions/session_service_base.cc
+@@ -32,6 +32,7 @@
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface_iterator.h"
+ #include "chrome/browser/ui/browser_window/public/profile_browser_collection.h"
+ #include "chrome/browser/ui/startup/startup_browser_creator.h"
++#include "chrome/browser/ui/tab_ui_helper.h"
+ #include "chrome/browser/ui/tabs/features.h"
+ #include "chrome/browser/ui/tabs/saved_tab_groups/saved_tab_group_utils.h"
+ #include "chrome/browser/ui/tabs/tab_group_model.h"
+@@ -55,6 +56,7 @@
+ #include "components/tab_groups/tab_group_id.h"
+ #include "components/tabs/public/split_tab_data.h"
+ #include "components/tabs/public/tab_group.h"
++#include "components/tabs/public/tab_interface.h"
+ #include "content/public/browser/navigation_controller.h"
+ #include "content/public/browser/navigation_details.h"
+ #include "content/public/browser/navigation_entry.h"
+@@ -671,6 +673,17 @@
+                                                    index_in_window));
+   }
+ 
++  // Vela: the dot of a tab nobody has looked at yet.
++  if (tabs::TabInterface* const tab_interface =
++          tabs::TabInterface::MaybeGetFromContents(tab)) {
++    const TabUIHelper* const helper = TabUIHelper::From(tab_interface);
++    if (helper && helper->unseen()) {
++      command_storage_manager()->AppendRebuildCommand(
++          sessions::CreateAddTabExtraDataCommand(
++              session_id, TabUIHelper::kUnseenKey, "1"));
++    }
++  }
++
+   if (is_pinned) {
+     command_storage_manager()->AppendRebuildCommand(
+         sessions::CreatePinnedStateCommand(session_id, true));
+diff --git a/chrome/browser/ui/browser_live_tab_context.cc b/chrome/browser/ui/browser_live_tab_context.cc
+--- a/chrome/browser/ui/browser_live_tab_context.cc
++++ b/chrome/browser/ui/browser_live_tab_context.cc
+@@ -34,6 +34,7 @@
+ #include "chrome/browser/ui/browser_window/public/create_browser_window.h"
+ #include "chrome/browser/ui/browser_window/public/global_browser_collection.h"
+ #include "chrome/browser/ui/browser_window/public/profile_browser_collection.h"
++#include "chrome/browser/ui/tab_ui_helper.h"
+ #include "chrome/browser/ui/tabs/saved_tab_groups/saved_tab_group_utils.h"
+ #include "chrome/browser/ui/tabs/tab_group_model.h"
+ #include "chrome/browser/ui/tabs/tab_strip_model.h"
+@@ -201,6 +202,9 @@
+   tabs::TabInterface* const tab = tab_strip_model_->GetTabAtIndex(index);
+ 
+   glic::PopulateGlicExtraData(tab, &extra_data);
++  if (TabUIHelper::From(tab)->unseen()) {
++    extra_data[TabUIHelper::kUnseenKey] = "1";
++  }
+   if (auto* contextual_tasks_controller =
+           contextual_tasks::ContextualTasksPanelController::From(
+               &browser_.get())) {
+diff --git a/chrome/browser/ui/browser_tabrestore.cc b/chrome/browser/ui/browser_tabrestore.cc
+--- a/chrome/browser/ui/browser_tabrestore.cc
++++ b/chrome/browser/ui/browser_tabrestore.cc
+@@ -143,7 +143,8 @@
+                                 bool select,
+                                 bool pin,
+                                 bool from_session_restore,
+-                                std::optional<bool> is_active_browser) {
++                                std::optional<bool> is_active_browser,
++                                bool unseen) {
+   TabStripModel* const tab_strip_model = browser->tab_strip_model();
+ 
+   int add_types = select ? AddTabTypes::ADD_ACTIVE : AddTabTypes::ADD_NONE;
+@@ -200,6 +201,13 @@
+     tabs::TabInterface* const tab_interface =
+         tabs::TabInterface::GetFromContents(raw_web_contents);
+     TabUIHelper::From(tab_interface)->SetCreatedBySessionRestore(true);
++  }
++
++  // Vela: a tab nobody has looked at keeps its dot. This comes before the
++  // session service writes the tab down below.
++  if (unseen && !select) {
++    TabUIHelper::From(tabs::TabInterface::GetFromContents(raw_web_contents))
++        ->SetUnseen();
+   }
+ 
+   // We set the size of the view here, before Blink does its initial layout.
+@@ -289,10 +297,12 @@
+       browser, navigations, selected_navigation, extension_app_id,
+       last_active_time_ticks, last_active_time, session_storage_namespace,
+       user_agent_override, extra_data, initially_hidden, from_session_restore);
++  const auto saved = extra_data.find(TabUIHelper::kUnseenKey);
++  const bool unseen = saved != extra_data.end() && saved->second == "1";
+ 
+   return AddRestoredTabImpl(std::move(web_contents), browser, tab_index, group,
+                             select, pin, from_session_restore,
+-                            is_active_browser);
++                            is_active_browser, unseen);
+ }
+ 
+ WebContents* ReplaceRestoredTab(
 diff --git a/chrome/browser/ui/tab_ui_helper.cc b/chrome/browser/ui/tab_ui_helper.cc
 --- a/chrome/browser/ui/tab_ui_helper.cc
 +++ b/chrome/browser/ui/tab_ui_helper.cc
-@@ -406,6 +406,20 @@
+@@ -23,6 +23,8 @@
+ #include "chrome/browser/resource_coordinator/lifecycle_unit_state.mojom.h"
+ #include "chrome/browser/search/search.h"
+ #include "chrome/browser/sessions/session_restore.h"
++#include "chrome/browser/sessions/session_service.h"
++#include "chrome/browser/sessions/session_service_factory.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+ #include "chrome/browser/ui/color/chrome_color_id.h"
+ #include "chrome/browser/ui/performance_controls/memory_saver_utils.h"
+@@ -37,6 +39,7 @@
+ #include "components/favicon/core/favicon_service.h"
+ #include "components/favicon_base/favicon_types.h"
+ #include "components/security_interstitials/content/security_interstitial_tab_helper.h"
++#include "components/sessions/content/session_tab_helper.h"
+ #include "components/tabs/public/tab_interface.h"
+ #include "components/tabs/public/tab_network_state.h"
+ #include "content/public/browser/navigation_controller.h"
+@@ -406,6 +409,33 @@
    tab_ui_change_callbacks_.Notify();
  }
  
 +void TabUIHelper::SetUnseen() {
-+  if (unseen() || tab().IsActivated()) {
++  if (unseen()) {
 +    return;
 +  }
 +  seen_subscription_ = tab().RegisterDidActivate(
 +      base::BindRepeating(&TabUIHelper::OnSeen, base::Unretained(this)));
++  SaveUnseen();
 +  tab_ui_change_callbacks_.Notify();
 +}
 +
 +void TabUIHelper::OnSeen(tabs::TabInterface* tab_interface) {
 +  seen_subscription_ = {};
++  SaveUnseen();
 +  tab_ui_change_callbacks_.Notify();
++}
++
++void TabUIHelper::SaveUnseen() {
++  SessionService* const service =
++      SessionServiceFactory::GetForProfileIfExisting(tab().GetProfile());
++  if (service) {
++    service->AddTabExtraData(
++        sessions::SessionTabHelper::IdForWindowContainingTab(web_contents()),
++        sessions::SessionTabHelper::IdForTab(web_contents()), kUnseenKey,
++        unseen() ? "1" : "");
++  }
 +}
 +
  bool TabUIHelper::IsDiscarded() {
@@ -25,28 +154,30 @@ diff --git a/chrome/browser/ui/tab_ui_helper.cc b/chrome/browser/ui/tab_ui_helpe
 diff --git a/chrome/browser/ui/tab_ui_helper.h b/chrome/browser/ui/tab_ui_helper.h
 --- a/chrome/browser/ui/tab_ui_helper.h
 +++ b/chrome/browser/ui/tab_ui_helper.h
-@@ -112,6 +112,11 @@
+@@ -112,6 +112,12 @@
    void SetNeedsAttention(bool needs_attention);
    bool needs_attention() const { return needs_attention_; }
  
 +  // Vela: the tab was opened in the background and nobody has looked at it yet.
-+  // Lasts until the tab is activated.
++  // Lasts until the tab is activated and is kept in the saved session.
++  static constexpr char kUnseenKey[] = "vela.unseen";
 +  void SetUnseen();
 +  bool unseen() const { return !!seen_subscription_; }
 +
    bool IsDiscarded();
  
    // Returns true if the tab is eligible to show the discard UI.
-@@ -145,6 +150,8 @@
+@@ -145,6 +151,9 @@
    void OnGetPendingNavigationFaviconImageResult(
        const favicon_base::FaviconImageResult& result);
  
 +  void OnSeen(tabs::TabInterface* tab_interface);
++  void SaveUnseen();
 +
    void OnTabPinnedStatusChange(tabs::TabInterface* tab_interface,
                                 bool new_pinned_state);
  
-@@ -153,6 +160,8 @@
+@@ -153,6 +162,8 @@
    bool needs_attention_ = false;
    base::CallbackListSubscription tab_did_activate_subscription_;
    base::CallbackListSubscription pin_tab_subscription_;

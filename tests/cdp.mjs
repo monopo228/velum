@@ -29,9 +29,10 @@ function copyTree(from, to) {
   }
 }
 
-export async function launch(name, {extension = true, args = [], prefs, localState, headed = false} = {}) {
+export async function launch(name, {extension = true, args = [], prefs, localState, headed = false, keep = false} = {}) {
   const base = `E:/BrowserSSD/profiles/test-${name}`;
-  rmSync(base, {recursive: true, force: true});
+  // `keep` goes on with the profile of the last launch of the same name.
+  rmSync(keep ? `${base}/profile/DevToolsActivePort` : base, {recursive: true, force: true});
   mkdirSync(`${base}/profile/Default`, {recursive: true});
   if (localState) writeFileSync(`${base}/profile/Local State`, JSON.stringify(localState));
   if (prefs) writeFileSync(`${base}/profile/Default/Preferences`, JSON.stringify(prefs));

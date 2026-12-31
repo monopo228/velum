@@ -6,7 +6,7 @@ diff --git a/chrome/VERSION b/chrome/VERSION
  MINOR=0
  BUILD=8154
 -PATCH=113
-+PATCH=11307
++PATCH=11308
 diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
 --- a/chrome/browser/BUILD.gn
 +++ b/chrome/browser/BUILD.gn

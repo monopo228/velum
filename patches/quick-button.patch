@@ -1,7 +1,15 @@
 diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
 --- a/chrome/browser/ui/BUILD.gn
 +++ b/chrome/browser/ui/BUILD.gn
-@@ -1054,6 +1054,10 @@
+@@ -253,6 +253,7 @@
+       "//components/favicon/core",
+       "//components/favicon_base",
+       "//components/security_interstitials/content:security_interstitial_page",
++      "//components/sessions",
+       "//components/tabs:public",
+       "//content/public/common",
+       "//ui/base",
+@@ -1054,6 +1055,10 @@
      "//components/prefs",
      "//components/sharing_message",
      "//components/translate/core/browser:translate_pref_names",
@@ -12,7 +20,7 @@ diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
    ]
    if (is_win && is_chrome_branded) {
      deps += [ "//chrome/browser/win/installer_downloader:prefs" ]
-@@ -1656,6 +1660,7 @@
+@@ -1656,6 +1661,7 @@
        "//components/tab_groups",
        "//components/tabs:public",
        "//content/public/browser",
