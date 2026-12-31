@@ -1,0 +1,111 @@
+diff --git a/chrome/browser/ui/tab_ui_helper.cc b/chrome/browser/ui/tab_ui_helper.cc
+--- a/chrome/browser/ui/tab_ui_helper.cc
++++ b/chrome/browser/ui/tab_ui_helper.cc
+@@ -406,6 +406,20 @@
+   tab_ui_change_callbacks_.Notify();
+ }
+ 
++void TabUIHelper::SetUnseen() {
++  if (unseen() || tab().IsActivated()) {
++    return;
++  }
++  seen_subscription_ = tab().RegisterDidActivate(
++      base::BindRepeating(&TabUIHelper::OnSeen, base::Unretained(this)));
++  tab_ui_change_callbacks_.Notify();
++}
++
++void TabUIHelper::OnSeen(tabs::TabInterface* tab_interface) {
++  seen_subscription_ = {};
++  tab_ui_change_callbacks_.Notify();
++}
++
+ bool TabUIHelper::IsDiscarded() {
+   return tab().GetContents()->WasDiscarded();
+ }
+diff --git a/chrome/browser/ui/tab_ui_helper.h b/chrome/browser/ui/tab_ui_helper.h
+--- a/chrome/browser/ui/tab_ui_helper.h
++++ b/chrome/browser/ui/tab_ui_helper.h
+@@ -112,6 +112,11 @@
+   void SetNeedsAttention(bool needs_attention);
+   bool needs_attention() const { return needs_attention_; }
+ 
++  // Vela: the tab was opened in the background and nobody has looked at it yet.
++  // Lasts until the tab is activated.
++  void SetUnseen();
++  bool unseen() const { return !!seen_subscription_; }
++
+   bool IsDiscarded();
+ 
+   // Returns true if the tab is eligible to show the discard UI.
+@@ -145,6 +150,8 @@
+   void OnGetPendingNavigationFaviconImageResult(
+       const favicon_base::FaviconImageResult& result);
+ 
++  void OnSeen(tabs::TabInterface* tab_interface);
++
+   void OnTabPinnedStatusChange(tabs::TabInterface* tab_interface,
+                                bool new_pinned_state);
+ 
+@@ -153,6 +160,8 @@
+   bool needs_attention_ = false;
+   base::CallbackListSubscription tab_did_activate_subscription_;
+   base::CallbackListSubscription pin_tab_subscription_;
++  // Vela: waits for the first look at the tab, see unseen().
++  base::CallbackListSubscription seen_subscription_;
+ 
+   std::optional<PendingNavigationState> pending_navigation_state_;
+ 
+diff --git a/chrome/browser/ui/tabs/tab_data.cc b/chrome/browser/ui/tabs/tab_data.cc
+--- a/chrome/browser/ui/tabs/tab_data.cc
++++ b/chrome/browser/ui/tabs/tab_data.cc
+@@ -46,6 +46,8 @@
+   tab_data.should_display_url = tab_ui_helper->ShouldDisplayURL();
+   tab_data.visible_url = tab_ui_helper->GetVisibleURL();
+   tab_data.needs_attention = tab_ui_helper->needs_attention();
++  // Both halves of a split view are in front of the user.
++  tab_data.unseen = tab_ui_helper->unseen() && !tab_interface->IsSplit();
+   tab_data.should_show_discard_status =
+       tab_ui_helper->ShouldShowDiscardStatus();
+   tab_data.discarded_memory_savings =
+@@ -93,6 +95,7 @@
+          should_display_url == other.should_display_url &&
+          visible_url == other.visible_url &&
+          needs_attention == other.needs_attention &&
++         unseen == other.unseen &&
+          should_show_discard_status == other.should_show_discard_status &&
+          discarded_memory_savings == other.discarded_memory_savings &&
+          network_state == other.network_state &&
+diff --git a/chrome/browser/ui/tabs/tab_data.h b/chrome/browser/ui/tabs/tab_data.h
+--- a/chrome/browser/ui/tabs/tab_data.h
++++ b/chrome/browser/ui/tabs/tab_data.h
+@@ -56,6 +56,7 @@
+   bool should_display_url = true;
+   GURL visible_url;
+   bool needs_attention = false;
++  bool unseen = false;  // Vela: see TabUIHelper.
+   bool should_show_discard_status = false;
+   std::optional<base::ByteSize> discarded_memory_savings;
+   TabNetworkState network_state = TabNetworkState::kNone;
+diff --git a/chrome/browser/ui/views/tabs/tab/tab_icon.h b/chrome/browser/ui/views/tabs/tab/tab_icon.h
+--- a/chrome/browser/ui/views/tabs/tab/tab_icon.h
++++ b/chrome/browser/ui/views/tabs/tab/tab_icon.h
+@@ -117,6 +117,11 @@
+                                       const gfx::ImageSkia& icon,
+                                       const gfx::Rect& bounds);
+ 
++  // Vela: a dot at the corner of the favicon of a tab nobody has looked at yet.
++  void PaintUnseenDotAndIcon(gfx::Canvas* canvas,
++                             const gfx::ImageSkia& icon,
++                             const gfx::Rect& bounds);
++
+   // Paints a dimmed and shrunken favicon surrounded by the discard ring
+   void PaintDiscardRingAndIcon(gfx::Canvas* canvas,
+                                const gfx::ImageSkia& icon,
+@@ -164,6 +169,7 @@
+   tabs::TabNetworkState network_state_ = tabs::TabNetworkState::kNone;
+   bool crashed_ = false;
+   int attention_types_ = 0;  // Bitmask of AttentionType.
++  bool unseen_ = false;
+ 
+   // Value from last call to SetNetworkState. When true, the network loading
+   // animation will not be shown.

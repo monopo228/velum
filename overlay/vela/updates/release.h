@@ -9,7 +9,7 @@ namespace vela {
 
 // Shown to people. The number that decides what is newer is the version of
 // chrome.exe: its last part is the one of Chromium times 100 plus our build.
-inline constexpr char kReleaseVersion[] = "0.10.1";
+inline constexpr char kReleaseVersion[] = "0.10.2";
 
 // "owner/name" on GitHub. Without it the browser does not look for updates.
 inline constexpr char kReleaseRepository[] = "monopo228/velum";
