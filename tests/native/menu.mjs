@@ -18,7 +18,7 @@ export async function menuTools(browser) {
         .map(([name, enabled, x, y, width, height, handle]) => ({name, enabled, x, y, width, height, handle}));
   };
   const native = (...args) => spawnSync('py', ['-3.14', '-I', '-X', 'utf8', `${REPO}/tests/native/ui.py`, String(browser.pid), ...args.map(String)], {encoding: 'utf8'}).stdout;
-  const windows = () => [...native('list').matchAll(/^\((\d+), 'Chrome_WidgetWin_1', .*\((-?\d+), (-?\d+), (\d+), (\d+)\)\)\r?$/gm)]
+  const windows = () => [...native('list').matchAll(/^\((\d+), 'Chrome_WidgetWin_[12]', .*\((-?\d+), (-?\d+), (\d+), (\d+)\)\)\r?$/gm)]
       .map(([, handle, left, top, width]) => ({handle, left: +left, top: +top, width: +width}));
   const mainWindow = () => windows().find(({width}) => width >= 700).handle;
 

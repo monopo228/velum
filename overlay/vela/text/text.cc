@@ -188,14 +188,36 @@ constexpr Entry kEntries[] = {
     {u"Прозрачное окно и меню", u"See-through window and menus",
      u"Durchscheinende Fenster und Menüs",
      u"Ventana y menús translúcidos"},
-    {u"За вкладками, адресной строкой и меню видно то, что под ними. Включится "
+    {u"За вкладками, адресной строкой и меню видно то, что под ними. Изменится "
      u"после перезапуска, вкладки восстановятся.",
-     u"Tabs, the address bar and menus let through what is behind them. Works "
+     u"Tabs, the address bar and menus let through what is behind them. Changes "
      u"after a restart, and your tabs come back.",
      u"Tabs, Adressleiste und Menüs lassen durchscheinen, was dahinter liegt. "
-     u"Nach einem Neustart aktiv, Ihre Tabs werden wiederhergestellt.",
+     u"Ändert sich nach einem Neustart, Ihre Tabs werden wiederhergestellt.",
      u"Las pestañas, la barra de direcciones y los menús dejan ver lo que hay "
-     u"detrás. Se activa al reiniciar y las pestañas se recuperan."},
+     u"detrás. Cambia al reiniciar y las pestañas se recuperan."},
+    {u"Выключена", u"Off", u"Aus", u"Desactivada"},
+    {u"Обычная", u"Regular", u"Normal", u"Normal"},
+    {u"Усиленная", u"Stronger", u"Stärker", u"Más intensa"},
+    {u"Прозрачности не видно: в Windows выключены эффекты прозрачности "
+     u"(«Персонализация», «Цвета»).",
+     u"Nothing shows through because transparency effects are off in Windows "
+     u"(Personalization, Colors).",
+     u"Nichts scheint durch, weil die Transparenzeffekte in Windows aus sind "
+     u"(Personalisierung, Farben).",
+     u"No se ve nada detrás porque los efectos de transparencia están "
+     u"desactivados en Windows (Personalización, Colores)."},
+    {u"Прозрачность окна сильно загружает видеокарту. Без неё Velum может "
+     u"работать быстрее.",
+     u"The see-through window takes a lot of the graphics card. Velum may run "
+     u"faster without it.",
+     u"Das durchscheinende Fenster belastet die Grafikkarte stark. Ohne diesen "
+     u"Effekt läuft Velum eventuell schneller.",
+     u"La ventana translúcida carga mucho la tarjeta gráfica. Velum puede ir "
+     u"más rápido sin ella."},
+    {u"Отключить и перезапустить", u"Turn off and restart",
+     u"Ausschalten und neu starten", u"Desactivar y reiniciar"},
+    {u"Оставить", u"Keep it", u"Behalten", u"Mantener"},
     {u"Обновлять автоматически", u"Update automatically",
      u"Automatisch aktualisieren", u"Actualizar automáticamente"},
     {u"Velum сам находит новые версии на GitHub и проверяет их подпись. Новая "

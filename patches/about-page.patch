@@ -128,7 +128,7 @@ diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provide
  
  #if BUILDFLAG(IS_CHROMEOS)
  #include "ash/constants/ash_features.h"
-@@ -366,6 +369,53 @@
+@@ -366,6 +369,62 @@
    std::u16string browser_version = VersionUI::GetAnnotatedVersionStringForUi();
  
    html_source->AddString("aboutBrowserVersion", browser_version);
@@ -156,12 +156,21 @@ diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provide
 +      l10n_util::GetApplicationLocale(std::string(), false));
 +  // The see-through look on the page of looks.
 +  html_source->AddBoolean("velaGlassPossible", vela::IsGlassPossible());
-+  html_source->AddBoolean("velaGlassOn", vela::IsGlassOn());
++  html_source->AddInteger("velaGlassLevel",
++                          static_cast<int>(vela::GetGlass()));
++  html_source->AddString("velaGlassOff", vela::Text(u"Выключена"));
++  html_source->AddString("velaGlassUsual", vela::Text(u"Обычная"));
++  html_source->AddString("velaGlassStrong", vela::Text(u"Усиленная"));
++  html_source->AddBoolean("velaGlassBlocked", !vela::AreWindowsEffectsOn());
++  html_source->AddString(
++      "velaGlassBlockedHint",
++      vela::Text(u"Прозрачности не видно: в Windows выключены эффекты "
++                 u"прозрачности («Персонализация», «Цвета»)."));
 +  html_source->AddString("velaGlass", vela::Text(u"Прозрачное окно и меню"));
 +  html_source->AddString(
 +      "velaGlassHint",
 +      vela::Text(u"За вкладками, адресной строкой и меню видно то, что под "
-+                 u"ними. Включится после перезапуска, вкладки восстановятся."));
++                 u"ними. Изменится после перезапуска, вкладки восстановятся."));
 +  html_source->AddString("velaCheckForUpdates",
 +                         vela::Text(u"Проверить обновления"));
 +  html_source->AddString("velaInstallUpdate", vela::Text(u"Установить"));
@@ -182,7 +191,7 @@ diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provide
    html_source->AddString(
        "aboutProductCopyright",
        base::i18n::MessageFormatter::FormatWithNumberedArgs(
-@@ -4637,6 +4687,15 @@
+@@ -4637,6 +4696,15 @@
    AddSystemStrings(html_source);
  #endif
  

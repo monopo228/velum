@@ -33,7 +33,7 @@ diff --git a/chrome/browser/ui/color/chrome_color_mixers.cc b/chrome/browser/ui/
  
  namespace {
  
-@@ -41,6 +51,131 @@
+@@ -41,6 +51,140 @@
      return true;
    }
    return false;
@@ -129,15 +129,14 @@ diff --git a/chrome/browser/ui/color/chrome_color_mixers.cc b/chrome/browser/ui/
 +void AddGlassColorMixer(ui::ColorProvider* provider,
 +                        const ui::ColorProviderKey& key) {
 +  ui::ColorMixer& mixer = provider->AddMixer();
-+  const auto paint = [&](int percent, std::initializer_list<ui::ColorId> ids) {
++  const auto paint = [&](SkAlpha alpha,
++                         std::initializer_list<ui::ColorId> ids) {
 +    for (const ui::ColorId id : ids) {
-+      mixer[id] += ui::SetAlpha(ui::FromTransformInput(),
-+                                static_cast<SkAlpha>(255 * percent / 100));
++      mixer[id] += ui::SetAlpha(ui::FromTransformInput(), alpha);
 +    }
 +  };
-+  const int tint = key.color_mode == ui::ColorProviderKey::ColorMode::kDark
-+                       ? vela::kGlassTintDark
-+                       : vela::kGlassTintLight;
++  const bool dark = key.color_mode == ui::ColorProviderKey::ColorMode::kDark;
++  const SkAlpha tint = vela::GetGlassPanelAlpha(dark);
 +  paint(tint, {ui::kColorFrameActive, ui::kColorFrameInactive, kColorToolbar});
 +  // These lie on the panel, so together they are more solid than it.
 +  paint(tint, {kColorTabBackgroundActiveFrameActive,
@@ -155,17 +154,27 @@ diff --git a/chrome/browser/ui/color/chrome_color_mixers.cc b/chrome/browser/ui/
 +               kColorNewTabButtonBackgroundFrameInactive,
 +               kColorNewTabButtonCRBackgroundFrameActive,
 +               kColorNewTabButtonCRBackgroundFrameInactive});
++  if (vela::GetGlass() == vela::GlassLevel::kStrong) {
++    // Dimmed titles would be lost over a dark or a light window.
++    mixer[kColorTabForegroundInactiveFrameActive] = {
++        kColorTabForegroundActiveFrameActive};
++    mixer[kColorTabForegroundInactiveFrameInactive] = {
++        kColorTabForegroundActiveFrameInactive};
++    // Calm over anything.
++    mixer[kColorTabDividerFrameActive] = {SkColorSetRGB(0x80, 0x86, 0x90)};
++    mixer[kColorTabDividerFrameInactive] = {SkColorSetRGB(0x80, 0x86, 0x90)};
++  }
 +  for (const ui::ColorId id : std::initializer_list<ui::ColorId>{
 +           ui::kColorMenuBackground, kColorOmniboxResultsBackground,
 +           kColorExtensionsMenuContainerBackground,
 +           kColorProfileMenuIdentityInfoBackground}) {
 +    mixer[id] +=
-+        ui::SetAlpha(ui::FromTransformInput(), vela::GetGlassMenuAlpha());
++        ui::SetAlpha(ui::FromTransformInput(), vela::GetGlassMenuAlpha(dark));
 +  }
  }
  
  }  // namespace
-@@ -66,6 +201,12 @@
+@@ -66,6 +210,12 @@
    // Must be the last one in order to override other mixer colors.
    AddNativeChromeColorMixer(provider, key);
  

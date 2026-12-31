@@ -13,7 +13,7 @@ diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
      "//components/prefs",
      "//components/sharing_message",
      "//components/translate/core/browser:translate_pref_names",
-+    "//vela:glass",
++    "//vela:glass_check",
 +    "//vela:browser",
 +    "//vela:selection_options",
 +    "//vela:sync",

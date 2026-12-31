@@ -178,6 +178,22 @@ component("glass") {
   libs = [ "dwmapi.lib" ]
 }
 
+source_set("glass_check") {
+  sources = [
+    "ui/glass_check.cc",
+    "ui/glass_check.h",
+  ]
+  public_deps = [
+    ":glass",
+    "//base",
+  ]
+  deps = [
+    "//components/prefs",
+    "//components/version_info",
+  ]
+  libs = [ "pdh.lib" ]
+}
+
 source_set("ui") {
   public_deps = [ ":browser" ]
   sources = [

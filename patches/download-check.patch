@@ -43,7 +43,7 @@ diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chro
 +  (*s_allowlist)[vela::kCheckDownloadsPref] =
 +      settings_api::PrefType::kBoolean;
 +  (*s_allowlist)[vela::kSyncStatePref] = settings_api::PrefType::kString;
-+  (*s_allowlist)[vela::kGlassPref] = settings_api::PrefType::kBoolean;
++  (*s_allowlist)[vela::kGlassLevelPref] = settings_api::PrefType::kNumber;
 +  (*s_allowlist)[vela::kAutomaticUpdatesPref] =
 +      settings_api::PrefType::kBoolean;
    (*s_allowlist)[::prefs::kPromptForDownload] =

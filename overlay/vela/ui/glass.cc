@@ -6,13 +6,23 @@
 
 #include <dwmapi.h>
 
+#include <utility>
+
+#include "base/functional/callback.h"
+#include "base/no_destructor.h"
+#include "base/win/registry.h"
 #include "base/win/windows_version.h"
 
 namespace vela {
 
 namespace {
 
-bool g_on = false;
+GlassLevel g_level = GlassLevel::kOff;
+
+base::RepeatingCallback<void(bool)>& MoveCallback() {
+  static base::NoDestructor<base::RepeatingCallback<void(bool)>> callback;
+  return *callback;
+}
 
 }  // namespace
 
@@ -21,16 +31,57 @@ bool IsGlassPossible() {
   return base::win::GetVersion() >= base::win::Version::WIN11_22H2;
 }
 
-void SetGlass(bool on) {
-  g_on = on && IsGlassPossible();
+bool AreWindowsEffectsOn() {
+  DWORD on = 1;
+  base::win::RegKey(
+      HKEY_CURRENT_USER,
+      L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+      KEY_READ)
+      .ReadValueDW(L"EnableTransparency", &on);
+  return on != 0;
 }
 
-bool IsGlassOn() {
-  return g_on;
+void SetGlass(GlassLevel level) {
+  g_level =
+      IsGlassPossible() && AreWindowsEffectsOn() ? level : GlassLevel::kOff;
 }
 
-uint8_t GetGlassMenuAlpha() {
-  return g_on ? 128 : 255;
+GlassLevel GetGlass() {
+  return g_level;
+}
+
+// Windows itself adds more of a light colour than of a dark one.
+uint8_t GetGlassPanelAlpha(bool dark) {
+  switch (g_level) {
+    case GlassLevel::kOff:
+      return 255;
+    case GlassLevel::kUsual:
+      return dark ? 166 : 153;
+    case GlassLevel::kStrong:
+      return dark ? 77 : 64;
+  }
+}
+
+uint8_t GetGlassMenuAlpha(bool dark) {
+  switch (g_level) {
+    case GlassLevel::kOff:
+      return 255;
+    case GlassLevel::kUsual:
+      return 128;
+    case GlassLevel::kStrong:
+      return dark ? 128 : 56;
+  }
+}
+
+void SetWindowMoveCallback(base::RepeatingCallback<void(bool)> callback) {
+  MoveCallback() = std::move(callback);
+}
+
+void OnWindowMove(bool moving) {
+  // It may be replaced while it runs.
+  if (const auto callback = MoveCallback()) {
+    callback.Run(moving);
+  }
 }
 
 void PutGlassBehind(HWND window, bool dark) {

@@ -82,13 +82,14 @@ diff --git a/ui/views/bubble/bubble_dialog_delegate_view.cc b/ui/views/bubble/bu
    return bubble_widget.release();
  }
  
-@@ -648,6 +659,11 @@
+@@ -648,6 +659,12 @@
    std::unique_ptr<BubbleBorder> border =
        std::make_unique<BubbleBorder>(arrow(), GetShadow());
    border->set_background_color(background_color());
 +#if BUILDFLAG(IS_WIN)
 +  if (VelaBubbleGlass::IsPossibleFor(widget)) {
-+    border->set_background_alpha(vela::GetGlassMenuAlpha());
++    border->set_background_alpha(vela::GetGlassMenuAlpha(
++        widget->GetColorMode() == ui::ColorProviderKey::ColorMode::kDark));
 +  }
 +#endif
    if (shadow_config_.elevation.has_value()) {

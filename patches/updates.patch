@@ -6,15 +6,16 @@ diff --git a/chrome/VERSION b/chrome/VERSION
  MINOR=0
  BUILD=8154
 -PATCH=113
-+PATCH=11310
++PATCH=11311
 diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
 --- a/chrome/browser/BUILD.gn
 +++ b/chrome/browser/BUILD.gn
-@@ -1043,6 +1043,9 @@
+@@ -1043,6 +1043,10 @@
    }
  
    deps = [
 +    "//vela:glass",
++    "//vela:glass_check",
 +    "//vela:selection_options",
 +    "//vela:updates",
      ":active_use_util",
@@ -28,7 +29,7 @@ diff --git a/chrome/browser/chrome_browser_main.cc b/chrome/browser/chrome_brows
  #include "ui/color/color_provider_manager.h"
  #include "ui/gl/gl_switches.h"
 +#include "vela/selection/rates.h"
-+#include "vela/ui/glass.h"
++#include "vela/ui/glass_check.h"
 +#include "vela/updates/update_service.h"
  
  // Per-platform #include blocks, in alphabetical order.
@@ -37,7 +38,7 @@ diff --git a/chrome/browser/chrome_browser_main.cc b/chrome/browser/chrome_brows
  #endif
  
    PrefService* local_state = browser_process_->local_state();
-+  vela::SetGlass(local_state->GetBoolean(vela::kGlassPref));
++  vela::SetGlass(vela::ReadGlassLevel(local_state));
  
  #if BUILDFLAG(IS_CHROMEOS)
    browser_process_->platform_part()->InitializeCrosSettings();

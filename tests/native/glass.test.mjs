@@ -1,6 +1,7 @@
 // The see-through look: the choice in the settings, and what windows are made of.
 import assert from 'node:assert/strict';
-import {execFileSync} from 'node:child_process';
+import {execFileSync, spawnSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import test, {after} from 'node:test';
 import {launch, sleep, until} from '../cdp.mjs';
@@ -15,21 +16,38 @@ const open = async (name, options) => { const b = await launch(name, {headed: tr
 const FIND = id => `(() => { const find = root => { for (const e of root.querySelectorAll('*')) { if (e.id === '${id}') return e; const x = e.shadowRoot && find(e.shadowRoot); if (x) return x; } }; return find(document); })()`;
 after(async () => { for (const b of browsers) await b.close().catch(() => {}); });
 
-test('off by default, chosen in the settings, works after a restart', async () => {
-  const b = await open('glass-off');
-  assert.equal(backdrop(windows(b).find(w => w.cls === 'Chrome_WidgetWin_1').id), 2);
+const main = b => windows(b).find(w => w.cls === 'Chrome_WidgetWin_1').id;
+const level = name => state(name).glass_level;
+const row = page => page.eval(`(() => { const e = ${FIND('velaGlass')}, s = e?.shadowRoot.querySelector('select'); return s && [[...s.options].filter(o => !o.hidden && !o.disabled).map(o => o.text.trim()), s.selectedOptions[0]?.text.trim(), !!${FIND('velaGlassRestart')}]; })()`);
+const choose = (page, value) => page.eval(`(() => { const s = ${FIND('velaGlass')}.shadowRoot.querySelector('select'); s.value = '${value}'; s.dispatchEvent(new Event('change', {bubbles: true})); })()`);
+const NAMES = ['Выключена', 'Обычная', 'Усиленная'];
+test('the usual look is on by default, others are chosen in the settings', async () => {
+  const b = await open('glass-default');
+  assert.equal(backdrop(main(b)), 3);
   const page = await b.open('chrome://settings/appearance');
-  await until(() => page.eval(`!!${FIND('velaGlass')}`), 'row');
-  const [checked, words, button] = await page.eval(`(() => { const e = ${FIND('velaGlass')}; return [e.checked, e.label + ' ' + e.subLabel, !!e.querySelector('cr-button')]; })()`);
-  assert.deepEqual([checked, button], [false, false]);
-  assert.match(words, /Прозрачное окно и меню .*после перезапуска/);
-  await page.eval(`${FIND('velaGlass')}.click()`);
-  await until(() => page.eval(`!!${FIND('velaGlass')}.querySelector('cr-button')`), 'button of the restart');
-  await page.eval(`${FIND('velaGlass')}.click()`);
-  await until(() => page.eval(`!${FIND('velaGlass')}.querySelector('cr-button')`), 'no button');
+  await until(async () => (await row(page))?.[1], 'row');
+  assert.deepEqual(await row(page), [NAMES, 'Обычная', false]);
+  await choose(page, 2);
+  await until(async () => (await row(page))[2], 'button of the restart');
+  await choose(page, 1);
+  await until(async () => !(await row(page))[2], 'no button');
+  await choose(page, 0);
+  await until(async () => (await row(page))[2], 'button again');
+  await b.close();
+  assert.equal(level('glass-default'), 0);
+  const again = await open('glass-default', {keep: true});
+  assert.equal(backdrop(main(again)), 2);
 });
-test('the window, a menu and a bubble are see-through and work', async () => {
-  const b = await open('glass-on', {localState: {vela: {glass: true}}});
+test('the choice made in 0.11.0 is kept', async () => {
+  for (const [old, now, look] of [[false, 0, 2], [true, undefined, 3]]) {
+    const b = await open('glass-old', {localState: {vela: {glass: old}}});
+    assert.equal(backdrop(main(b)), look);
+    await b.close();
+    assert.deepEqual([level('glass-old'), state('glass-old').glass], [now, undefined]);
+  }
+});
+for (const chosen of [1, 2]) test(`the window, a menu and a bubble are see-through and work: ${NAMES[chosen]}`, async () => {
+  const b = await open(`glass-on${chosen}`, {localState: {vela: {glass_level: chosen}}});
   const main = windows(b).find(w => w.cls === 'Chrome_WidgetWin_1');
   assert.equal(backdrop(main.id), 3);
   await b.open('data:text/html,<title>x</title><body style="background:orange">text'); await sleep(400);
@@ -46,4 +64,38 @@ test('the window, a menu and a bubble are see-through and work', async () => {
   ui(b.pid, 'key', bubble.id, '0x1b');
   await until(() => !windows(b).some(w => w.cls === 'VelumGlass'), 'both closed');
   assert.ok(await b.targets());
+});
+// Windows tells of a move with 0x231 and of its end with 0x232.
+const move = (id, seconds = 1.2) => execFileSync('py', ['-3.14', '-I', '-c', `import ctypes as C,ctypes.wintypes as W,time,math
+u=C.windll.user32;h=W.HWND(${id});r=W.RECT();u.GetWindowRect(h,C.byref(r));u.SendMessageW(h,0x231,0,0);t=time.time()
+while time.time()-t<${seconds}:
+  a=(time.time()-t)*4;u.SetWindowPos(h,None,int(r.left+90*math.sin(a)),int(r.top+40*math.sin(a)),0,0,0x15);time.sleep(.007)
+u.SendMessageW(h,0x232,0,0)`]);
+const state = b => JSON.parse(readFileSync(`E:/BrowserSSD/profiles/test-${b}/profile/Local State`, 'utf8')).vela ?? {};
+async function moved(name, limit, times, seconds) {
+  const b = await open(name, {args: ['--window-position=200,130', ...(limit === undefined ? [] : [`--velum-glass-limit=${limit}`])]});
+  const {id} = windows(b).find(w => w.cls === 'Chrome_WidgetWin_1');
+  for (let i = 0; i < times; i++) { move(id, seconds); await sleep(700); }
+  return b;
+}
+test('a video card that copes is never bothered', async () => {
+  const b = await moved('glass-fast', undefined, 3);
+  await b.close();
+  assert.match(state('glass-fast').glass_checked, /^159\./);
+  assert.ok(!state('glass-fast').glass_offered);
+});
+test('three bad moves offer to switch it off, short ones do not count', async t => {
+  if (process.env.VELA_BROWSER?.includes('release')) return t.skip('the limit can be changed in the dev build only');
+  const short = await moved('glass-short', 0, 4, 0.2);
+  await short.close();
+  assert.ok(!state('glass-short').glass_offered && !state('glass-short').glass_streak);
+  const b = await moved('glass-slow', 0, 3);
+  if (process.env.SHOT) ui(b.pid, 'shot', windows(b).find(w => w.cls === 'Chrome_WidgetWin_1').id, `${process.env.SHOT}-offer.png`);
+  assert.equal(state('glass-slow').glass_level, undefined);
+  ui(b.pid, 'click', main(b), 893, 115);  // Switch off and restart.
+  await until(() => state('glass-slow').glass_offered && state('glass-slow').glass_level === 0, 'both are saved');
+  // The new browser belongs to no one here.
+  const again = await until(() => { const found = spawnSync('powershell.exe', ['-NoProfile', '-Command', `(Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" | Where-Object { $_.CommandLine -like '*test-glass-slow*' -and $_.CommandLine -notlike '*--type=*' -and $_.ProcessId -ne ${b.pid} }).ProcessId`], {encoding: 'utf8'}).stdout.trim(); return /^\d+$/.test(found) && windows({pid: found}).some(w => w.cls === 'Chrome_WidgetWin_1') && {pid: found}; }, 'browser after the restart', 20000);
+  assert.equal(backdrop(main(again)), 2);
+  spawnSync('taskkill', ['/F', '/T', '/PID', again.pid]);
 });

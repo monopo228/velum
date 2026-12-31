@@ -38,7 +38,8 @@ export async function launch(name, {extension = true, args = [], prefs, localSta
   if (prefs) writeFileSync(`${base}/profile/Default/Preferences`, JSON.stringify(prefs));
   const flags = [`--user-data-dir=${base}/profile`, '--remote-debugging-port=0',
     ...(headed ? [] : ['--headless=new']), '--no-first-run', '--mute-audio', '--window-size=1280,900',
-    '--disable-features=DisableLoadExtensionCommandLineSwitch',
+    // A page behind another window is hidden for the browser, and no menu opens there.
+    '--disable-features=DisableLoadExtensionCommandLineSwitch,CalculateNativeWinOcclusion',
     // Not the browsers of this computer; a test may give another folder.
     ...(args.some(each => each.startsWith('--velum-import-root')) ? [] : ['--velum-import-root=E:\\BrowserSSD\\profiles\\test-none']), ...args];
   if (extension && !BUILT_IN) {

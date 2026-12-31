@@ -1,3 +1,16 @@
+diff --git a/chrome/browser/infobars/infobar_features.cc b/chrome/browser/infobars/infobar_features.cc
+--- a/chrome/browser/infobars/infobar_features.cc
++++ b/chrome/browser/infobars/infobar_features.cc
+@@ -9,7 +9,8 @@
+ 
+ namespace infobars {
+ 
+-BASE_FEATURE(kCentralizedInfoBarFramework, base::FEATURE_DISABLED_BY_DEFAULT);
++// Vela: its own notice needs this; the others stay as they are.
++BASE_FEATURE(kCentralizedInfoBarFramework, base::FEATURE_ENABLED_BY_DEFAULT);
+ 
+ BASE_FEATURE_PARAM(bool,
+                    kEnableAll,
 diff --git a/chrome/browser/ui/color/BUILD.gn b/chrome/browser/ui/color/BUILD.gn
 --- a/chrome/browser/ui/color/BUILD.gn
 +++ b/chrome/browser/ui/color/BUILD.gn
@@ -9,6 +22,78 @@ diff --git a/chrome/browser/ui/color/BUILD.gn b/chrome/browser/ui/color/BUILD.gn
    ]
  
    if (is_android) {
+diff --git a/chrome/browser/ui/infobars/BUILD.gn b/chrome/browser/ui/infobars/BUILD.gn
+--- a/chrome/browser/ui/infobars/BUILD.gn
++++ b/chrome/browser/ui/infobars/BUILD.gn
+@@ -36,6 +36,9 @@
+     "//google_apis",
+     "//ui/base",
+     "//ui/strings:ui_strings",
++    "//vela:glass",
++    "//vela:glass_check",
++    "//vela:text",
+   ]
+ 
+   if (enable_extensions) {
+diff --git a/chrome/browser/ui/infobars/browser_infobar_registry.cc b/chrome/browser/ui/infobars/browser_infobar_registry.cc
+--- a/chrome/browser/ui/infobars/browser_infobar_registry.cc
++++ b/chrome/browser/ui/infobars/browser_infobar_registry.cc
+@@ -44,6 +44,9 @@
+ #include "ui/base/ui_base_features.h"
+ #include "ui/strings/grit/ui_strings.h"
+ #include "url/gurl.h"
++#include "vela/text/text.h"
++#include "vela/ui/glass.h"
++#include "vela/ui/glass_check.h"
+ 
+ #if BUILDFLAG(ENABLE_EXTENSIONS)
+ #include "chrome/browser/extensions/api/debugger/debugger_api.h"
+@@ -74,6 +77,30 @@
+   if (!browser_infobar_manager) {
+     return;
+   }
++
++  // Vela: the see-through look is too much for this video card.
++  browser_infobar_manager->Register(
++      InfoBarSpec::Builder(InfoBarDelegate::VELA_GLASS_INFOBAR_DELEGATE)
++          .SetMessageText(
++              vela::Text(u"Прозрачность окна сильно загружает видеокарту. Без "
++                         u"неё Velum может работать быстрее."))
++          .SetIcon(vector_icons::kInfoOutlineOldIcon)
++          .SetScope(InfoBarScope::kGlobal)
++          .AddOkButton(vela::Text(u"Отключить и перезапустить"),
++                       base::BindRepeating([](content::WebContents*) {
++                         g_browser_process->local_state()->SetInteger(
++                             vela::kGlassLevelPref,
++                             static_cast<int>(vela::GlassLevel::kOff));
++                         chrome::AttemptRestart();
++                       }))
++          .AddCancelButton(vela::Text(u"Оставить"),
++                           base::BindRepeating([](content::WebContents*) {}))
++          .Build());
++  vela::StartGlassCheck(
++      g_browser_process->local_state(), base::BindRepeating([] {
++        BrowserInfoBarManager::From(g_browser_process)
++            ->ShowGlobally(InfoBarDelegate::VELA_GLASS_INFOBAR_DELEGATE);
++      }));
+ 
+   if (IsInfoBarMigrated(InfoBarDelegate::ALTERNATE_NAV_INFOBAR_DELEGATE)) {
+     auto spec =
+diff --git a/chrome/browser/ui/profiles/profile_colors_util.cc b/chrome/browser/ui/profiles/profile_colors_util.cc
+--- a/chrome/browser/ui/profiles/profile_colors_util.cc
++++ b/chrome/browser/ui/profiles/profile_colors_util.cc
+@@ -163,7 +163,10 @@
+     const ui::ColorProvider& color_provider,
+     const ThemeService& theme_service) {
+   return GetProfileThemeColorsFromHighlightColor(
+-      color_provider, color_provider.GetColor(ui::kColorFrameActive),
++      color_provider,
++      // Vela: the frame may be see-through, the icon of the profile is not.
++      SkColorSetA(color_provider.GetColor(ui::kColorFrameActive),
++                  SK_AlphaOPAQUE),
+       theme_service.GetUserColor().value_or(SK_ColorTRANSPARENT));
+ }
+ 
 diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
 --- a/chrome/browser/ui/views/frame/BUILD.gn
 +++ b/chrome/browser/ui/views/frame/BUILD.gn
@@ -144,6 +229,18 @@ diff --git a/chrome/browser/ui/views/profiles/profile_menu_view_base.cc b/chrome
    identity_info_container_->layer()->SetRoundedCornerRadius(
        gfx::RoundedCornersF(views::LayoutProvider::Get()->GetCornerRadiusMetric(
            views::Emphasis::kHigh)));
+diff --git a/components/infobars/core/infobar_delegate.h b/components/infobars/core/infobar_delegate.h
+--- a/components/infobars/core/infobar_delegate.h
++++ b/components/infobars/core/infobar_delegate.h
+@@ -218,6 +218,8 @@
+     FORMS_AI_PRIVATE_INFERENCE_INFOBAR_DELEGATE_IOS = 138,
+     PASSWORD_SAVED_INFOBAR_DELEGATE_IOS = 139,
+     CONTEXTUAL_CUE_INFOBAR_DELEGATE_IOS = 140,
++    // Far from the numbers of Chromium.
++    VELA_GLASS_INFOBAR_DELEGATE = 1000,
+   };
+   // LINT.ThenChange(//tools/metrics/histograms/metadata/browser/enums.xml:InfoBarIdentifier)
+ 
 diff --git a/ui/views/BUILD.gn b/ui/views/BUILD.gn
 --- a/ui/views/BUILD.gn
 +++ b/ui/views/BUILD.gn
@@ -353,3 +450,19 @@ diff --git a/ui/views/win/hwnd_message_handler.cc b/ui/views/win/hwnd_message_ha
    ScopedRedrawLock lock(this);
    LRESULT result = ::DefWindowProc(hwnd(), message, w_param, l_param);
    if (IsDestroyed()) {
+@@ -2285,6 +2291,7 @@
+ 
+ void HWNDMessageHandler::OnEnterSizeMove() {
+   user_resize_move_detector_.OnEnterSizeMove();
++  vela::OnWindowMove(true);
+   delegate_->HandleBeginWMSizeMove();
+   SetMsgHandled(FALSE);
+ }
+@@ -2318,6 +2325,7 @@
+ 
+ void HWNDMessageHandler::OnExitSizeMove() {
+   user_resize_move_detector_.OnExitSizeMove();
++  vela::OnWindowMove(false);
+   delegate_->HandleEndWMSizeMove();
+   SetMsgHandled(FALSE);
+   // If the window was moved to a monitor which has a fullscreen window active,
