@@ -94,6 +94,34 @@ diff --git a/chrome/browser/ui/profiles/profile_colors_util.cc b/chrome/browser/
        theme_service.GetUserColor().value_or(SK_ColorTRANSPARENT));
  }
  
+diff --git a/chrome/browser/ui/tabs/tab_favicon_theming.cc b/chrome/browser/ui/tabs/tab_favicon_theming.cc
+--- a/chrome/browser/ui/tabs/tab_favicon_theming.cc
++++ b/chrome/browser/ui/tabs/tab_favicon_theming.cc
+@@ -11,11 +11,14 @@
+ 
+ namespace tabs {
+ 
++// Vela: here the active tab is judged by the toolbar, which has its colour: the
++// tab itself may be painted with a light see-through one in a dark window.
++
+ gfx::ImageSkia ThemeFaviconForTab(const gfx::ImageSkia& source,
+                                   const ui::ColorProvider& color_provider) {
+   return favicon::ThemeFavicon(
+       source, color_provider.GetColor(kColorToolbarButtonIcon),
+-      color_provider.GetColor(kColorTabBackgroundActiveFrameActive),
++      color_provider.GetColor(kColorToolbar),
+       color_provider.GetColor(kColorTabBackgroundInactiveFrameActive));
+ }
+ 
+@@ -25,7 +28,7 @@
+     bool is_active) {
+   return favicon::ThemeMonochromeFavicon(
+       source, color_provider.GetColor(
+-                  is_active ? kColorTabBackgroundActiveFrameActive
++                  is_active ? kColorToolbar
+                             : kColorTabBackgroundInactiveFrameActive));
+ }
+ 
 diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
 --- a/chrome/browser/ui/views/frame/BUILD.gn
 +++ b/chrome/browser/ui/views/frame/BUILD.gn

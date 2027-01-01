@@ -33,7 +33,7 @@ diff --git a/chrome/browser/ui/color/chrome_color_mixers.cc b/chrome/browser/ui/
  
  namespace {
  
-@@ -41,6 +51,140 @@
+@@ -41,6 +51,157 @@
      return true;
    }
    return false;
@@ -163,6 +163,23 @@ diff --git a/chrome/browser/ui/color/chrome_color_mixers.cc b/chrome/browser/ui/
 +    // Calm over anything.
 +    mixer[kColorTabDividerFrameActive] = {SkColorSetRGB(0x80, 0x86, 0x90)};
 +    mixer[kColorTabDividerFrameInactive] = {SkColorSetRGB(0x80, 0x86, 0x90)};
++    // A tab of the panel's colour is lost when the panel takes the colour of
++    // what is behind, so the tab is always lighter than it.
++    const SkColor light = dark ? SkColorSetRGB(0x92, 0x9A, 0xA6) : SK_ColorWHITE;
++    const SkAlpha full = dark ? 0x73 : 0xC0;
++    const auto lighten = [&](int percent, ui::ColorId active,
++                             ui::ColorId inactive) {
++      mixer[active] = {SkColorSetA(light, full * percent / 100)};
++      mixer[inactive] = {SkColorSetA(light, full * percent / 100)};
++    };
++    lighten(100, kColorTabBackgroundActiveFrameActive,
++            kColorTabBackgroundActiveFrameInactive);
++    lighten(70, kColorTabBackgroundSelectedHoverFrameActive,
++            kColorTabBackgroundSelectedHoverFrameInactive);
++    lighten(55, kColorTabBackgroundSelectedFrameActive,
++            kColorTabBackgroundSelectedFrameInactive);
++    lighten(35, kColorTabBackgroundInactiveHoverFrameActive,
++            kColorTabBackgroundInactiveHoverFrameInactive);
 +  }
 +  for (const ui::ColorId id : std::initializer_list<ui::ColorId>{
 +           ui::kColorMenuBackground, kColorOmniboxResultsBackground,
@@ -174,7 +191,7 @@ diff --git a/chrome/browser/ui/color/chrome_color_mixers.cc b/chrome/browser/ui/
  }
  
  }  // namespace
-@@ -66,6 +210,12 @@
+@@ -66,6 +227,12 @@
    // Must be the last one in order to override other mixer colors.
    AddNativeChromeColorMixer(provider, key);
  

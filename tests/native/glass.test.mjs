@@ -65,6 +65,17 @@ for (const chosen of [1, 2]) test(`the window, a menu and a bubble are see-throu
   await until(() => !windows(b).some(w => w.cls === 'VelumGlass'), 'both closed');
   assert.ok(await b.targets());
 });
+// Brightness of the tabs, left to right, where there is nothing but their background. Our own plain window lies behind.
+const tabs = (main, color, count) => JSON.parse(execFileSync('py', ['-3.14', '-I', path.join(import.meta.dirname, 'over.py'), main, color, count], {encoding: 'utf8'}));
+for (const [name, scheme, color] of [['dark over dark', 2, '101010'], ['dark over light', 2, 'f0f0f0'], ['light over dark', 1, '101010'], ['light over light', 1, 'f0f0f0']]) test(`the active tab stands out in the strong look: ${name}`, async () => {
+  const b = await open(`glass-tab-${scheme}-${color}`, {localState: {vela: {glass_level: 2}}, prefs: {browser: {theme: {color_scheme: scheme, color_scheme2: scheme}}}});
+  const pages = []; for (let i = 0; i < 5; i++) pages.push(await b.open('data:text/html,<title>x</title>'));
+  await b.send('Target.activateTarget', {targetId: pages[2].targetId}); await sleep(700);
+  const [, , first, active, last] = tabs(main(b), color, 6);
+  assert.ok(Math.abs(first - last) <= 3, `others are alike: ${first} ${last}`);
+  assert.ok(active - first >= 15, `active ${active}, others ${first}`);
+  await b.close();
+});
 // Windows tells of a move with 0x231 and of its end with 0x232.
 const move = (id, seconds = 1.2) => execFileSync('py', ['-3.14', '-I', '-c', `import ctypes as C,ctypes.wintypes as W,time,math
 u=C.windll.user32;h=W.HWND(${id});r=W.RECT();u.GetWindowRect(h,C.byref(r));u.SendMessageW(h,0x231,0,0);t=time.time()

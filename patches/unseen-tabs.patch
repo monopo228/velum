@@ -117,7 +117,19 @@ diff --git a/chrome/browser/ui/tab_ui_helper.cc b/chrome/browser/ui/tab_ui_helpe
  #include "components/tabs/public/tab_interface.h"
  #include "components/tabs/public/tab_network_state.h"
  #include "content/public/browser/navigation_controller.h"
-@@ -406,6 +409,33 @@
+@@ -63,8 +66,9 @@
+   const BrowserWindowInterface* const window = tab->GetBrowserWindowInterface();
+   const bool frame_active = window && window->IsActive();
+   if (tab->IsActivated()) {
+-    return frame_active ? kColorTabBackgroundActiveFrameActive
+-                        : kColorTabBackgroundActiveFrameInactive;
++    // Vela: the tab itself may be painted with a light see-through colour in a
++    // dark window.
++    return kColorToolbar;
+   }
+   return frame_active ? kColorTabBackgroundInactiveFrameActive
+                       : kColorTabBackgroundInactiveFrameInactive;
+@@ -406,6 +410,33 @@
    tab_ui_change_callbacks_.Notify();
  }
  

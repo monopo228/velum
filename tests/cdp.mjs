@@ -108,6 +108,7 @@ export async function launch(name, {extension = true, args = [], prefs, localSta
       return page;
     },
     async close() {
+      if (child.exitCode !== null || child.signalCode) return;  // A second call would wait for an answer from no one.
       const exited = new Promise(r => child.once('exit', r));
       await send('Browser.close').catch(() => {});
       await Promise.race([exited, sleep(4000).then(() => child.kill())]);
