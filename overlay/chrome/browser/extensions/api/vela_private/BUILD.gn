@@ -26,6 +26,7 @@ source_set("vela_private") {
     "//url",
     "//vela:browser",
     "//vela:extensions",
+    "//vela:glass",
     "//vela:import",
     "//vela:media",
     "//vela:selection_options",

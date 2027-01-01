@@ -35,9 +35,10 @@
       const sheet = new CSSStyleSheet();
       sheet.replaceSync(`:host{all:initial!important;color-scheme:light dark!important}
         div{position:fixed;margin:0;padding:6px 11px;max-width:min(360px,calc(100vw - 16px));border:1px solid light-dark(#0001,#fff2);border-radius:9px;
-          background:light-dark(#fff,#1c2842);color:light-dark(#121b2c,#e9eef7);box-shadow:0 6px 22px #0004;pointer-events:none;
+          background:var(--glass-color,light-dark(#fff,#1c2842));backdrop-filter:var(--glass-blur,none);color:light-dark(#121b2c,#e9eef7);box-shadow:0 6px 22px #0004;pointer-events:none;
           font:15px/1.4 "Segoe UI",system-ui,sans-serif;overflow-wrap:anywhere}`);
       root.adoptedStyleSheets = [sheet];
+      $glass(root);
       box = root.appendChild(document.createElement('div'));
       box.setAttribute('role', 'status');
       box.lang = document.documentElement.lang;

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {execFileSync, spawnSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import test, {after} from 'node:test';
 import {launch, sleep, until} from '../cdp.mjs';
@@ -64,6 +65,62 @@ for (const chosen of [1, 2]) test(`the window, a menu and a bubble are see-throu
   ui(b.pid, 'key', bubble.id, '0x1b');
   await until(() => !windows(b).some(w => w.cls === 'VelumGlass'), 'both closed');
   assert.ok(await b.targets());
+});
+// Windows with a colour of their own inside: the card of a tab, the search among tabs, suggestions of a field.
+const focus = id => execFileSync('py', ['-3.14', '-I', '-c', `import ctypes as C,ctypes.wintypes as W\nC.windll.user32.SetWindowPos(W.HWND(${id}),W.HWND(-1),0,0,0,0,0x13)\nfor m,w in ((0x86,1),(6,1),(7,0)):C.windll.user32.SendMessageW(W.HWND(${id}),m,w,0)`]);
+for (const chosen of [0, 2]) test(`small windows: ${NAMES[chosen]}`, async () => {
+  const b = await open(`glass-small${chosen}`, {localState: {vela: {glass_level: chosen}}});
+  const server = http.createServer((_, r) => r.writeHead(200, {'content-type': 'text/html'}).end('<title>x</title><input id=i list=l style="position:fixed;left:300px;top:60px"><datalist id=l><option>one<option>two</datalist>'));
+  await new Promise(r => server.listen(0, '127.0.0.1', r)); server.unref();
+  const page = await b.open(`http://127.0.0.1:${server.address().port}`); await sleep(600);
+  const id = main(b), others = () => windows(b).filter(w => w.id !== id), glass = () => others().filter(w => w.cls === 'VelumGlass').length;
+  const seen = async name => { await until(() => others().some(w => w.cls === 'Chrome_WidgetWin_1'), name); await sleep(300); assert.equal(glass(), chosen ? 1 : 0, name); };
+  const closed = name => until(() => !others().length, `${name} closed`);
+  focus(id); await sleep(400);
+  for (let n = 0; n < 2; n++) { for (const type of ['mousePressed', 'mouseReleased']) await page.cdp('Input.dispatchMouseEvent', {type, x: 350, y: 70, button: 'left', clickCount: 1}); await sleep(600); }
+  await page.cdp('Input.dispatchKeyEvent', {type: 'rawKeyDown', key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40});
+  await seen('suggestions');
+  ui(b.pid, 'key', id, '0x1b'); await closed('suggestions');
+  for (let n = 0; n < 6 && !others().length; n++) { ui(b.pid, 'key', id, '0x75'); await sleep(900); }  // F6 goes round the panels.
+  await seen('card of the tab');
+  ui(b.pid, 'key', id, '0x1b'); await closed('card');
+  ui(b.pid, 'click', id, 28, 20);
+  await seen('search among tabs');
+  const search = await until(async () => (await b.targets()).find(t => t.url.startsWith('chrome://tab-search')), 'page of the search');
+  const color = await (await b.attach(search.targetId)).eval(`getComputedStyle(document.documentElement).getPropertyValue('--color-tab-search-background').trim()`);
+  assert.equal(/^#[0-9a-f]{6}00$|, ?0(\.0+)?\)$/i.test(color), Boolean(chosen), color);
+});
+// What the extension draws in pages.
+const PANELS = [['media/page.js', () => globalThis.velaMedia.menu(100, 100), 'menu'], ['translate/panel.js', () => globalThis.velaTranslate.open({text: 'Good morning', to: 'ru'}), 'dialog'],
+  ['qr/ui.js', () => globalThis.velaQrUi.showScreen([{text: 'x', points: [[.5, .5], [.6, .5], [.6, .6], [.5, .6]]}]), 'dialog'], ['speech/content.js', null, 'status']];
+for (const chosen of [0, 1, 2]) test(`panels in pages: ${NAMES[chosen]}`, async () => {
+  const b = await open(`glass-panels${chosen}`, {headed: false, localState: {vela: {glass_level: chosen}}});
+  const found = await until(async () => (await b.targets()).find(t => t.type === 'service_worker' && t.url.endsWith('/background/main.js')), 'worker');
+  const worker = await b.attach(found.targetId);
+  await until(async () => (await worker.eval(`chrome.storage.local.get('glass')`).catch(() => ({}))).glass === chosen, 'the level is stored');
+  const server = http.createServer((_, r) => r.writeHead(200, {'content-type': 'text/html'}).end('<body><img style="position:fixed;left:0;top:0" width=300 height=300 src="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22300%22><rect width=%22300%22 height=%22300%22 fill=%22red%22/></svg>">'));
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const root = `http://127.0.0.1:${server.address().port}`;
+  try {
+    for (const [file, show, role] of PANELS) {
+      const page = await b.open(root); await sleep(400);
+      await worker.eval(`(async () => { const tab = (await chrome.tabs.query({url: '${root}/*'})).at(-1), target = {tabId: tab.id};
+        await chrome.scripting.executeScript({target, files: ['shared/t.js', 'shared/glass.js', '${file}']});
+        ${show ? `await chrome.scripting.executeScript({target, func: ${show}})` : `await chrome.tabs.sendMessage(tab.id, {target: 'speech-ui', type: 'toast', text: 'x'}).catch(() => {})`}; })()`);
+      await page.cdp('DOM.enable'); await page.cdp('CSS.enable');
+      const filter = await until(async () => {
+        const {root: top} = await page.cdp('DOM.getDocument', {depth: -1, pierce: true});
+        const find = node => (node.attributes ?? []).some((each, i, all) => i % 2 && all[i - 1] === 'role' && each === role) ? node : [...node.children ?? [], ...node.shadowRoots ?? []].map(find).find(Boolean);
+        const node = find(top); if (!node) return;
+        const {computedStyle} = await page.cdp('CSS.getComputedStyleForNode', {nodeId: node.nodeId});
+        const value = name => computedStyle.find(each => each.name === name).value;
+        return {blur: value('backdrop-filter').includes('blur'), solid: !/rgba|\//.test(value('background-color'))};
+      }, file);
+      await sleep(100);
+      assert.deepEqual(filter, {blur: chosen > 0, solid: chosen === 0}, file);
+      await b.send('Target.closeTarget', {targetId: page.targetId});
+    }
+  } finally { server.close(); await b.close(); }
 });
 // Brightness of the tabs, left to right, where there is nothing but their background. Our own plain window lies behind.
 const tabs = (main, color, count) => JSON.parse(execFileSync('py', ['-3.14', '-I', path.join(import.meta.dirname, 'over.py'), main, color, count], {encoding: 'utf8'}));

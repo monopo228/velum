@@ -90,7 +90,7 @@
       :host{color-scheme:light dark}
       div{font:13px/1.4 "Segoe UI",sans-serif;display:flex;gap:10px;align-items:center;
         padding:8px 8px 8px 12px;border-radius:10px;
-        background:light-dark(#fff,#2b2c30);color:light-dark(#1f2024,#e9e9ec);
+        background:var(--glass-color,light-dark(#fff,#2b2c30));backdrop-filter:var(--glass-blur,none);color:light-dark(#1f2024,#e9e9ec);
         box-shadow:0 4px 18px #0004,0 0 0 1px light-dark(#0001,#fff2)}
       button{font:inherit;border:0;border-radius:7px;padding:5px 10px;cursor:pointer;
         background:light-dark(#2457d6,#8fb0ff);color:light-dark(#fff,#10214d)}
@@ -99,6 +99,7 @@
       </style><div role="status"><span>${$t('Сайт заблокировал вставку')}</span>
       <button class="go">${$t('Вставить принудительно')}</button>
       <button class="x" aria-label="${$t('Закрыть')}">✕</button></div>`;
+    $glass(shadow);
     const rect = field.getBoundingClientRect();
     const below = rect.bottom + 56 < innerHeight;
     host.style.top = `${Math.max(8, below ? rect.bottom + 6 : rect.top - 50)}px`;

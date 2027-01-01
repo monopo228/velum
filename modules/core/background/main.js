@@ -9,8 +9,9 @@ import * as qr from '../qr/background.js';
 import * as viewer from '../viewer/background.js';
 import * as media from '../media/background.js';
 import * as sync from '../sync/background.js';
+import * as glass from './glass.js';
 
-for (const [name, module] of Object.entries({ntp, paste, quick, speech, translate, qr, viewer, media, sync})) {
+for (const [name, module] of Object.entries({ntp, paste, quick, speech, translate, qr, viewer, media, sync, glass})) {
   try {
     module.init();
   } catch (error) {

@@ -39,6 +39,9 @@ COMPONENT_EXPORT(VELA_GLASS) bool AreWindowsEffectsOn();
 COMPONENT_EXPORT(VELA_GLASS) uint8_t GetGlassPanelAlpha(bool dark);
 // The same for menus and bubbles.
 COMPONENT_EXPORT(VELA_GLASS) uint8_t GetGlassMenuAlpha(bool dark);
+// The same for what the browser blurs itself, inside its own window. Windows
+// also evens out the brightness of what is behind, and that is missing here.
+COMPONENT_EXPORT(VELA_GLASS) uint8_t GetGlassLayerAlpha(bool dark);
 
 // Told when the user begins to move a window and when that ends.
 COMPONENT_EXPORT(VELA_GLASS)

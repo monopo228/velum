@@ -51,7 +51,7 @@ async function scan({pixels, url, area, playing}, sender) {
   if (!codes && area && sender.frameId === 0) codes = await decodeBlob(await capture(sender.tab), {crop: area});
   if (codes?.length) {
     await chrome.scripting.executeScript({
-      target: {tabId: sender.tab.id, documentIds: [sender.documentId]}, files: ['shared/t.js', 'qr/ui.js']});
+      target: {tabId: sender.tab.id, documentIds: [sender.documentId]}, files: ['shared/t.js', 'shared/glass.js', 'qr/ui.js']});
   }
   return {codes: withLinks(codes ?? [])};
 }
@@ -85,7 +85,7 @@ async function captureNow(tab) {
 
 async function scanVisible(tabId) {
   const codes = withLinks(await decodeBlob(await capture(await chrome.tabs.get(tabId)), {sides: [1400, 4000]}));
-  await chrome.scripting.executeScript({target: {tabId}, files: ['shared/t.js', 'qr/ui.js']});
+  await chrome.scripting.executeScript({target: {tabId}, files: ['shared/t.js', 'shared/glass.js', 'qr/ui.js']});
   await chrome.scripting.executeScript({target: {tabId},
     func: found => globalThis.velaQrUi.showScreen(found), args: [codes]});
   return {codes};

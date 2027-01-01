@@ -230,12 +230,13 @@
     const shadow = host.attachShadow({mode: 'closed'});
     shadow.innerHTML = `<style>
       :host{color-scheme:light dark}
-      [role=menu]{font:13px/1.35 "Segoe UI",sans-serif;padding:5px;border-radius:12px;min-width:216px;background:light-dark(#fff,#1c2842);color:light-dark(#121b2c,#e9eef7);
+      [role=menu]{font:13px/1.35 "Segoe UI",sans-serif;padding:5px;border-radius:12px;min-width:216px;background:var(--glass-color,light-dark(#fff,#1c2842));backdrop-filter:var(--glass-blur,none);color:light-dark(#121b2c,#e9eef7);
         box-shadow:0 6px 24px #0005,0 0 0 1px light-dark(#0001,#fff2)}
       button{all:unset;box-sizing:border-box;display:block;width:100%;padding:9px 12px;border-radius:8px;cursor:default}
       button:is(:hover,:focus-visible){background:light-dark(#eef4fa,#2a3856)}
       p{margin:0;padding:9px 12px}
       </style><div role="menu" aria-label="${$t('Картинка')}"></div>`;
+    $glass(shadow);
     const box = shadow.querySelector('div');
     const say = (text, last = true) => {
       const line = document.createElement('p');

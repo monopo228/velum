@@ -105,7 +105,7 @@ async function readTab(tabId, mode, frameId = 0, fallbackText = '') {
     if (mode === 'article') {
       await chrome.scripting.executeScript({target, files: ['speech/vendor/readability/Readability.js']});
     }
-    await chrome.scripting.executeScript({target, files: ['shared/t.js', 'speech/content.js']});
+    await chrome.scripting.executeScript({target, files: ['shared/t.js', 'shared/glass.js', 'speech/content.js']});
     const [{result}] = await chrome.scripting.executeScript(
         {target, func: how => globalThis.velaSpeech.collect(how), args: [mode]});
     collected = result;
@@ -140,7 +140,7 @@ async function begin(blocks, lang, from) {
 }
 
 const showPlayer = async (tabId, frameId) => {
-  await chrome.scripting.executeScript({target: {tabId, frameIds: [frameId]}, files: ['shared/t.js', 'speech/content.js']});
+  await chrome.scripting.executeScript({target: {tabId, frameIds: [frameId]}, files: ['shared/t.js', 'shared/glass.js', 'speech/content.js']});
   await chrome.tabs.sendMessage(tabId, {target: 'speech-ui', type: 'player'}, {frameId});
 };
 

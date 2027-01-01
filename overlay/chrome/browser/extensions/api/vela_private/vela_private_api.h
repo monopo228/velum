@@ -37,6 +37,16 @@ class VelaPrivateSetQuickButtonFunction : public ExtensionFunction {
   ResponseAction Run() override;
 };
 
+class VelaPrivateGetGlassFunction : public ExtensionFunction {
+ public:
+  DECLARE_EXTENSION_FUNCTION("velaPrivate.getGlass", UNKNOWN)
+
+ private:
+  ~VelaPrivateGetGlassFunction() override = default;
+
+  ResponseAction Run() override;
+};
+
 class VelaPrivateGetSelectionOptionsFunction : public ExtensionFunction {
  public:
   DECLARE_EXTENSION_FUNCTION("velaPrivate.getSelectionOptions", UNKNOWN)

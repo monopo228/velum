@@ -101,7 +101,7 @@ export async function openPanel(tabId, {text, to}) {
   if (!text?.trim()) throw new Error($t('Нет выделенного текста'));
   const message = {target: 'translate-ui', type: 'panel', text, to};
   try {
-    await chrome.scripting.executeScript({target: {tabId}, files: ['shared/t.js', 'translate/panel.js']});
+    await chrome.scripting.executeScript({target: {tabId}, files: ['shared/t.js', 'shared/glass.js', 'translate/panel.js']});
     await chrome.tabs.sendMessage(tabId, message, {frameId: 0});
   } catch {
     // Built-in pages and the PDF viewer: the same panel in its own window.
@@ -127,7 +127,7 @@ function registerScripts() {
   registering = registering.then(async () => {
     const {hover, subtitles} = await config();
     for (const [id, on, extra] of [['hover', hover, {matchOriginAsFallback: true}], ['subtitles', subtitles, {}]]) {
-      const script = {id: `vela-${id}`, js: [`translate/${id}.js`], matches: ['<all_urls>'], allFrames: true,
+      const script = {id: `vela-${id}`, js: ['shared/glass.js', `translate/${id}.js`], matches: ['<all_urls>'], allFrames: true,
         runAt: 'document_idle', persistAcrossSessions: true, ...extra};
       const present = (await chrome.scripting.getRegisteredContentScripts({ids: [script.id]})).length > 0;
       if (on) await (present ? chrome.scripting.updateContentScripts([script]) : chrome.scripting.registerContentScripts([script]));
@@ -200,7 +200,7 @@ export async function translatePage(tabId, to, keep = false) {
   const page = await pageLanguage(tabId);
   const source = !page || page === family(target) ? null :
     {code: page, name: languageInText(page), always: always.includes(page)};
-  await chrome.scripting.executeScript({target: {tabId, allFrames: true}, files: ['shared/t.js', 'translate/page.js']});
+  await chrome.scripting.executeScript({target: {tabId, allFrames: true}, files: ['shared/t.js', 'shared/glass.js', 'translate/page.js']});
   const [{result}] = await chrome.scripting.executeScript({target: {tabId, allFrames: true},
     func: (...values) => globalThis.velaPage.toggle(...values), args: [known(to) ?? target, source, keep]});
   globalThis.chrome.velaPrivate?.setPageTranslated(tabId, result === 'translated');

@@ -70,6 +70,7 @@ def make(page):
     features = ''.join(f'<article class="feature"><div><h3>{esc(title)}</h3><p>{esc(text)}</p></div>{picture(p, image, alt, "loading=lazy decoding=async")}</article>\n'
                        for image, title, text, alt in p['features'])
     items = lambda texts: ''.join(f'<li>{fill(each)}</li>\n' for each in texts)
+    looks = ''.join(picture(p, image, alt, 'loading=lazy decoding=async') + '\n' for image, alt in p['looks'])
     faq = ''.join(f'<details><summary>{esc(q)}</summary><p>{fill(answer)}</p></details>\n' for q, answer in p['faq'])
     return f'''<!doctype html>
 <html lang="{p['lang']}">
@@ -111,6 +112,9 @@ def make(page):
 <section id="{p['table_id']}"><div class="wrap"><h2>{esc(p['table_title'])}</h2><p>{esc(p['table_text'])}</p>
 <div class="table"><table><thead><tr><th scope="col">{p['table_head'][0]}</th><th scope="col">{p['table_head'][1]}</th></tr></thead><tbody>
 {rows}</tbody></table></div></div></section>
+<section><div class="wrap"><h2>{esc(p['looks_title'])}</h2><p>{esc(p['looks_text'])}</p>
+<div class="looks">
+{looks}</div></div></section>
 <section id="{p['features_id']}"><div class="wrap"><h2>{esc(p['features_title'])}</h2>
 {features}</div></section>
 <section><div class="wrap"><h2>{esc(p['more_title'])}</h2><ul class="more">

@@ -48,6 +48,7 @@
       ],
       "js": [
         "shared/t.js",
+        "shared/glass.js",
         "paste/content.js",
         "media/content.js"
       ],

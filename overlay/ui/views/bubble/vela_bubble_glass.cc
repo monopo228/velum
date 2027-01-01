@@ -6,8 +6,10 @@
 #include "ui/aura/window_tree_host.h"
 #include "ui/color/color_provider_key.h"
 #include "ui/display/win/screen_win.h"
+#include "ui/views/border.h"
 #include "ui/views/bubble/bubble_border.h"
 #include "ui/views/bubble/bubble_frame_view.h"
+#include "ui/views/widget/root_view.h"
 
 namespace views {
 
@@ -67,12 +69,14 @@ void VelaBubbleGlass::Update(bool visible) {
       non_client_view
           ? static_cast<BubbleFrameView*>(non_client_view->frame_view())
           : nullptr;
-  if (!visible || !frame || !frame->bubble_border()) {
+  const Border* const border =
+      frame ? frame->bubble_border() : bubble->GetRootView()->GetBorder();
+  if (!visible || !border) {
     pane_.Hide();
     return;
   }
   gfx::Rect bounds = bubble->GetWindowBoundsInScreen();
-  bounds.Inset(frame->bubble_border()->GetInsets());
+  bounds.Inset(border->GetInsets());
   pane_.Show(display::win::GetScreenWin()
                  ->DIPToScreenRect(WindowOf(bubble), bounds)
                  .ToRECT(),

@@ -40,7 +40,7 @@ test('a row opens its options in place, and an address opens the row', {skip}, a
     const page = await browser.open(`chrome://settings/${section}?vela=${name}`);
     const height = await until(() => page.eval(`(() => { ${ALL} return all('vela-row').find(row => row.name === '${name}')?.shadowRoot.querySelector('iframe')?.offsetHeight; })()`), `${name} has a height`);
     assert.ok(height > 100, `${name}: ${height}`);
-    assert.ok(await inFrame(path, `document.querySelectorAll('${field}').length > 0 && getComputedStyle(document.querySelector('h1')).display === 'none' && document.documentElement.scrollHeight <= innerHeight + 1`), name);
+    await until(() => inFrame(path, `document.querySelectorAll('${field}').length > 0 && getComputedStyle(document.querySelector('h1')).display === 'none' && document.documentElement.scrollHeight <= innerHeight + 1`), `${name} is complete`);
     await shoot(page, `row-${name}`);
     // Closed with a press on the line, opened with another.
     const press = () => page.eval(`(() => { ${ALL} const row = all('vela-row').find(row => row.name === '${name}'); row.shadowRoot.querySelector('cr-expand-button').click(); })()`);

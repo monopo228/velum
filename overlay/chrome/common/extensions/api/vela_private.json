@@ -80,6 +80,16 @@
         }
       },
       {
+        "name": "getGlass",
+        "type": "function",
+        "description": "How see-through menus are in this run of the browser: 0, 1 or 2, see vela/ui/glass.h.",
+        "parameters": [],
+        "returns_async": {
+          "name": "callback",
+          "parameters": [{"name": "level", "type": "integer"}]
+        }
+      },
+      {
         "name": "getSelectionOptions",
         "type": "function",
         "description": "What the context menu says about the selected text, see vela/selection/options.cc.",

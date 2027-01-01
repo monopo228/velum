@@ -22,6 +22,11 @@ RU = dict(
            ('Блокировка рекламы', 'uBlock Origin Lite уже внутри'),
            ('Расширения', 'Ставятся из Интернет-магазина Chrome'),
            ('Алиса и сервисы Яндекса', None, 'Нет'), ('Голосовой перевод видео', None, 'Пока нет'), ('Версия для телефона', None, 'Пока нет')],
+    looks_title='Сквозь меню видно страницу',
+    looks_text='Окно, меню и подсказки в Windows 11 полупрозрачные: под ними мягко проступает то, что на экране. Прозрачность можно усилить, как на этих снимках, оставить обычной или выключить.',
+    looks=[('look-menu', 'Полупрозрачное меню правой кнопки поверх картинки с закатом, тёмная тема'),
+           ('look-main', 'Полупрозрачное главное меню поверх картинок моря и гор, светлая тема'),
+           ('look-card', 'Полупрозрачная карточка вкладки с её изображением поверх картинки')],
     features_id='vozmozhnosti', features_title='Что умеет Velum',
     features=[
         ('menu', 'Ответ прямо в меню', 'Выделите цену, размер, время, пример или адрес и нажмите правую кнопку. Меню покажет сумму в вашей валюте, привычные единицы, ваше местное время, результат или место на карте.', 'Меню правой кнопки: 100 долларов в рублях и евро, рядом единицы, время, карта и перевод'),
@@ -70,6 +75,11 @@ EN = dict(
            ('Ad blocking', 'uBlock Origin Lite is included'),
            ('Extensions', 'From the Chrome Web Store'),
            ('Alice and services of Yandex', None, 'No'), ('Voice-over translation of video', None, 'Not yet'), ('Version for phones', None, 'Not yet')],
+    looks_title='The page shows through the menu',
+    looks_text='On Windows 11 the window, menus and hints are see-through, and what is on the screen softly shines from below. The effect can be made stronger, as in these pictures, left as it is or switched off.',
+    looks=[('look-menu', 'A see-through context menu over a picture of a sunset, dark theme'),
+           ('look-main', 'The see-through main menu over pictures of the sea and mountains, light theme'),
+           ('look-card', 'The see-through card of a tab with its preview over a picture')],
     features_id='features', features_title='What Velum does',
     features=[
         ('menu', 'The answer is in the menu', 'Select a price, a size, a time, a sum or an address and right-click. The menu shows it in your currency, units and time zone, or opens a map.', 'Context menu with 100 dollars in other currencies, next to it units, time, a map and a translation'),

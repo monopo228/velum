@@ -1,6 +1,7 @@
 // New tab page. Paints from the snapshot first, then from the store. Heavy
 // parts (design engine, editor, settings) are imported when they are needed.
 import '../shared/t.js';
+import '../shared/glass.js';
 import * as store from './store.js';
 import {assetUrl, collectGarbage, getAsset} from './assets.js';
 import {createTile, el, viewOf} from './tile.js';
@@ -10,6 +11,8 @@ import * as settingsStore from '../shared/settings.js';
 const $ = id => document.getElementById(id);
 const root = document.documentElement;
 const grid = $('grid');
+// How much of their colour menus keep, see ntp.css.
+$glass.level().then(level => root.style.setProperty('--see', ['100%', '74%', '62%'][level]));
 const snapshot = window.ntpSnapshot;
 let items = {};
 let settings = {...DEFAULTS};

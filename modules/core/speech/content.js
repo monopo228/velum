@@ -145,7 +145,7 @@
     *{box-sizing:border-box}
     .bar{position:fixed;inset:auto 16px 16px auto;margin:0;padding:4px 6px;border:1px solid light-dark(#0002,#fff3);
       border-radius:12px;display:flex;align-items:center;gap:2px;font:13px/1.3 "Segoe UI",system-ui,sans-serif;
-      background:light-dark(#fff,#1c2842);color:light-dark(#121b2c,#e9eef7);box-shadow:0 4px 18px #0003;max-width:calc(100vw - 32px)}
+      background:var(--glass-color,light-dark(#fff,#1c2842));backdrop-filter:var(--glass-blur,none);color:light-dark(#121b2c,#e9eef7);box-shadow:0 4px 18px #0003;max-width:calc(100vw - 32px)}
     .bar.window{inset:8px;box-shadow:none;border:0;justify-content:center}
     button,select{font:inherit;color:inherit;background:transparent;border:0;border-radius:8px;height:30px;cursor:pointer}
     button{width:30px;padding:0;display:grid;place-items:center}
@@ -182,6 +182,7 @@
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(CSS_TEXT);
     root.adoptedStyleSheets = [sheet];
+    globalThis.$glass?.(root);
     const bar = root.appendChild(document.createElement('div'));
     bar.className = standalone ? 'bar window' : 'bar';
     bar.setAttribute('role', 'toolbar');
@@ -243,6 +244,7 @@
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(CSS_TEXT);
     root.adoptedStyleSheets = [sheet];
+    globalThis.$glass?.(root);
     const bar = root.appendChild(document.createElement('div'));
     bar.className = 'bar';
     bar.setAttribute('role', 'status');

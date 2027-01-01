@@ -13,7 +13,7 @@ export function init() {
   handle('media', {
     async menu({x, y}, {tab, frameId}) {
       const target = {tabId: tab.id, frameIds: [frameId]};
-      await chrome.scripting.executeScript({target, files: ['shared/t.js', 'media/page.js']});
+      await chrome.scripting.executeScript({target, files: ['shared/t.js', 'shared/glass.js', 'media/page.js']});
       await chrome.scripting.executeScript({target, func: (px, py) => globalThis.velaMedia.menu(px, py), args: [x, y]});
     },
     // Without cookies: a page must not learn more than anybody could.

@@ -73,6 +73,17 @@ uint8_t GetGlassMenuAlpha(bool dark) {
   }
 }
 
+uint8_t GetGlassLayerAlpha(bool dark) {
+  switch (g_level) {
+    case GlassLevel::kOff:
+      return 255;
+    case GlassLevel::kUsual:
+      return 191;
+    case GlassLevel::kStrong:
+      return dark ? 172 : 160;
+  }
+}
+
 void SetWindowMoveCallback(base::RepeatingCallback<void(bool)> callback) {
   MoveCallback() = std::move(callback);
 }

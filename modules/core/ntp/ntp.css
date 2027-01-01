@@ -147,7 +147,7 @@ main { container-type: inline-size; min-height: 100vh; display: flex; flex-direc
 #empty p { margin: 0 0 22px; opacity: .8; }
 
 /* A tip or an offer, see hints/card.js. */
-.hint-card { position: fixed; left: 20px; bottom: 20px; z-index: 5; width: min(360px, calc(100vw - 40px)); max-height: calc(100vh - 40px); overflow: auto; padding: 14px 18px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--text); box-shadow: 0 12px 32px #0003; animation: arrive .25s ease-out; }
+.hint-card { position: fixed; left: 20px; bottom: 20px; z-index: 5; width: min(360px, calc(100vw - 40px)); max-height: calc(100vh - 40px); overflow: auto; padding: 14px 18px 16px; border: 1px solid var(--line); border-radius: 16px; background: color-mix(in srgb, var(--panel) var(--see, 100%), transparent); backdrop-filter: blur(30px) saturate(1.4); color: var(--text); box-shadow: 0 12px 32px #0003; animation: arrive .25s ease-out; }
 @keyframes arrive { from { opacity: 0; translate: 0 10px; } }
 .hint-card header { display: flex; align-items: center; gap: 8px; margin: 0 -8px 2px 0; }
 .hint-card h2 { margin: 0; font-size: 16px; font-weight: 650; }
@@ -169,7 +169,7 @@ main { container-type: inline-size; min-height: 100vh; display: flex; flex-direc
 #add { right: 60px; }
 .corner svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 
-.menu { position: fixed; inset: auto; margin: 0; min-width: 250px; max-height: 90vh; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); box-shadow: 0 12px 32px #0004; }
+.menu { position: fixed; inset: auto; margin: 0; min-width: 250px; max-height: 90vh; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--panel) var(--see, 100%), transparent); backdrop-filter: blur(30px) saturate(1.4); color: var(--text); box-shadow: 0 12px 32px #0004; }
 .menu button { display: flex; justify-content: space-between; gap: 24px; width: 100%; padding: 7px 12px; border: 0; border-radius: 7px; background: none; text-align: left; }
 .menu button:is(:hover, :focus-visible) { background: var(--raised); outline: none; }
 .menu hr { border: 0; border-top: 1px solid var(--line); margin: 6px 0; }

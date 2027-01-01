@@ -11,6 +11,21 @@ diff --git a/chrome/browser/infobars/infobar_features.cc b/chrome/browser/infoba
  
  BASE_FEATURE_PARAM(bool,
                     kEnableAll,
+diff --git a/chrome/browser/resources/tab_search/tab_search_page.css b/chrome/browser/resources/tab_search/tab_search_page.css
+--- a/chrome/browser/resources/tab_search/tab_search_page.css
++++ b/chrome/browser/resources/tab_search/tab_search_page.css
+@@ -132,10 +132,8 @@
+   height: var(--mwb-list-section-title-height);
+   padding-inline-end: 28px;
+   padding-inline-start: var(--mwb-list-item-horizontal-margin);
+-  position: sticky;
+-  top: 0;
++  /* Vela: not sticky, the list would show through the see-through colour. */
+   user-select: none;
+-  z-index: 1000;
+ }
+ 
+ cr-expand-button {
 diff --git a/chrome/browser/ui/color/BUILD.gn b/chrome/browser/ui/color/BUILD.gn
 --- a/chrome/browser/ui/color/BUILD.gn
 +++ b/chrome/browser/ui/color/BUILD.gn
@@ -121,6 +136,160 @@ diff --git a/chrome/browser/ui/tabs/tab_favicon_theming.cc b/chrome/browser/ui/t
 +                  is_active ? kColorToolbar
                              : kColorTabBackgroundInactiveFrameActive));
  }
+ 
+diff --git a/chrome/browser/ui/views/BUILD.gn b/chrome/browser/ui/views/BUILD.gn
+--- a/chrome/browser/ui/views/BUILD.gn
++++ b/chrome/browser/ui/views/BUILD.gn
+@@ -1525,6 +1525,7 @@
+   deps = [
+     ":layout_provider",
+     ":theme_copying_widget",
++    "//vela:glass",
+     "//base:i18n",
+     "//build:buildflag_header_h",
+     "//chrome/app:generated_resources",
+diff --git a/chrome/browser/ui/views/autofill/popup/popup_base_view.cc b/chrome/browser/ui/views/autofill/popup/popup_base_view.cc
+--- a/chrome/browser/ui/views/autofill/popup/popup_base_view.cc
++++ b/chrome/browser/ui/views/autofill/popup/popup_base_view.cc
+@@ -36,6 +36,7 @@
+ #include "ui/views/accessibility/view_accessibility.h"
+ #include "ui/views/border.h"
+ #include "ui/views/bubble/bubble_border.h"
++#include "ui/views/bubble/vela_bubble_glass.h"
+ #include "ui/views/focus/focus_manager.h"
+ #include "ui/views/layout/layout_provider.h"
+ #include "ui/views/view_tracker.h"
+@@ -319,7 +320,18 @@
+                               new_widget_activatable_);
+   }
+ 
++  GetWidget()->GetRootView()->SetBackground(nullptr);  // It knows the border.
+   GetWidget()->GetRootView()->SetBorder(CreateBorder());
++  if (views::VelaBubbleGlass::IsPossibleFor(GetWidget())) {
++    // Vela: everything inside is see-through, this is the only colour.
++    views::View* const root = GetWidget()->GetRootView();
++    auto* const border = static_cast<views::BubbleBorder*>(root->GetBorder());
++    border->set_background_color(ui::kColorMenuBackground);
++    root->SetBackground(std::make_unique<views::BubbleBackground>(border));
++    if (initialize_widget) {
++      views::VelaBubbleGlass::PutBehind(GetWidget());
++    }
++  }
+   bool enough_height = DoUpdateBoundsAndRedrawPopup();
+   // If there is insufficient height, DoUpdateBoundsAndRedrawPopup() hides and
+   // thus deletes |this|. Hence, there is nothing else to do.
+diff --git a/chrome/browser/ui/views/bubble/BUILD.gn b/chrome/browser/ui/views/bubble/BUILD.gn
+--- a/chrome/browser/ui/views/bubble/BUILD.gn
++++ b/chrome/browser/ui/views/bubble/BUILD.gn
+@@ -45,6 +45,8 @@
+   ]
+   deps = [
+     "//chrome/browser/ui/webui/top_chrome",
++    "//chrome/common:constants",
++    "//vela:glass",
+     "//components/input",
+     "//ui/webui",
+   ]
+diff --git a/chrome/browser/ui/views/bubble/webui_bubble_dialog_view.cc b/chrome/browser/ui/views/bubble/webui_bubble_dialog_view.cc
+--- a/chrome/browser/ui/views/bubble/webui_bubble_dialog_view.cc
++++ b/chrome/browser/ui/views/bubble/webui_bubble_dialog_view.cc
+@@ -7,6 +7,7 @@
+ #include <optional>
+ 
+ #include "build/build_config.h"
++#include "chrome/common/webui_url_constants.h"
+ #include "components/input/native_web_keyboard_event.h"
+ #include "ui/base/hit_test.h"
+ #include "ui/base/metadata/metadata_impl_macros.h"
+@@ -19,6 +20,7 @@
+ #include "ui/views/controls/webview/webview.h"
+ #include "ui/views/layout/fill_layout.h"
+ #include "ui/views/widget/widget.h"
++#include "vela/ui/glass.h"
+ 
+ #if defined(USE_AURA)
+ #include "chrome/browser/ui/views/bubble/webui_bubble_event_handler_aura.h"
+@@ -58,6 +60,11 @@
+     // Allow the embedder to handle accelerators not handled by the WebContents.
+     set_allow_accelerators_deprecated(true);
+     SetPreferredSize(web_contents->GetSize());
++    if (vela::IsGlassOn() && web_contents->GetVisibleURL().host() ==
++                                 chrome::kChromeUITabSearchHost) {
++      // Vela: its own background is see-through too, the bubble has the colour.
++      web_contents->SetPageBaseBackgroundColor(SK_ColorTRANSPARENT);
++    }
+   }
+   ~WebUIBubbleView() override = default;
+ 
+diff --git a/chrome/browser/ui/views/find_bar_host.cc b/chrome/browser/ui/views/find_bar_host.cc
+--- a/chrome/browser/ui/views/find_bar_host.cc
++++ b/chrome/browser/ui/views/find_bar_host.cc
+@@ -29,11 +29,15 @@
+ #include "ui/events/keycodes/keyboard_codes.h"
+ #include "ui/gfx/animation/slide_animation.h"
+ #include "ui/gfx/geometry/rect.h"
++#include "ui/gfx/geometry/rounded_corners_f.h"
++#include "ui/gfx/geometry/rrect_f.h"
+ #include "ui/views/border.h"
++#include "ui/views/bubble/bubble_border.h"
+ #include "ui/views/focus/external_focus_tracker.h"
+ #include "ui/views/widget/root_view.h"
+ #include "ui/views/widget/widget.h"
+ #include "ui/views/widget/widget_delegate.h"
++#include "vela/ui/glass.h"
+ 
+ #if BUILDFLAG(IS_WIN)
+ #include <windows.h>
+@@ -145,6 +149,9 @@
+   clip_view->SetPaintToLayer();
+   clip_view->layer()->SetFillsBoundsOpaquely(false);
+   clip_view->layer()->SetMasksToBounds(true);
++  if (vela::IsGlassOn()) {
++    clip_view->layer()->SetBackgroundBlur(30);
++  }
+   view_ = clip_view->AddChildView(std::move(find_bar_view));
+ 
+   // Initialize the host.
+@@ -695,6 +702,7 @@
+   }
+ 
+   host_->SetBounds(new_pos);
++  UpdateGlass();
+ 
+   find_bar_owner_->OnFindBarVisibilityChanged(host_->GetWindowBoundsInScreen());
+ }
+@@ -736,6 +744,19 @@
+   // This call makes sure |view_| appears in the right location, the size and
+   // shape is correct and that it slides in the right direction.
+   view_->SetPosition(gfx::Point(0, view_offset));
++  UpdateGlass();
++}
++
++void FindBarHost::UpdateGlass() {
++  // Vela: only what is under the bar itself is blurred, not under its shadow.
++  if (!vela::IsGlassOn()) {
++    return;
++  }
++  gfx::Rect bar = view_->bounds();
++  bar.Inset(view_->GetInsets());
++  view_->parent()->layer()->SetBackdropFilterBounds(gfx::RRectF(
++      gfx::RectF(bar),
++      static_cast<views::BubbleBorder*>(view_->GetBorder())->rounded_corners()));
+ }
+ 
+ void FindBarHost::AnimationEnded(const gfx::Animation* animation) {
+diff --git a/chrome/browser/ui/views/find_bar_host.h b/chrome/browser/ui/views/find_bar_host.h
+--- a/chrome/browser/ui/views/find_bar_host.h
++++ b/chrome/browser/ui/views/find_bar_host.h
+@@ -196,6 +196,9 @@
+   void AnimationProgressed(const gfx::Animation* animation) override;
+   void AnimationEnded(const gfx::Animation* animation) override;
+ 
++  // Vela: what is behind the bar is blurred.
++  void UpdateGlass();
++
+   // Our view, which is responsible for drawing the UI.
+   raw_ptr<FindBarView, DanglingUntriaged> view_ = nullptr;
  
 diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
 --- a/chrome/browser/ui/views/frame/BUILD.gn
@@ -257,6 +426,106 @@ diff --git a/chrome/browser/ui/views/profiles/profile_menu_view_base.cc b/chrome
    identity_info_container_->layer()->SetRoundedCornerRadius(
        gfx::RoundedCornersF(views::LayoutProvider::Get()->GetCornerRadiusMetric(
            views::Emphasis::kHigh)));
+diff --git a/chrome/browser/ui/views/tabs/hovercard/BUILD.gn b/chrome/browser/ui/views/tabs/hovercard/BUILD.gn
+--- a/chrome/browser/ui/views/tabs/hovercard/BUILD.gn
++++ b/chrome/browser/ui/views/tabs/hovercard/BUILD.gn
+@@ -34,6 +34,7 @@
+     "//skia",
+     "//ui/base",
+     "//ui/gfx",
++    "//vela:glass",
+   ]
+ }
+ 
+@@ -72,6 +73,7 @@
+   deps = [
+     ":hovercard",
+     ":hovercard_helpers",
++    "//vela:glass",
+     "//base",
+     "//chrome/app:generated_resources",
+     "//chrome/app/vector_icons",
+diff --git a/chrome/browser/ui/views/tabs/hovercard/fade_footer_view.cc b/chrome/browser/ui/views/tabs/hovercard/fade_footer_view.cc
+--- a/chrome/browser/ui/views/tabs/hovercard/fade_footer_view.cc
++++ b/chrome/browser/ui/views/tabs/hovercard/fade_footer_view.cc
+@@ -25,6 +25,7 @@
+ #include "ui/views/layout/flex_layout_types.h"
+ #include "ui/views/view.h"
+ #include "ui/views/view_class_properties.h"
++#include "vela/ui/glass.h"
+ 
+ namespace {
+ // Spacing to separate the icon from its corresponding label.
+@@ -91,8 +92,10 @@
+   icon_->SetVerticalAlignment(views::ImageView::Alignment::kLeading);
+   footer_label_ = views::View::AddChildView(std::make_unique<views::Label>(
+       std::u16string(), views::style::CONTEXT_DIALOG_BODY_TEXT));
+-  icon_->SetBackground(
+-      views::CreateSolidBackground(ui::kColorBubbleFooterBackground));
++  if (!vela::IsGlassOn()) {
++    icon_->SetBackground(
++        views::CreateSolidBackground(ui::kColorBubbleFooterBackground));
++  }
+   footer_label_->SetHorizontalAlignment(gfx::ALIGN_LEFT);
+   footer_label_->SetMultiLine(true);
+   footer_label_->SetProperty(
+@@ -137,6 +140,11 @@
+ void FooterRow<T>::SetFade(double percent) {
+   CHECK(is_fade_out_view_);
+   percent = std::min(1.0, percent);
++  if (vela::IsGlassOn()) {
++    // Vela: with nothing solid between them the old text would show through the
++    // new one.
++    percent = 1.0;
++  }
+   icon_->layer()->SetOpacity(1.0 - percent);
+   const SkAlpha alpha = base::saturated_cast<SkAlpha>(
+       std::numeric_limits<SkAlpha>::max() * (1.0 - percent));
+diff --git a/chrome/browser/ui/views/tabs/hovercard/fade_label_view.cc b/chrome/browser/ui/views/tabs/hovercard/fade_label_view.cc
+--- a/chrome/browser/ui/views/tabs/hovercard/fade_label_view.cc
++++ b/chrome/browser/ui/views/tabs/hovercard/fade_label_view.cc
+@@ -9,6 +9,7 @@
+ #include "chrome/browser/ui/views/tabs/hovercard/filename_elider.h"
+ #include "ui/base/metadata/metadata_impl_macros.h"
+ #include "ui/gfx/canvas.h"
++#include "vela/ui/glass.h"
+ 
+ namespace {
+ std::unique_ptr<FadeLabel> CreateFadeLabel(int context, int text_style) {
+@@ -35,6 +36,11 @@
+ 
+ void FadeLabel::SetFade(double percent) {
+   percent = std::min(1.0, percent);
++  if (vela::IsGlassOn()) {
++    // Vela: with nothing solid between them the old text would show through the
++    // new one.
++    percent = 1.0;
++  }
+   const SkAlpha alpha = base::saturated_cast<SkAlpha>(
+       std::numeric_limits<SkAlpha>::max() * (1.0 - percent));
+   SetBackgroundColor(SkColorSetA(GetBackgroundColor(), alpha));
+diff --git a/chrome/browser/ui/views/tabs/hovercard/tab_hover_card_bubble_view.cc b/chrome/browser/ui/views/tabs/hovercard/tab_hover_card_bubble_view.cc
+--- a/chrome/browser/ui/views/tabs/hovercard/tab_hover_card_bubble_view.cc
++++ b/chrome/browser/ui/views/tabs/hovercard/tab_hover_card_bubble_view.cc
+@@ -49,6 +49,7 @@
+ #include "ui/views/style/typography.h"
+ #include "ui/views/view_class_properties.h"
+ #include "ui/views/widget/widget.h"
++#include "vela/ui/glass.h"
+ 
+ namespace {
+ 
+@@ -236,7 +237,9 @@
+       case ImageType::kNone:
+       case ImageType::kNoneButWaiting:
+         image_view->SetBackground(
+-            views::CreateSolidBackground(bubble_view_->background_color()));
++            vela::IsGlassOn()
++                ? nullptr
++                : views::CreateSolidBackground(bubble_view_->background_color()));
+         break;
+       case ImageType::kPlaceholder:
+       case ImageType::kCrashed:
 diff --git a/components/infobars/core/infobar_delegate.h b/components/infobars/core/infobar_delegate.h
 --- a/components/infobars/core/infobar_delegate.h
 +++ b/components/infobars/core/infobar_delegate.h

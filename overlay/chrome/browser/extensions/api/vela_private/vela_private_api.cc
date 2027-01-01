@@ -40,6 +40,7 @@
 #include "vela/media/media_service.h"
 #include "vela/selection/options.h"
 #include "vela/sync/password_vault.h"
+#include "vela/ui/glass.h"
 #include "vela/updates/update_service.h"
 
 namespace extensions {
@@ -108,6 +109,10 @@ ExtensionFunction::ResponseAction VelaPrivateSetPageTranslatedFunction::Run() {
   EXTENSION_FUNCTION_VALIDATE(args()[1].is_bool());
   vela::PageTranslation::SetTranslated(args()[0].GetInt(), args()[1].GetBool());
   return RespondNow(NoArguments());
+}
+
+ExtensionFunction::ResponseAction VelaPrivateGetGlassFunction::Run() {
+  return RespondNow(WithArguments(static_cast<int>(vela::GetGlass())));
 }
 
 ExtensionFunction::ResponseAction VelaPrivateGetQuickButtonFunction::Run() {

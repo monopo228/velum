@@ -182,12 +182,13 @@
       sheet.replaceSync(`
         :host{all:initial!important;color-scheme:light dark!important}
         div{position:fixed;inset:12px 16px auto auto;margin:0;padding:4px 6px 4px 12px;display:flex;align-items:center;gap:4px;
-          border:1px solid light-dark(#0002,#fff3);border-radius:12px;background:light-dark(#fff,#1c2842);
+          border:1px solid light-dark(#0002,#fff3);border-radius:12px;background:var(--glass-color,light-dark(#fff,#1c2842));backdrop-filter:var(--glass-blur,none);
           color:light-dark(#121b2c,#e9eef7);box-shadow:0 4px 18px #0003;font:13px/1.4 "Segoe UI",system-ui,sans-serif}
         button{font:inherit;color:inherit;background:transparent;border:0;border-radius:8px;height:28px;padding:0 9px;cursor:pointer}
         [hidden]{display:none!important} button:hover{background:light-dark(#0000000f,#ffffff1a)} span{max-width:340px}
         :focus-visible{outline:2px solid #0191fd;outline-offset:1px}`);
       root.adoptedStyleSheets = [sheet];
+      $glass(root);
       const box = root.appendChild(document.createElement('div'));
       box.setAttribute('role', 'region');
       box.setAttribute('aria-label', $t('Перевод страницы'));

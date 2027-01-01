@@ -33,7 +33,7 @@ diff --git a/chrome/browser/ui/color/chrome_color_mixers.cc b/chrome/browser/ui/
  
  namespace {
  
-@@ -41,6 +51,157 @@
+@@ -41,6 +51,164 @@
      return true;
    }
    return false;
@@ -181,9 +181,16 @@ diff --git a/chrome/browser/ui/color/chrome_color_mixers.cc b/chrome/browser/ui/
 +    lighten(35, kColorTabBackgroundInactiveHoverFrameActive,
 +            kColorTabBackgroundInactiveHoverFrameInactive);
 +  }
++  // These lie on a bubble, which has the colour of a menu already.
++  paint(0, {ui::kColorDropdownBackground, kColorTabHoverCardBackground,
++            kColorTabSearchBackground});
++  mixer[ui::kColorBubbleFooterBackground] = {
++      dark ? SkColorSetA(SK_ColorWHITE, 0x12)
++           : SkColorSetA(SK_ColorBLACK, 0x0C)};
++  paint(vela::GetGlassLayerAlpha(dark),
++        {kColorOmniboxResultsBackground, kColorFindBarBackground});
 +  for (const ui::ColorId id : std::initializer_list<ui::ColorId>{
-+           ui::kColorMenuBackground, kColorOmniboxResultsBackground,
-+           kColorExtensionsMenuContainerBackground,
++           ui::kColorMenuBackground, kColorExtensionsMenuContainerBackground,
 +           kColorProfileMenuIdentityInfoBackground}) {
 +    mixer[id] +=
 +        ui::SetAlpha(ui::FromTransformInput(), vela::GetGlassMenuAlpha(dark));
@@ -191,7 +198,7 @@ diff --git a/chrome/browser/ui/color/chrome_color_mixers.cc b/chrome/browser/ui/
  }
  
  }  // namespace
-@@ -66,6 +227,12 @@
+@@ -66,6 +234,12 @@
    // Must be the last one in order to override other mixer colors.
    AddNativeChromeColorMixer(provider, key);
  

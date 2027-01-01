@@ -10,7 +10,7 @@
     .mark{position:absolute;pointer-events:auto;font:600 11px/1 "Segoe UI",system-ui,sans-serif;padding:5px 7px;border:0;border-radius:7px;
       background:#2563eb;color:#fff;box-shadow:0 1px 6px #0006;cursor:pointer}
     .card{position:absolute;pointer-events:auto;width:max-content;max-width:min(360px,calc(100vw - 16px));padding:10px 12px;border-radius:12px;
-      border:1px solid light-dark(#0002,#fff3);background:light-dark(#fff,#1c2842);box-shadow:0 6px 24px #0005}
+      border:1px solid light-dark(#0002,#fff3);background:var(--glass-color,light-dark(#fff,#1c2842));backdrop-filter:var(--glass-blur,none);box-shadow:0 6px 24px #0005}
     .host{font-weight:600;overflow-wrap:anywhere}
     .text{max-height:140px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
     .host+.text{opacity:.75;font-size:12px}
@@ -20,7 +20,7 @@
     .row button.main{color:light-dark(#0069c7,#4db5ff);font-weight:600}
     :focus-visible{outline:2px solid #0191fd;outline-offset:2px}
     .toast{position:absolute;left:50%;top:16px;translate:-50% 0;padding:8px 14px;border-radius:10px;
-      background:light-dark(#fff,#1c2842);border:1px solid light-dark(#0002,#fff3);box-shadow:0 4px 18px #0004}`;
+      background:var(--glass-color,light-dark(#fff,#1c2842));backdrop-filter:var(--glass-blur,none);border:1px solid light-dark(#0002,#fff3);box-shadow:0 4px 18px #0004}`;
 
   let host, layer, items = [], source, card, closing;
   let pointerX = -1, pointerY = -1;
@@ -39,6 +39,7 @@
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(STYLE);
     root.adoptedStyleSheets = [sheet];
+    $glass(root);
     layer = root.appendChild(element('div', {className: 'layer', lang: $t.language, popover: 'manual'}));
     layer.addEventListener('keydown', event => {
       if (event.key === 'Escape') close();

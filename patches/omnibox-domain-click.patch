@@ -378,7 +378,7 @@ diff --git a/chrome/browser/ui/views/omnibox/omnibox_view_views.cc b/chrome/brow
    SetBorder(views::CreateEmptyBorder(kTextfieldInsets));
  
  #if BUILDFLAG(IS_CHROMEOS)
-@@ -738,7 +746,20 @@
+@@ -738,7 +746,22 @@
      if (IsFullWebUIOmnibox()) {
        GetRenderText()->set_focused(HasFocus() || is_mouse_pressed_);
      }
@@ -393,6 +393,8 @@ diff --git a/chrome/browser/ui/views/omnibox/omnibox_view_views.cc b/chrome/brow
 +        gfx::ScopedCanvas scoped(canvas);
 +        // The slash that follows leans into the last pixel.
 +        canvas->ClipRect(gfx::Rect(0, 0, host.right() - 1, height()));
++        // A see-through background must not be painted twice.
++        const base::AutoReset<bool> painted(&background_painted_, true);
 +        Textfield::OnPaint(canvas);
 +      }
 +      PaintPageTitle(canvas, host.right());
@@ -400,7 +402,7 @@ diff --git a/chrome/browser/ui/views/omnibox/omnibox_view_views.cc b/chrome/brow
    }
  
    // Record an impression of the AIM hint text if it is being shown. With the
-@@ -1418,8 +1439,7 @@
+@@ -1418,8 +1441,7 @@
  }
  
  void OmniboxViewViews::SetEmphasis(bool emphasize, const gfx::Range& range) {
@@ -410,7 +412,7 @@ diff --git a/chrome/browser/ui/views/omnibox/omnibox_view_views.cc b/chrome/brow
    if (range.IsValid()) {
      ApplyColor(color, range);
    } else {
-@@ -1427,13 +1447,125 @@
+@@ -1427,13 +1449,128 @@
    }
  }
  
@@ -466,6 +468,9 @@ diff --git a/chrome/browser/ui/views/omnibox/omnibox_view_views.cc b/chrome/brow
 +}
 +
 +void OmniboxViewViews::OnPaintBackground(gfx::Canvas* canvas) {
++  if (background_painted_) {
++    return;
++  }
 +  Textfield::OnPaintBackground(canvas);
 +  const gfx::Rect host =
 +      hovered_host_.IsValid() ? GetHostBoundsForTitle() : gfx::Rect();
@@ -536,7 +541,7 @@ diff --git a/chrome/browser/ui/views/omnibox/omnibox_view_views.cc b/chrome/brow
    if (location_bar_view_) {
      location_bar_view_->OnOmniboxHovered(false);
    }
-@@ -1450,6 +1582,18 @@
+@@ -1450,6 +1587,18 @@
  }
  
  bool OmniboxViewViews::OnMousePressed(const ui::MouseEvent& event) {
@@ -555,7 +560,7 @@ diff --git a/chrome/browser/ui/views/omnibox/omnibox_view_views.cc b/chrome/brow
    PermitExternalProtocolHandler();
  
    // Clear focus of buttons, but do not clear keyword mode.
-@@ -1606,6 +1750,14 @@
+@@ -1606,6 +1755,14 @@
  }
  
  bool OmniboxViewViews::OnMouseDragged(const ui::MouseEvent& event) {
@@ -570,7 +575,7 @@ diff --git a/chrome/browser/ui/views/omnibox/omnibox_view_views.cc b/chrome/brow
    if (filter_drag_events_for_unelision_ &&
        !ExceededDragThreshold(event.root_location() -
                               GetLastClickRootLocation())) {
-@@ -1629,6 +1781,18 @@
+@@ -1629,6 +1786,18 @@
  }
  
  void OmniboxViewViews::OnMouseReleased(const ui::MouseEvent& event) {
@@ -589,7 +594,7 @@ diff --git a/chrome/browser/ui/views/omnibox/omnibox_view_views.cc b/chrome/brow
    PermitExternalProtocolHandler();
  
    views::Textfield::OnMouseReleased(event);
-@@ -2717,7 +2881,21 @@
+@@ -2717,7 +2886,21 @@
  void OmniboxViewViews::UpdatePlaceholderTextColor() {
    SetPlaceholderTextColorId(omnibox::ShouldUseDimPlaceholderColor(*controller())
                                  ? kColorOmniboxForegroundDisabled
@@ -653,7 +658,7 @@ diff --git a/chrome/browser/ui/views/omnibox/omnibox_view_views.h b/chrome/brows
  
    // views::Textfield:
    void OnGestureEvent(ui::GestureEvent* event) override;
-@@ -490,6 +502,25 @@
+@@ -490,6 +502,26 @@
    // user made a selection via a click-drag gesture.
    bool select_all_on_mouse_release_ = false;
  
@@ -672,6 +677,7 @@ diff --git a/chrome/browser/ui/views/omnibox/omnibox_view_views.h b/chrome/brows
 +      base::BindRepeating(&OmniboxViewViews::SchedulePaint,
 +                          base::Unretained(this))};
 +  gfx::Range hovered_host_ = gfx::Range::InvalidRange();
++  bool background_painted_ = false;
 +  // Set while a press on the host may still become a click. Holds the original
 +  // event, replayed as an ordinary press if the user starts dragging instead.
 +  std::unique_ptr<ui::Event> host_press_;

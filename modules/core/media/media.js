@@ -20,7 +20,7 @@ const inPage = (func, args = [], frameId = frame) =>
 
 async function look() {
   try {
-    await chrome.scripting.executeScript({target: {tabId: tab.id, allFrames: true}, files: ['shared/t.js', 'media/page.js']});
+    await chrome.scripting.executeScript({target: {tabId: tab.id, allFrames: true}, files: ['shared/t.js', 'shared/glass.js', 'media/page.js']});
     const found = await chrome.scripting.executeScript({target: {tabId: tab.id, allFrames: true}, func: () => globalThis.velaMedia?.collect()});
     return found.filter(each => each.result).map(({frameId, result}) => ({frameId, ...result}));
   } catch {

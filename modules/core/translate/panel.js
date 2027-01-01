@@ -14,7 +14,7 @@
     *{box-sizing:border-box}
     .panel{position:fixed;margin:0;padding:12px 14px;width:min(420px,calc(100vw - 24px));max-height:min(460px,calc(100vh - 24px));
       display:flex;flex-direction:column;gap:8px;border:1px solid light-dark(#0002,#fff3);border-radius:12px;
-      background:light-dark(#fff,#1c2842);color:light-dark(#121b2c,#e9eef7);box-shadow:0 8px 30px #0004;
+      background:var(--glass-color,light-dark(#fff,#1c2842));backdrop-filter:var(--glass-blur,none);color:light-dark(#121b2c,#e9eef7);box-shadow:0 8px 30px #0004;
       font:14px/1.5 "Segoe UI",system-ui,sans-serif}
     .panel.window{inset:0!important;width:100vw;height:100vh;max-height:none;border:0;border-radius:0;box-shadow:none}
     .row{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
@@ -46,6 +46,7 @@
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(STYLE);
     root.adoptedStyleSheets = [sheet];
+    globalThis.$glass?.(root);
 
     const from = element('span', {className: 'from'});
     const target = element('select', {title: $t('Язык перевода'), ariaLabel: $t('Язык перевода')});
