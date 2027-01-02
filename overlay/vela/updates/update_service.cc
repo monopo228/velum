@@ -20,6 +20,7 @@
 #include "base/process/process.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
+#include "base/strings/string_split.h"
 #include "base/strings/string_util.h"
 #include "base/task/thread_pool.h"
 #include "base/threading/scoped_blocking_call.h"
@@ -59,7 +60,8 @@ constexpr base::TimeDelta kCheckEvery = base::Hours(6);
 constexpr int64_t kLargest = int64_t{1} << 30;
 
 #if !defined(OFFICIAL_BUILD)
-// For tests/updates only; the browser that people use does not have them.
+// For tests/updates only; the browser that people use does not have them. The
+// first is a list of homes with commas.
 constexpr char kTestFeed[] = "velum-update-feed";
 constexpr char kTestKey[] = "velum-update-key";
 #endif
@@ -142,7 +144,7 @@ ReleaseInfo::~ReleaseInfo() = default;
 
 std::optional<ReleaseInfo> ReadRelease(std::string_view text,
                                        const std::vector<std::string>& keys,
-                                       std::string_view prefix) {
+                                       const std::vector<std::string>& homes) {
   const std::optional<base::DictValue> envelope =
       base::JSONReader::ReadDict(text, base::JSON_PARSE_RFC);
   const std::string* manifest =
@@ -182,13 +184,20 @@ std::optional<ReleaseInfo> ReadRelease(std::string_view text,
   ReleaseInfo release;
   release.name = string("version");
   release.build = base::Version(string("build"));
-  release.url = GURL(string("url"));
+  const GURL address(string("url"));
+  const std::string url = address.is_valid() ? address.spec() : std::string();
+  for (const std::string& home : homes) {
+    const std::string prefix = base::StrCat({home, "download/"});
+    if (url.starts_with(prefix)) {
+      release.file = url.substr(prefix.size());
+      break;
+    }
+  }
   release.size = static_cast<int64_t>(facts->FindDouble("size").value_or(0));
   release.sha256 = base::ToLowerASCII(string("sha256"));
   release.notes = string("notes");
   if (release.name.empty() || !release.build.IsValid() ||
-      !release.url.is_valid() || !release.url.spec().starts_with(prefix) ||
-      release.size <= 0 || release.size > kLargest ||
+      release.file.empty() || release.size <= 0 || release.size > kLargest ||
       release.sha256.size() != 64) {
     return std::nullopt;
   }
@@ -218,22 +227,20 @@ void UpdateService::Start(
   prefs_ = prefs;
   loaders_ = std::move(loaders);
   directory_ = directory;
-  if (*kReleaseRepository) {
-    const std::string home =
-        base::StrCat({"https://github.com/", kReleaseRepository, "/releases/"});
-    feed_ = GURL(base::StrCat({home, "latest/download/velum.json"}));
-    prefix_ = base::StrCat({home, "download/"});
-    for (const char* key : kReleaseKeys) {
-      keys_.emplace_back(key);
-    }
+  for (const char* address : kReleaseAddresses) {
+    homes_.push_back(
+        base::StrCat({"https://github.com/", address, "/releases/"}));
+  }
+  for (const char* key : kReleaseKeys) {
+    keys_.emplace_back(key);
   }
   bool test = false;
 #if !defined(OFFICIAL_BUILD)
   const base::CommandLine& line = *base::CommandLine::ForCurrentProcess();
   if (line.HasSwitch(kTestFeed)) {
     test = true;
-    feed_ = GURL(line.GetSwitchValueASCII(kTestFeed));
-    prefix_ = feed_.GetWithEmptyPath().spec();
+    homes_ = base::SplitString(line.GetSwitchValueASCII(kTestFeed), ",",
+                               base::TRIM_WHITESPACE, base::SPLIT_WANT_NONEMPTY);
     keys_ = {line.GetSwitchValueASCII(kTestKey)};
   }
 #endif
@@ -250,7 +257,7 @@ void UpdateService::Start(
           directory_, test),
       base::BindOnce(&UpdateService::OnInstallableKnown,
                      weak_factory_.GetWeakPtr()));
-  if (feed_.is_valid() && !test) {
+  if (!homes_.empty() && !test) {
     timer_.Start(FROM_HERE, kFirstLook,
                  base::BindRepeating(&UpdateService::OnTimer,
                                      base::Unretained(this)));
@@ -277,14 +284,21 @@ void UpdateService::SetAutomatic(bool automatic) {
 }
 
 void UpdateService::Check(bool by_user) {
-  if (!feed_.is_valid() || stage_ == Stage::kChecking ||
+  if (homes_.empty() || stage_ == Stage::kChecking ||
       stage_ == Stage::kDownloading || stage_ == Stage::kInstalling ||
       stage_ == Stage::kReady) {
     return;
   }
   stage_ = Stage::kChecking;
   release_.reset();
-  loader_ = Load(feed_);
+  home_ = 0;
+  forged_ = false;
+  Ask(by_user);
+}
+
+void UpdateService::Ask(bool by_user) {
+  loader_ =
+      Load(GURL(base::StrCat({homes_[home_], "latest/download/velum.json"})));
   loader_->SetTimeoutDuration(base::Seconds(30));
   loader_->DownloadToString(
       loaders_.get(),
@@ -295,13 +309,15 @@ void UpdateService::Check(bool by_user) {
 
 void UpdateService::OnManifest(bool by_user, std::optional<std::string> text) {
   loader_.reset();
-  if (!text) {
-    Fail("network");
-    return;
-  }
-  std::optional<ReleaseInfo> release = ReadRelease(*text, keys_, prefix_);
+  std::optional<ReleaseInfo> release =
+      text ? ReadRelease(*text, keys_, homes_) : std::nullopt;
   if (!release) {
-    Fail("signature");
+    forged_ |= text.has_value();
+    if (++home_ < homes_.size()) {
+      Ask(by_user);
+      return;
+    }
+    Fail(forged_ ? "signature" : "network");
     return;
   }
   prefs_->SetTime(kCheckedPref, base::Time::Now());
@@ -359,7 +375,9 @@ void UpdateService::Download() {
               self->Fail("disk");
               return;
             }
-            self->loader_ = Load(self->release_->url);
+            self->loader_ = Load(GURL(
+                base::StrCat({self->homes_[self->home_], "download/",
+                              self->release_->file})));
             self->loader_->SetOnDownloadProgressCallback(base::BindRepeating(
                 [](UpdateService* self, uint64_t received) {
                   self->received_ = static_cast<int64_t>(received);
@@ -413,7 +431,7 @@ base::DictValue UpdateService::GetState() const {
   state.Set("version", kReleaseVersion);
   state.Set("chromium", version_info::GetVersionNumber());
   state.Set("stage",
-            feed_.is_valid() ? kNames[static_cast<size_t>(stage_)] : "off");
+            !homes_.empty() ? kNames[static_cast<size_t>(stage_)] : "off");
   state.Set("installable", installable_.value_or(false));
   state.Set("automatic", prefs_ && prefs_->GetBoolean(kAutomaticUpdatesPref));
   state.Set("checked", prefs_ ? prefs_->GetTime(kCheckedPref)
@@ -424,10 +442,9 @@ base::DictValue UpdateService::GetState() const {
     state.Set("newVersion", release_->name);
     state.Set("notes", release_->notes);
     state.Set("progress", static_cast<double>(received_) / release_->size);
-  }
-  if (*kReleaseRepository) {
-    state.Set("page", base::StrCat({"https://github.com/", kReleaseRepository,
-                                    "/releases/latest"}));
+    // Only a page where a release signed by us was found. Without one the
+    // address may belong to somebody else, and no one should be sent there.
+    state.Set("page", base::StrCat({homes_[home_], "latest"}));
   }
   return state;
 }

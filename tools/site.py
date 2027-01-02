@@ -31,7 +31,7 @@ ap.add_argument('--commit', metavar='MESSAGE')
 a = ap.parse_args()
 
 owner, name = constant('kReleaseRepository').split('/')
-REPOSITORY, SITE = f'https://github.com/{owner}/{name}', f'https://{owner}.github.io/{name}/'
+REPOSITORY, SITE = f'https://github.com/{owner}/{name}', f'https://{owner.lower()}.github.io/{name}/'
 releases = sorted((WORK / 'releases').glob('v*'), key=lambda each: [int(n) for n in each.name[1:].split('.')])
 version = releases[-1].name[1:]
 file = releases[-1] / f'Velum-{version}-Setup.exe'
@@ -62,7 +62,7 @@ def make(page):
     plain = lambda text: re.sub('<[^>]+>', '', fill(text))
     data = [{'@context': 'https://schema.org', '@type': 'SoftwareApplication', 'name': 'Velum', 'applicationCategory': 'BrowserApplication',
              'operatingSystem': 'Windows 10, Windows 11', 'softwareVersion': version, 'url': url, 'downloadUrl': values['setup'], 'description': p['description'],
-             'image': f'{SITE}img/og.png', 'license': f'{REPOSITORY}/blob/main/LICENSE', 'inLanguage': ['ru', 'en', 'de', 'es'],
+             'image': f'{SITE}img/og.png', 'publisher': {'@type': 'Organization', 'name': 'North Bačka Software', 'url': f'https://github.com/{owner}'}, 'license': f'{REPOSITORY}/blob/main/LICENSE', 'inLanguage': ['ru', 'en', 'de', 'es'],
              'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'}},
             {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [
                 {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': plain(answer)}} for q, answer in p['faq']]}]

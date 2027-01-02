@@ -71,9 +71,11 @@ class VelaVersionUpdater : public VersionUpdater {
     const base::DictValue state = vela::UpdateService::Get().GetState();
     const std::string& stage = *state.FindString("stage");
     const std::string* const page = state.FindString("page");
-    // The page of settings keeps only harmless tags of a message.
+    // The page of settings keeps only harmless tags of a message, and shows
+    // nothing at all if an address in it is not a secure one.
     const std::u16string link =
-        page ? base::StrCat({u"<br><a target=\"_blank\" href=\"",
+        page && page->starts_with("https://")
+             ? base::StrCat({u"<br><a target=\"_blank\" href=\"",
                              base::UTF8ToUTF16(*page), u"\">",
                              vela::Text(u"Скачать с GitHub"), u"</a>"})
              : std::u16string();

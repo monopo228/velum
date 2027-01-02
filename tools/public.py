@@ -80,4 +80,5 @@ if a.commit:
     git('add', '-A', at=target)
     if git('status', '--porcelain', at=target):
         git('commit', '-q', '-m', a.commit, at=target)
+    sys.stdout.reconfigure(errors='replace')
     print(git('log', '--oneline', '-3', '--format=%h %an <%ae> %s', at=target))

@@ -29,6 +29,8 @@ Velum has no servers, accounts, ads or statistics of its own. Text that you tran
 ## Installation
 Download `Velum-…-Setup.exe` from the [latest release](https://github.com/monopo228/velum/releases/latest). No administrator rights are needed. Windows may warn about an unknown publisher, because the program has no paid signature yet.
 
+Publisher: North Bačka Software.
+
 ## Not there yet
 Sign-in with Google for sync, full quality on Netflix and similar services (this needs a Widevine licence), versions for macOS, Linux and phones.
 

@@ -9,10 +9,21 @@ namespace vela {
 
 // Shown to people. The number that decides what is newer is the version of
 // chrome.exe: its last part is the one of Chromium times 100 plus our build.
-inline constexpr char kReleaseVersion[] = "0.11.3";
+inline constexpr char kReleaseVersion[] = "0.11.4";
 
-// "owner/name" on GitHub. Without it the browser does not look for updates.
+// "owner/name" on GitHub: where the project is now. All links, scripts and the
+// site take it from here. tools/address.py changes it after a move.
 inline constexpr char kReleaseRepository[] = "monopo228/velum";
+
+// Where the browser looks for updates, in this order. The next one is asked only
+// if the one before it does not have a release signed by us, so the address that
+// the project moves to may be here before the move. Only names that belong to us
+// may be in the list: who owns one cannot make an update, but can hide it.
+// Without them the browser does not look for updates.
+inline constexpr const char* kReleaseAddresses[] = {
+    "NorthBacka/velum",
+    "monopo228/velum",
+};
 
 // Boolean preference of the browser: looks for updates and installs them.
 inline constexpr char kAutomaticUpdatesPref[] = "vela.updates.automatic";

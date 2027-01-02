@@ -23,6 +23,11 @@ sys.path.insert(0, str(Path(__file__).parent))
 from build import REPO, SRC, WORK
 from version import build_number, constant
 
+# Browsers up to 0.11.3 refuse a package at any other address. GitHub leads from
+# it to where the project is now, and newer browsers take only the name of the
+# file from it. So it stays the same after a move of the project.
+PACKAGES = 'monopo228/velum'
+
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument('--notes', required=True, help='shown to people in the settings')
 ap.add_argument('--key', default='E:/BrowserSSD/keys/velum-update.pem')
@@ -52,7 +57,7 @@ with open(update, 'rb') as f:
     digest = hashlib.file_digest(f, 'sha256').hexdigest()
 manifest = json.dumps({
     'format': 1, 'version': version, 'build': build, 'size': update.stat().st_size, 'sha256': digest,
-    'url': f'https://github.com/{repository}/releases/download/v{version}/{update.name}',
+    'url': f'https://github.com/{PACKAGES}/releases/download/v{version}/{update.name}',
     'published': time.strftime('%Y-%m-%d'), 'notes': a.notes}, ensure_ascii=False)
 draft = folder / 'manifest.tmp'
 draft.write_text(manifest, 'utf-8', newline='')
@@ -66,6 +71,9 @@ if a.publish:
     gh = shutil.which('gh')
     if not gh:
         sys.exit("GitHub's program gh is not installed: put the three files on the page by hand")
+    found = subprocess.run([gh, 'api', f'repos/{repository}', '--jq', '.full_name'], capture_output=True, text=True).stdout.strip()
+    if found != repository:
+        sys.exit(f'{repository} is not where the project is: run tools/address.py')
     # A draft first: browsers must not see a release with half of its files.
     subprocess.run([gh, 'release', 'create', f'v{version}', '--repo', repository, '--title', f'Velum {version}',
                     '--notes', a.notes, '--draft', *map(str, sorted(folder.iterdir()))], check=True)

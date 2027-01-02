@@ -50,7 +50,7 @@ RU = dict(
          ('Как обновляется браузер?', 'Сам, с GitHub. Перед установкой проверяется цифровая подпись обновления.'),
          ('Насколько он готов?', 'Это ранняя версия небольшого любительского проекта, ошибки возможны. О них можно <a href="{repo}/issues">написать на GitHub</a>.')],
     code='Исходный код на GitHub',
-    legal='Velum не связан с Google и Яндексом и ими не одобрен. Названия и товарные знаки принадлежат их владельцам.',
+    legal='Издатель: North Bačka Software. Velum не связан с Google и Яндексом и ими не одобрен. Названия и товарные знаки принадлежат их владельцам.',
     credit='Кадры видео: <a href="https://peach.blender.org">Big Buck Bunny</a>, © Blender Foundation, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.',
 )
 
@@ -103,7 +103,7 @@ EN = dict(
          ('How is it updated?', 'By itself, from GitHub. The digital signature of an update is checked before the installation.'),
          ('How ready is it?', 'It is an early version of a small hobby project, so expect some faults. Please <a href="{repo}/issues">report them on GitHub</a>.')],
     code='Source code on GitHub',
-    legal='Velum is not affiliated with or endorsed by Google or Yandex. Names and trademarks belong to their owners.',
+    legal='Publisher: North Bačka Software. Velum is not affiliated with or endorsed by Google or Yandex. Names and trademarks belong to their owners.',
     credit='Video in the pictures: <a href="https://peach.blender.org">Big Buck Bunny</a>, © Blender Foundation, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.',
 )
 PAGES = [RU, EN]

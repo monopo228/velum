@@ -3,6 +3,7 @@ Version of 30 December 2026. This is a translation; the Russian text is the orig
 
 1. What it is
 Velum is a free, open-source browser based on Chromium. Its own code is distributed under the BSD license (3-clause): you may use it, change it and pass it on. Source code: github.com/monopo228/velum
+Publisher: North Bačka Software.
 Velum is not affiliated with Google or Yandex and is not endorsed by them.
 
 2. Other people's programs inside

@@ -55,7 +55,7 @@ tmp.mkdir(parents=True, exist_ok=True)
 (tmp / 'terms.version').write_text(f'{year}-{months.index(month) + 1:02}-{int(day):02}', 'utf-8')
 four = '.'.join((args.version.split('.') + ['0'] * 4)[:4])
 (tmp / 'version.cs').write_text(
-    'using System.Reflection;\n[assembly: AssemblyTitle("Velum Setup")]\n[assembly: AssemblyProduct("Velum")]\n'
+    'using System.Reflection;\n[assembly: AssemblyTitle("Velum Setup")]\n[assembly: AssemblyProduct("Velum")]\n[assembly: AssemblyCompany("North Bačka Software")]\n'
     f'[assembly: AssemblyVersion("{four}")]\n[assembly: AssemblyInformationalVersion("{args.version}")]\n', 'utf-8-sig')
 theme = REPO / 'overlay/chrome/app/theme/chromium'
 target = WORK / 'installer' / f'Velum-{args.version}-Setup.exe'

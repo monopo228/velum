@@ -38,7 +38,9 @@ struct ReleaseInfo {
 
   std::string name;     // "0.8.1"
   base::Version build;  // "159.0.8154.11302"
-  GURL url;
+  // "v0.8.1/Velum-0.8.1-Update.exe": the package is taken from where the
+  // manifest was found, whatever address it names.
+  std::string file;
   int64_t size = 0;
   std::string sha256;
   std::string notes;
@@ -46,10 +48,11 @@ struct ReleaseInfo {
 
 // Reads {"manifest": "<json>", "signature": "<base64>"}. Nothing in it is
 // looked at before the signature by one of `keys` is found to be good. The
-// package must be at an address that begins with `prefix`.
+// package must be at one of `homes`, which look like
+// "https://github.com/owner/name/releases/".
 std::optional<ReleaseInfo> ReadRelease(std::string_view text,
                                        const std::vector<std::string>& keys,
-                                       std::string_view prefix);
+                                       const std::vector<std::string>& homes);
 
 // Keeps the browser fresh: looks at the releases on GitHub, downloads a newer
 // one, checks it and lets Chromium's installer put it next to the running one.
@@ -89,6 +92,7 @@ class UpdateService {
   ~UpdateService();
 
   void OnTimer();
+  void Ask(bool by_user);
   void OnManifest(bool by_user, std::optional<std::string> text);
   void OnInstallableKnown(bool installable);
   void Offer(bool by_user);
@@ -100,8 +104,10 @@ class UpdateService {
   raw_ptr<PrefService> prefs_ = nullptr;
   scoped_refptr<network::SharedURLLoaderFactory> loaders_;
   base::FilePath directory_;
-  GURL feed_;
-  std::string prefix_;
+  std::vector<std::string> homes_;
+  // The one that is asked now or has answered.
+  size_t home_ = 0;
+  bool forged_ = false;
   std::vector<std::string> keys_;
   // Not known for a moment after the start.
   std::optional<bool> installable_;
